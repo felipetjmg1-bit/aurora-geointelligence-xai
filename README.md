@@ -52,8 +52,8 @@ O repositório pertence à iniciativa Impulso Digital Soluções em I.A. Ltda. e
 | Baseline | scikit-learn `MiniBatchKMeans` determinístico sobre pixels RGB do preview; não é classificação de cobertura do solo. |
 | Índices | NDVI/NDWI opcional, com bandas escolhidas pela pessoa usuária; sensor, comprimento de onda e calibração não são inferidos. |
 | Saídas | Imagens derivadas e pacote ZIP com `analysis_report.json`, parâmetros e metadados disponíveis. Relatório rastreável não equivale a cadeia de custódia criptográfica. |
-| PyTorch | **Não está nas dependências nem no motor desta versão.** Os dados não são `torch.Tensor`; uma avaliação futura está no roadmap. |
-| XAI de modelo | **Não implementada nem validada.** Máscara/overlay mostra grupos de cor, não causalidade, atenção, Grad-CAM ou explicação de decisão de um modelo treinado. |
+| PyTorch | **Opcional via extra `model`.** Engine `sentinel2-rgb-moco` (ResNet18 MoCo, SSL4EO-S12, CC-BY-4.0) gera embedding 512-d e mapa de ativação; sem torch, o baseline KMeans responde. Avaliação documentada em [`MODEL_EVALUATION.md`](docs/MODEL_EVALUATION.md). |
+| XAI de modelo | **Não implementada nem validada.** Máscara/overlay mostra grupos de cor e o mapa de ativação mostra onde features genéricas disparam; nada disso é causalidade, atenção, Grad-CAM ou explicação de decisão. |
 | Produção e uso forense | **Não prontos.** Não há benchmark anotado, validação independente, certificação, controles de produção ou cadeia de custódia para evidência judicial. |
 | MLCommons | Nenhum benchmark, certificação, conformidade ou afiliação é declarado neste repositório. |
 | Finep/CDTI | Nenhum financiamento, convênio, parceria, seleção ou participação em iniciativa Brasil–Espanha é declarado. Menções são convite aberto, não endosso. |
@@ -133,7 +133,7 @@ Abra `http://localhost:7860`, carregue uma imagem autorizada e selecione **Execu
 pytest -q
 ```
 
-O workflow de referência está em [`docs/GITHUB_ACTIONS_WORKFLOW.yml`](docs/GITHUB_ACTIONS_WORKFLOW.yml), mas ainda não está ativo em `.github/workflows/`; portanto, não há badge de CI ativo a exibir.
+O workflow de testes está ativo em [`.github/workflows/tests.yml`](.github/workflows/tests.yml); a cópia de referência permanece em [`docs/GITHUB_ACTIONS_WORKFLOW.yml`](docs/GITHUB_ACTIONS_WORKFLOW.yml).
 
 ## Estrutura do repositório
 

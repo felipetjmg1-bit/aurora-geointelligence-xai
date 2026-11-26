@@ -22,7 +22,9 @@ from sklearn.cluster import MiniBatchKMeans
 SUPPORTED_EXTENSIONS = {".png", ".jpg", ".jpeg", ".tif", ".tiff"}
 MAX_UPLOAD_BYTES = 100 * 1024 * 1024
 MAX_PIXELS = 50_000_000
+MAX_RASTER_ELEMENTS = 200_000_000
 PREVIEW_MAX_SIDE = 768
+ARCHIVE_MAX_AGE_SECONDS = 3600
 PALETTE = np.array([
     [24, 202, 166], [31, 145, 232], [243, 181, 63], [211, 91, 152],
     [157, 126, 245], [238, 105, 72], [109, 194, 82], [92, 105, 125],
@@ -94,6 +96,8 @@ def load_raster(path: str | os.PathLike) -> RasterData:
             with rasterio.open(source) as dataset:
                 if dataset.width * dataset.height > MAX_PIXELS:
                     raise ValueError("A imagem excede o limite de 50 milhões de pixels.")
+                if dataset.width * dataset.height * dataset.count > MAX_RASTER_ELEMENTS:
+                    raise ValueError("O raster excede o limite total de elementos (dimensões × bandas).")
                 raw = dataset.read(out_dtype="float32")
                 data = np.moveaxis(raw, 0, -1)
                 tags = dataset.tags()
@@ -137,6 +141,8 @@ def load_raster(path: str | os.PathLike) -> RasterData:
 
     if data.ndim != 3 or data.shape[0] < 1 or data.shape[1] < 1:
         raise ValueError("Dimensões de imagem inválidas.")
+    if data.size > MAX_RASTER_ELEMENTS:
+        raise ValueError("O raster excede o limite total de elementos (dimensões × bandas).")
     if not np.isfinite(data).any():
         raise ValueError("A imagem não contém valores numéricos válidos.")
     metadata.setdefault("band_count", int(data.shape[2]))
@@ -216,8 +222,23 @@ def spectral_index(data: RasterData, index_type: str, band_a: int, band_b: int) 
     return Image.fromarray(ramp), summary
 
 
+def _cleanup_stale_archives() -> None:
+    tempdir = Path(tempfile.gettempdir())
+    cutoff = datetime.now().timestamp() - ARCHIVE_MAX_AGE_SECONDS
+    for archive in tempdir.glob("aurora-analysis-*.zip"):
+        try:
+            if archive.stat().st_mtime < cutoff:
+                archive.unlink()
+        except OSError:
+            continue
+
+
 def run_analysis(path: str, n_clusters: int = 5, index_type: str | None = None,
-                 band_a: int | None = None, band_b: int | None = None) -> tuple[Image.Image, Image.Image, Image.Image | None, str, str]:
+                 band_a: int | None = None, band_b: int | None = None,
+                 engine=None) -> tuple[Image.Image, Image.Image, Image.Image | None, Image.Image | None, str, str]:
+    _cleanup_stale_archives()
+    if index_type and str(index_type).strip().upper() in {"", "NENHUM", "NONE"}:
+        index_type = None
     data = load_raster(path)
     mask, cluster_summary = cluster_image(data.preview, n_clusters)
     overlay = Image.blend(data.preview.convert("RGB"), mask, alpha=0.48)
@@ -227,6 +248,18 @@ def run_analysis(path: str, n_clusters: int = 5, index_type: str | None = None,
         if band_a is None or band_b is None:
             raise ValueError("Para calcular NDVI/NDWI, informe os índices de banda A e B (numeração iniciada em 1).")
         index_image, index_summary = spectral_index(data, index_type, band_a, band_b)
+    activation_image = None
+    engine_summary = None
+    embedding_vector = None
+    if engine is not None:
+        embedding_vector = engine.embed(data.preview)
+        activation_image = engine.activation_map(data.preview, data.preview.size)
+        engine_summary = engine.describe()
+        engine_summary["embedding"] = {
+            "dim": int(embedding_vector.size),
+            "l2_norm": round(float(np.linalg.norm(embedding_vector)), 5),
+            "note": "Vetor completo no arquivo embedding.json do pacote; não é uma classificação.",
+        }
     report = {
         "project": "AURORA GEOINTELLIGENCE XAI",
         "created_at_utc": datetime.now(timezone.utc).isoformat(),
@@ -234,6 +267,7 @@ def run_analysis(path: str, n_clusters: int = 5, index_type: str | None = None,
         "preprocessing": {"display_bands": "first three bands when available; per-band 2nd–98th percentile stretch", "preview_max_side": PREVIEW_MAX_SIDE},
         "analysis": cluster_summary,
         "spectral_index": index_summary,
+        "model_engine": engine_summary,
         "validation": {"reference_labels_available": False, "scientific_accuracy_claimed": False, "metrics": None},
         "limitations": [
             "Unsupervised clusters are arbitrary visual groups, not semantic land-cover labels.",
@@ -247,10 +281,12 @@ def run_analysis(path: str, n_clusters: int = 5, index_type: str | None = None,
     temp.close()
     with zipfile.ZipFile(temp.name, "w", compression=zipfile.ZIP_DEFLATED) as archive:
         archive.writestr("analysis_report.json", report_json)
+        if embedding_vector is not None:
+            archive.writestr("embedding.json", json.dumps({"engine": engine.info.key, "vector": embedding_vector.tolist()}))
         from io import BytesIO
-        for filename, image in (("cluster_mask.png", mask), ("overlay.png", overlay), ("spectral_index.png", index_image)):
+        for filename, image in (("cluster_mask.png", mask), ("overlay.png", overlay), ("spectral_index.png", index_image), ("activation_map.png", activation_image)):
             if image is not None:
                 stream = BytesIO()
                 image.save(stream, format="PNG")
                 archive.writestr(filename, stream.getvalue())
-    return data.preview, overlay, index_image, temp.name, report_json
+    return data.preview, overlay, index_image, activation_image, temp.name, report_json

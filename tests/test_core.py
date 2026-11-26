@@ -115,14 +115,77 @@ def test_spectral_index_rejects_invalid_band():
         spectral_index(data, "NDVI", 4, 1)
 
 
+def test_run_analysis_treats_nenhum_as_no_index(tmp_path):
+    input_path = make_image(tmp_path / "scene.png")
+    _, _, index, _, _, report_json = run_analysis(str(input_path), 4, index_type="Nenhum", band_a=1, band_b=2)
+    assert index is None
+    assert json.loads(report_json)["spectral_index"] is None
+
+
+def test_geotiff_band_element_limit(tmp_path, monkeypatch):
+    path = tmp_path / "many-bands.tif"
+    values = np.zeros((30, 10, 12), dtype=np.uint8)
+    with rasterio.open(path, "w", driver="GTiff", height=10, width=12, count=30, dtype="uint8") as ds:
+        ds.write(values)
+    monkeypatch.setattr(core, "MAX_RASTER_ELEMENTS", 1000)
+    with pytest.raises(ValueError, match="elementos"):
+        load_raster(path)
+
+
 def test_end_to_end_creates_auditable_export(tmp_path):
     input_path = make_image(tmp_path / "scene.png")
-    original, overlay, index, archive, report_json = run_analysis(str(input_path), 4)
+    original, overlay, index, activation, archive, report_json = run_analysis(str(input_path), 4)
     report = json.loads(report_json)
     assert original.size == overlay.size
     assert index is None
+    assert activation is None
+    assert report["model_engine"] is None
     assert report["validation"]["scientific_accuracy_claimed"] is False
     with zipfile.ZipFile(archive) as z:
         assert {"analysis_report.json", "cluster_mask.png", "overlay.png"}.issubset(set(z.namelist()))
         bundled = json.loads(z.read("analysis_report.json"))
         assert bundled["analysis"]["effective_clusters"] == 4
+
+
+class _StubEngine:
+    class info:
+        key = "stub"
+
+    def embed(self, image):
+        return np.ones(8, dtype=np.float32)
+
+    def activation_map(self, image, size):
+        return Image.new("RGB", size, (10, 20, 30))
+
+    def describe(self):
+        return {"engine": "stub-engine"}
+
+
+def test_run_analysis_with_engine_exports_embedding_and_activation(tmp_path):
+    input_path = make_image(tmp_path / "scene.png")
+    _, _, _, activation, archive, report_json = run_analysis(str(input_path), 4, engine=_StubEngine())
+    report = json.loads(report_json)
+    assert report["model_engine"]["engine"] == "stub-engine"
+    assert report["model_engine"]["embedding"]["dim"] == 8
+    assert activation is not None
+    with zipfile.ZipFile(archive) as z:
+        names = set(z.namelist())
+        assert {"activation_map.png", "embedding.json"}.issubset(names)
+        assert json.loads(z.read("embedding.json"))["vector"] == [1.0] * 8
+
+
+def test_torch_engine_embeds_and_maps():
+    torch = pytest.importorskip("torch")
+    from torchvision import models
+    from aurora_geointelligence.engines import TorchEmbeddingEngine
+
+    model = models.resnet18(weights=None)
+    model.fc = torch.nn.Identity()
+    engine = TorchEmbeddingEngine.from_model(model, torch)
+    image = Image.fromarray((np.arange(64 * 80 * 3).reshape(64, 80, 3) % 255).astype(np.uint8))
+    vector = engine.embed(image)
+    assert vector.shape == (512,)
+    assert np.isfinite(vector).all()
+    activation = engine.activation_map(image, image.size)
+    assert activation.size == image.size
+    assert engine.describe()["license"] == "CC-BY-4.0"

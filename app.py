@@ -12,16 +12,32 @@ import gradio as gr
 from aurora_geointelligence.core import run_analysis
 
 
-def analyze(upload, n_clusters, index_type, band_a, band_b):
+_engine_cache = None
+
+
+def _load_engine(choice):
+    global _engine_cache
+    if choice != "ResNet18 MoCo (Sentinel-2 RGB)":
+        return None
+    if _engine_cache is None:
+        from aurora_geointelligence.engines import TorchEmbeddingEngine
+
+        _engine_cache = TorchEmbeddingEngine.from_registry()
+    return _engine_cache
+
+
+def analyze(upload, n_clusters, index_type, band_a, band_b, engine_choice):
     if not upload:
         raise gr.Error("Envie uma imagem PNG, JPEG, TIFF ou GeoTIFF.")
     try:
+        engine = _load_engine(engine_choice)
         return run_analysis(
             upload,
             int(n_clusters),
-            index_type or None,
+            index_type if index_type in ("NDVI", "NDWI") else None,
             int(band_a) if band_a is not None else None,
             int(band_b) if band_b is not None else None,
+            engine,
         )
     except (ValueError, OSError) as exc:
         raise gr.Error(str(exc)) from exc
@@ -55,14 +71,16 @@ footer {display:none !important}
                 band_a = gr.Number(value=1, precision=0, label="Banda A (1-based)")
                 band_b = gr.Number(value=2, precision=0, label="Banda B (1-based)")
             gr.Markdown("NDVI: A=NIR, B=vermelho. NDWI: A=verde, B=SWIR. A semântica não é inferida. Para RGB simples, mantenha “Nenhum”.")
+            engine_choice = gr.Dropdown(choices=["Desligado", "ResNet18 MoCo (Sentinel-2 RGB)"], value="Desligado", label="Motor de embeddings (opcional, requer extra 'model')")
             run = gr.Button("Executar análise", variant="primary")
         with gr.Column(scale=2):
             original = gr.Image(label="Pré-visualização da imagem", type="pil")
             overlay = gr.Image(label="Sobreposição de grupos visuais (não semânticos)", type="pil")
             index_view = gr.Image(label="Visualização do índice espectral (se solicitado)", type="pil")
+            activation_view = gr.Image(label="Mapa de ativação do backbone (não é explicação)", type="pil")
             download = gr.File(label="Baixar pacote de resultados (JSON + PNG)")
             report = gr.Code(label="Relatório rastreável (JSON)", language="json", lines=18)
-    run.click(analyze, inputs=[upload, clusters, index_type, band_a, band_b], outputs=[original, overlay, index_view, download, report])
+    run.click(analyze, inputs=[upload, clusters, index_type, band_a, band_b, engine_choice], outputs=[original, overlay, index_view, activation_view, download, report])
     gr.Markdown("**Desenvolvido no Brasil pela Impulso Digital Soluções em I.A. Ltda.** · Projeto experimental; não é ferramenta de decisão ambiental validada.")
 
 if __name__ == "__main__":
