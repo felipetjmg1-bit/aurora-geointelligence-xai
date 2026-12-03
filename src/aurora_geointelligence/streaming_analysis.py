@@ -139,6 +139,7 @@ def run_geotiff_analysis(path: str, n_clusters: int = 5, index_type: str | None 
         profile.update(
             driver="GTiff", count=1, dtype="uint8", nodata=255,
             compress="deflate", tiled=True, blockxsize=256, blockysize=256,
+            photometric="MINISBLACK",
         )
         temp_dir = tempfile.mkdtemp(prefix="aurora-geotiff-")
         mask_path = os.path.join(temp_dir, "cluster_mask.tif")
@@ -149,7 +150,8 @@ def run_geotiff_analysis(path: str, n_clusters: int = 5, index_type: str | None 
         index_profile = ds.profile.copy()
         if kind:
             index_profile.update(driver="GTiff", count=1, dtype="float32", nodata=np.nan,
-                                 compress="deflate", tiled=True, blockxsize=256, blockysize=256)
+                                 compress="deflate", tiled=True, blockxsize=256, blockysize=256,
+                                 photometric="MINISBLACK")
 
         # Pass 2: predict and write each output window, never allocating full-scene arrays.
         with rasterio.open(mask_path, "w", **profile) as mask_ds:
