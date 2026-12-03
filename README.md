@@ -89,7 +89,7 @@ Execute o benchmark reproduzível (cada tamanho roda em processo isolado):
 python scripts/benchmark_streaming_geotiff.py
 ```
 
-Por padrão, são gerados GeoTIFFs sintéticos de 512², 1024² e 2048² pixels. O relatório registra tempo, pico de RSS do processo, bytes de entrada/saída, pixels válidos, tamanho de janela e SHA-256. Os números dependem do hardware, GDAL e versões das dependências; não são resultados publicados até que o comando seja executado no ambiente-alvo.
+Por padrão, são gerados GeoTIFFs sintéticos de 512², 1024², 2048² e 4096² pixels. O leitor alinha janelas aos blocos nativos de GeoTIFF quando eles são compatíveis com o limite configurado, usando janelas regulares como fallback para rasters striped ou blocos maiores que o limite. O relatório registra tempo, pico de RSS do processo, bytes de entrada/saída, pixels válidos, tamanho de janela e SHA-256. Os números dependem do hardware, GDAL e versões das dependências; não são resultados publicados até que o comando seja executado no ambiente-alvo.
 
 ## Dependências e validação
 
