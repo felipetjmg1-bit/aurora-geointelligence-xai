@@ -81,6 +81,16 @@ Exemplo de configuração espectral: para NDVI, informe A=NIR e B=vermelho; para
 - Não há validação científica independente, benchmark anotado ou garantia de acurácia.
 - Para dados sujeitos à LGPD, use dados anonimizados ou sintéticos, minimize retenção e estabeleça base legal e controles organizacionais antes de qualquer uso real.
 
+## Benchmark de CPU e memória
+
+Execute o benchmark reproduzível (cada tamanho roda em processo isolado):
+
+```bash
+python scripts/benchmark_streaming_geotiff.py
+```
+
+Por padrão, são gerados GeoTIFFs sintéticos de 512², 1024² e 2048² pixels. O relatório registra tempo, pico de RSS do processo, bytes de entrada/saída, pixels válidos, tamanho de janela e SHA-256. Os números dependem do hardware, GDAL e versões das dependências; não são resultados publicados até que o comando seja executado no ambiente-alvo.
+
 ## Dependências e validação
 
 As dependências estão declaradas em `requirements.txt` com faixas de versão, não em lockfile integralmente fixado. Não alteramos essas versões nesta PR para evitar incompatibilidades não testadas. Execute `pytest -q` localmente para validar o ambiente após instalar as dependências.
