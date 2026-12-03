@@ -42,7 +42,9 @@ def test_geotiff_analysis_uses_windowed_pipeline_and_exports_georeferenced_outpu
     report = json.loads(report_json)
     assert original.size == overlay.size
     assert index_image is None
-    assert report["schema_version"] == "1.1.0"
+    assert report["schema_version"] == "1.2.0"
+    assert report["execution"]["aggregation"] == "vectorized_numpy_bincount_per_channel"
+    assert "without redundant ZIP compression" in report["execution"]["archive_strategy"]
     assert report["preprocessing"]["mode"] == "windowed_geotiff"
     assert report["input"]["sha256"]
     assert report["execution"]["valid_pixels"] == 48 * 64 - 1
@@ -51,6 +53,7 @@ def test_geotiff_analysis_uses_windowed_pipeline_and_exports_georeferenced_outpu
         names = set(archive.namelist())
         assert "analysis_report.json" in names
         assert "cluster_mask_georeferenced.tif" in names
+        assert archive.getinfo("cluster_mask_georeferenced.tif").compress_type == zipfile.ZIP_STORED
         with archive.open("cluster_mask_georeferenced.tif") as stream:
             import tempfile
             output_path = tmp_path / "cluster_mask.tif"
