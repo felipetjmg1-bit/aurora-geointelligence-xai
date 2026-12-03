@@ -7,6 +7,8 @@ import json
 import math
 import os
 from pathlib import Path
+import platform
+import sys
 import tempfile
 import zipfile
 
@@ -234,12 +236,15 @@ def run_geotiff_analysis(path: str, n_clusters: int = 5, index_type: str | None 
                 "interpretation": "Grupo visual não rotulado; não representa uma classe temática validada.",
             })
 
+        nodata_value = ds.nodata
+        if nodata_value is not None and not math.isfinite(float(nodata_value)):
+            nodata_value = None
         metadata = {
             "file_name": source.name, "file_size_bytes": source.stat().st_size,
             "sha256": sha256_file(source), "crs": str(ds.crs) if ds.crs else None,
             "bounds": list(ds.bounds), "resolution": list(ds.res),
             "band_count": ds.count, "width": ds.width, "height": ds.height,
-            "nodata": ds.nodata, "source_tags": {str(k): str(v) for k, v in ds.tags().items()},
+            "nodata": nodata_value, "source_tags": {str(k): str(v) for k, v in ds.tags().items()},
             "acquisition_date": ds.tags().get("TIFFTAG_DATETIME") or ds.tags().get("DATE_ACQUIRED"),
         }
         transform = list(ds.transform.to_gdal())
@@ -250,6 +255,12 @@ def run_geotiff_analysis(path: str, n_clusters: int = 5, index_type: str | None 
         "schema_version": "1.1.0",
         "project": "AURORA GEOINTELLIGENCE XAI",
         "created_at_utc": datetime.now(timezone.utc).isoformat(),
+        "runtime": {
+            "python_version": sys.version.split()[0],
+            "platform": platform.platform(),
+            "numpy_version": np.__version__,
+            "rasterio_version": rasterio.__version__,
+        },
         "input": metadata,
         "preprocessing": {
             "mode": "windowed_geotiff", "block_size": block_size,
