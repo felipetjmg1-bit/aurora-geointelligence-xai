@@ -105,3 +105,15 @@ def test_windowed_geotiff_evaluation_rejects_grid_mismatch(tmp_path):
 
     with pytest.raises(ValueError, match="CRS ou transformação"):
         evaluate_cluster_rasters(str(p_path), str(r_path))
+
+
+
+def test_evaluation_excludes_nan_inside_object_arrays():
+    predicted = np.array([[1, 1], [2, 2]], dtype=object)
+    reference = np.array([[10, 10], [20, np.nan]], dtype=object)
+
+    result = evaluate_cluster_map(predicted, reference)
+
+    assert result["valid_pixels"] == 3
+    assert result["ignored_pixels"] == 1
+    assert result["overall_accuracy_after_assignment"] == 1.0
