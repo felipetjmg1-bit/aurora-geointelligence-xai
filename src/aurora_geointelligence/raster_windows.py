@@ -1,8 +1,7 @@
 """Leitura geoespacial em janelas para rasters maiores que a memória disponível.
 
-Este módulo fornece primitives CPU-first. Ele não substitui ainda o fluxo de
-preview legado em core.py; a integração ponta a ponta será feita após medir
-memória, tempo e equivalência dos resultados em fixtures representativas.
+Este módulo fornece primitivas CPU-first para leitura em blocos, preservando
+NoData, georreferência local de cada janela e uso de memória limitado ao bloco.
 """
 from __future__ import annotations
 
