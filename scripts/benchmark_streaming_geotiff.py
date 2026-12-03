@@ -1,6 +1,6 @@
 """Reproducible CPU/RAM benchmark for the streaming GeoTIFF pipeline.
 
-Run: python scripts/benchmark_streaming_geotiff.py
+Run: python scripts/benchmark_streaming_geotiff.py\nDefault scenarios: 512, 1024, 2048 and 4096 pixels per side.
 Each raster size runs in a separate child process so ru_maxrss is per scenario.
 """
 from __future__ import annotations
@@ -88,7 +88,7 @@ def main() -> None:
     parser.add_argument("--worker", action="store_true")
     parser.add_argument("--size", type=int, default=512)
     parser.add_argument("--workdir", type=Path)
-    parser.add_argument("--sizes", type=int, nargs="+", default=[512, 1024, 2048])
+    parser.add_argument("--sizes", type=int, nargs="+", default=[512, 1024, 2048, 4096])
     parser.add_argument("--output", type=Path, default=Path("benchmark-results/streaming-geotiff.json"))
     args = parser.parse_args()
 
