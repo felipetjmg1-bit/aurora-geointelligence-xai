@@ -1,38 +1,38 @@
-# Avaliação com dados de referência
+# Avaliação de referência com GeoTIFF real
 
-## Objetivo
+## Dataset recomendado: ESA WorldCover 2021 v200
 
-O módulo `aurora_geointelligence.evaluation` compara um raster de grupos previsto com um raster de referência já alinhado pixel a pixel. Como os identificadores do MiniBatchKMeans são arbitrários, a avaliação calcula uma associação ótima um-para-um entre grupos e classes de referência usando o algoritmo Húngaro.
+O ESA WorldCover 2021 fornece mapas globais de cobertura da terra em 10 m, em Cloud-Optimized GeoTIFF, CRS EPSG:4326 e 11 classes. O produto é distribuído sob CC BY 4.0. A página oficial informa acurácia global de 76,7% na validação independente conduzida para o próprio produto. Esse número pertence ao WorldCover, nunca ao Aurora.
 
-## Uso
+- Acesso e instruções oficiais: https://esa-worldcover.org/en/data-access
+- Identificador/citação: Zanaga et al. (2022), ESA WorldCover 10 m 2021 v200, https://doi.org/10.5281/zenodo.7254221
+- Atribuição exigida: © ESA WorldCover project 2021 / Contains modified Copernicus Sentinel data (2021) processed by ESA WorldCover consortium.
+- Licença: CC BY 4.0.
 
-```python
-import numpy as np
-from aurora_geointelligence.evaluation import evaluate_cluster_map
+O mapa de referência não é uma imagem multibanda de entrada. Para executar o Aurora, obtenha também um raster de observação (por exemplo, composição Sentinel-2 compatível em período, bandas e cobertura). A referência e o raster de clusters devem corresponder à mesma área e grade.
 
-predicted = np.load("cluster_ids.npy")
-reference = np.load("reference_labels.npy")
-metrics = evaluate_cluster_map(predicted, reference, ignore_label=255)
-print(metrics)
+## Pipeline de avaliação
+
+1. Obtenha uma imagem multibanda Sentinel-2/GeoTIFF para uma área pequena, com metadados e licença registrados.
+2. Execute a análise GeoTIFF do Aurora e extraia `cluster_mask.tif` do pacote ZIP gerado.
+3. Recorte/reprojete o WorldCover para a grade exata da máscara de clusters, usando nearest-neighbour para preservar os códigos categóricos.
+4. Verifique a compatibilidade de CRS, transformação afim, largura e altura. O avaliador recusa grades diferentes.
+5. Execute o avaliador por janelas:
+
+```bash
+python scripts/evaluate_reference_geotiff.py \
+  --predicted cluster_mask.tif \
+  --reference worldcover_aligned.tif \
+  --ignore-label 0 \
+  --output reference_evaluation.json
 ```
 
-As matrizes devem ser 2D, ter exatamente a mesma forma, CRS, transformação afim, resolução e alinhamento espacial. O chamador é responsável por garantir esse alinhamento antes da comparação. Pixels não finitos e o rótulo informado em `ignore_label` são excluídos.
+O processo acumula a matriz de contingência por janelas, sem carregar os dois rasters inteiros na memória. O valor 0 é ignorado por padrão por ser o nodata comum do produto; confirme o nodata efetivo no arquivo utilizado e ajuste `--ignore-label` quando necessário.
 
-## Métricas
+## Interpretação científica
 
-O relatório inclui acurácia após associação ótima, F1 macro, IoU macro, suporte e precisão/recall/F1/IoU por classe, além da matriz de contingência e do mapeamento de IDs de grupo para rótulos de referência. Grupos excedentes não recebem associação e seus pixels são contabilizados como não correspondentes.
+O Aurora produz grupos não supervisionados, não classes semânticas. O avaliador calcula uma associação ótima um-para-um entre IDs de grupos e classes de referência, ajustada nos pixels fornecidos. Isso gera métricas descritivas de concordância, não uma estimativa independente e imparcial da generalização.
 
-## Limite metodológico importante
+Para uma avaliação independente, separe espacialmente uma área de calibração e outra de teste. Estime o mapeamento grupo-classe apenas na calibração, congele-o e avalie no teste sem reajustar. Não distribua pixels vizinhos aleatoriamente entre conjuntos. Relate resolução, datas, sensor, bandas, CRS, protocolo de alinhamento, nodata, suporte por classe, métricas e limitações.
 
-A associação ótima é calculada nos próprios pixels fornecidos à função. Portanto, os resultados são métricas descritivas de concordância após associação, não uma estimativa imparcial de desempenho em dados inéditos. Para uma avaliação científica, a associação deve ser ajustada em uma área de calibração e congelada antes de avaliar uma área espacialmente independente, ou deve ser adotado um protocolo de validação espacial/temporal previamente definido. Não misture pixels vizinhos aleatoriamente entre treino e teste.
-
-A ferramenta atual continua sendo agrupamento visual não supervisionado. Este módulo não adiciona treinamento supervisionado, não atribui semântica automaticamente e não autoriza alegações de acurácia operacional.
-
-## Checklist de dados
-
-- Registrar sensor, produto, data, bandas, unidades radiométricas, CRS, resolução e licença.
-- Usar referência anotada com legenda, protocolo e autoria documentados.
-- Alinhar grade, CRS, transformação e resolução antes de avaliar.
-- Definir classes e política de nodata antes da execução.
-- Separar áreas ou períodos de calibração e teste para reduzir vazamento espacial/temporal.
-- Relatar suporte por classe, métricas, incerteza e limitações.
+A acurácia publicada de 76,7% é uma estatística de validação do ESA WorldCover 2021, não um benchmark do Aurora. Não compare diretamente métricas calculadas em amostras diferentes.
