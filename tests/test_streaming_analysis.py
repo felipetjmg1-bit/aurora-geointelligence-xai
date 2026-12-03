@@ -12,6 +12,7 @@ from rasterio.transform import from_origin
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
 import aurora_geointelligence.core as core
+from aurora_geointelligence.streaming_analysis import run_geotiff_analysis
 
 
 def make_multiband_geotiff(path: Path, height: int = 48, width: int = 64) -> Path:
@@ -72,3 +73,17 @@ def test_geotiff_streaming_spectral_index_is_written_by_window(tmp_path):
     assert report["spectral_index"]["band_a_1_based"] == 3
     with zipfile.ZipFile(archive_path) as archive:
         assert "spectral_index_georeferenced.tif" in archive.namelist()
+
+
+
+def test_streaming_pipeline_covers_multiple_windows(tmp_path):
+    source = make_multiband_geotiff(tmp_path / "multi-window.tif")
+    _, _, _, archive_path, report_json = run_geotiff_analysis(
+        str(source), n_clusters=3, block_size=32, sample_limit=100
+    )
+    report = json.loads(report_json)
+    assert report["execution"]["window_count"] == 4
+    assert report["execution"]["valid_pixels"] == 48 * 64 - 1
+    assert report["preprocessing"]["sample_limit"] == 100
+    with zipfile.ZipFile(archive_path) as archive:
+        assert "cluster_mask_georeferenced.tif" in archive.namelist()
