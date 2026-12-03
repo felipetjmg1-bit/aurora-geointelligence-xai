@@ -33,7 +33,7 @@ O projeto oferece um fluxo local e reproduzível para explorar imagens PNG, JPEG
 - Cálculo opcional de índice espectral por janela e exportação GeoTIFF quando solicitado.
 - Cálculo opcional de NDVI/NDWI somente quando a pessoa usuária seleciona explicitamente as bandas.
 - Relatório JSON e pacote de resultados com imagens derivadas.
-- Testes existentes em `tests/test_core.py`.
+- Testes automatizados em `tests/`, incluindo núcleo, janelas GeoTIFF, processamento em streaming e avaliação com referência.
 
 **CPU-first:** as dependências e o código desta versão não usam PyTorch nem exigem GPU.
 
