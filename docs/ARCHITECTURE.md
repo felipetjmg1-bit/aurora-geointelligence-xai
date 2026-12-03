@@ -2,7 +2,7 @@
 
 ## Português
 
-A arquitetura separa interface, núcleo analítico e dados. `app.py` apresenta o Command Center em Gradio. `src/aurora_geointelligence/core.py` valida arquivos, lê pixels/metadados, produz preview, executa agrupamento visual, calcula índice espectral opcional e empacota resultados. O diretório `tests/` exercita funções do núcleo sem depender de serviços externos.
+A arquitetura separa interface, núcleo analítico e dados. `app.py` apresenta o Command Center em Gradio. `src/aurora_geointelligence/core.py` valida arquivos, lê pixels/metadados, produz preview, executa agrupamento visual, calcula índice espectral opcional e empacota resultados. `src/aurora_geointelligence/streaming_analysis.py` processa GeoTIFF em duas passagens com leitura por janelas e amostragem limitada. `src/aurora_geointelligence/evaluation.py` compara mapas de grupos com rótulos de referência alinhados por associação ótima, sem transformar o baseline em classificador semântico. O diretório `tests/` exercita essas funções sem depender de serviços externos.
 
 A entrada é um arquivo enviado manualmente pelo usuário. A leitura TIFF/GeoTIFF consulta metadados via Rasterio; a leitura de outras imagens usa Pillow. A camada de visualização normaliza somente o preview. MiniBatchKMeans recebe pixels RGB dessa visualização. NDVI/NDWI recebe bandas originais quando o usuário define seus índices. Relatório JSON e imagens resultantes são exportados em ZIP. Não há banco, processamento remoto, treinamento, pesos pré-treinados, autenticação, telemetria, aquisição automática ou integração STAR.VISION/OSE nesta versão.
 
