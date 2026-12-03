@@ -223,6 +223,11 @@ def spectral_index(data: RasterData, index_type: str, band_a: int, band_b: int) 
 
 def run_analysis(path: str, n_clusters: int = 5, index_type: str | None = None,
                  band_a: int | None = None, band_b: int | None = None) -> tuple[Image.Image, Image.Image, Image.Image | None, str, str]:
+    # GeoTIFFs use the bounded-memory two-pass pipeline. PNG/JPEG retain the
+    # existing in-memory path because their current upload limit is bounded.
+    if Path(path).suffix.lower() in {".tif", ".tiff"}:
+        from .streaming_analysis import run_geotiff_analysis
+        return run_geotiff_analysis(path, n_clusters, index_type, band_a, band_b)
     data = load_raster(path)
     mask, cluster_summary = cluster_image(data.preview, n_clusters)
     overlay = Image.blend(data.preview.convert("RGB"), mask, alpha=0.48)
