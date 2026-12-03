@@ -16,7 +16,7 @@ python_version: "3.11"
 </p>
 
 
-**[MVP de inspeção geoespacial em validação]** Aplicação Python com interface Gradio para inspeção de imagens e exploração geoespacial em CPU. Não é um sistema de produção, ferramenta pericial ou classificador semântico de cobertura do solo.
+**Plataforma de inteligência geoespacial em evolução contínua.** Aplicação Python com interface Gradio para inspeção de imagens e análise geoespacial em CPU, com processamento de GeoTIFF por janelas, agrupamento visual reproduzível e exportação de resultados rastreáveis. O escopo e os limites técnicos desta versão estão documentados abaixo.
 
 ## Problema e objetivo
 
