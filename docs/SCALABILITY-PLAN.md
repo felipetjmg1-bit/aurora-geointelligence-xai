@@ -33,7 +33,7 @@ Os testes usam GeoTIFF sintético e verificam cobertura total dos pixels, dimens
 3. [Concluído] Contar pixels válidos e inválidos por passagem, ignorando NoData e valores não finitos.
 4. [Concluído] Ajustar MiniBatchKMeans em amostra determinística limitada, com reservoir ponderado pela quantidade de pixels válidos de cada janela, e aplicar o modelo por janela.
 5. [Concluído] Escrever máscara derivada por janela, preservando CRS e transform.
-6. [Concluído] Adicionar `scripts/benchmark_streaming_geotiff.py`, workflow dedicado do GitHub Actions, executar 512², 1024² e 2048² em processos isolados e publicar o JSON como artefato e em `docs/benchmarks/2026-12-03-streaming-geotiff.json`.
+6. [Concluído] Adicionar `scripts/benchmark_streaming_geotiff.py` e workflow dedicado do GitHub Actions para executar cenários isolados e publicar o JSON como artefato.\n7. [Concluído] Vetorizar estatísticas por cluster com `numpy.bincount`, reduzindo máscaras booleanas temporárias por janela.\n8. [Concluído] Evitar recompressão ZIP de PNG e GeoTIFF já comprimidos; manter DEFLATE no relatório JSON.\n9. [Em execução] Ampliar a matriz padrão para incluir cenas sintéticas de 4096 × 4096 e medir o impacto das otimizações.
 
 Critérios de aceite: resultados reproduzíveis com seed fixa; nenhum array do tamanho integral da cena no caminho de execução; cobertura de pixels válidos documentada; teste de bordas e NoData; benchmark repetível em CPU. A suíte CPU CI, a validação de sintaxe/testes e a verificação automatizada da interface Gradio concluíram com sucesso nesta revisão.
 
