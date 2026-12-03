@@ -33,9 +33,9 @@ Os testes usam GeoTIFF sintético e verificam cobertura total dos pixels, dimens
 3. [Concluído] Contar pixels válidos e inválidos por passagem, ignorando NoData e valores não finitos.
 4. [Concluído] Ajustar MiniBatchKMeans em amostra determinística limitada, com reservoir ponderado pela quantidade de pixels válidos de cada janela, e aplicar o modelo por janela.
 5. [Concluído] Escrever máscara derivada por janela, preservando CRS e transform.
-6. [Concluído] Adicionar `scripts/benchmark_streaming_geotiff.py` e workflow dedicado do GitHub Actions para executar 512², 1024² e 2048² em processos isolados e publicar JSON como artefato. [Pendente] Aguardar a primeira execução e analisar os números.
+6. [Concluído] Adicionar `scripts/benchmark_streaming_geotiff.py`, workflow dedicado do GitHub Actions, executar 512², 1024² e 2048² em processos isolados e publicar o JSON como artefato e em `docs/benchmarks/2026-12-03-streaming-geotiff.json`.
 
-Critérios de aceite: resultados reproduzíveis com seed fixa; nenhum array do tamanho integral da cena no caminho de execução; cobertura de pixels válidos documentada; teste de bordas e NoData; benchmark repetível em CPU.
+Critérios de aceite: resultados reproduzíveis com seed fixa; nenhum array do tamanho integral da cena no caminho de execução; cobertura de pixels válidos documentada; teste de bordas e NoData; benchmark repetível em CPU. A suíte CPU CI, a validação de sintaxe/testes e a verificação automatizada da interface Gradio concluíram com sucesso nesta revisão.
 
 ### Fase 2 — Rastreabilidade e XAI
 
@@ -64,6 +64,24 @@ Somente após a Fase 1 e a Fase 2:
 - Nenhum cluster será rotulado automaticamente como água, vegetação, solo ou construção.
 - Nenhum desempenho ou precisão será declarado sem benchmark executado.
 
-## Próximo marco verificável
+## Evidência do benchmark sintético (2026-12-03)
 
-Aguardar o workflow `GeoTIFF CPU/RAM benchmark` e analisar o artefato JSON produzido. Registrar RAM máxima do processo, tempo total, pixels válidos, tamanho dos artefatos e hash SHA-256; comparar com o fluxo anterior em cenas que caibam na memória.
+Execução automatizada no GitHub Actions, Python 3.11.18, Linux x86_64, com cada tamanho em processo isolado. GeoTIFFs sintéticos de três bandas, todos os pixels válidos, blocos de 512 × 512 e amostra limitada a 100.000 pixels.
+
+| Cena | Pixels | Tempo | Pico RSS do processo |
+|---|---:|---:|---:|
+| 512 × 512 | 262.144 | 0,292 s | 241,74 MB |
+| 1024 × 1024 | 1.048.576 | 0,353 s | 265,47 MB |
+| 2048 × 2048 | 4.194.304 | 0,887 s | 298,32 MB |
+
+Ao aumentar a quantidade de pixels em 16 vezes, o pico RSS observado cresceu cerca de 56,58 MB nesta execução. Isso é um sinal favorável para a estratégia de janelas e amostra limitada, mas não prova consumo constante de memória nem permite extrapolar para qualquer sensor, número de bandas, compressão, GDAL ou máquina. O RSS inclui o custo-base do processo Python e das bibliotecas carregadas. Estes dados são de cenas sintéticas, não de validação com imagens de satélite reais.
+
+O JSON integral, com bytes de entrada/saída, pixels válidos e hashes SHA-256, está versionado em [docs/benchmarks/2026-12-03-streaming-geotiff.json](benchmarks/2026-12-03-streaming-geotiff.json). O artefato bruto do workflow também foi publicado no GitHub Actions.
+
+## Próximos marcos verificáveis
+
+1. Repetir os benchmarks em mais de uma máquina e com GeoTIFFs reais representativos, incluindo NoData, diferentes quantidades de bandas e compressões.
+2. Medir baseline do fluxo antigo em cenas pequenas para comparação justa.
+3. Adicionar métricas de qualidade/estabilidade dos clusters e cenários com dados incompletos.
+4. Só depois iniciar o modelo supervisionado, com amostras rotuladas e validação espacial/temporal independente.
+
