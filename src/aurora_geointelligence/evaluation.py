@@ -9,6 +9,26 @@ def _json_scalar(value):
     return value.item() if isinstance(value, np.generic) else value
 
 
+def _valid_label_mask(values: np.ndarray) -> np.ndarray:
+    """Return a mask excluding null and non-finite labels, including object arrays."""
+    if np.issubdtype(values.dtype, np.number):
+        return np.isfinite(values)
+    if values.dtype.kind == "O":
+        valid = np.ones(values.shape, dtype=bool)
+        for index, value in enumerate(values.flat):
+            if value is None:
+                valid.flat[index] = False
+                continue
+            try:
+                finite = np.isfinite(value)
+            except (TypeError, ValueError):
+                continue
+            if isinstance(finite, (bool, np.bool_)) and not finite:
+                valid.flat[index] = False
+        return valid
+    return values != None  # noqa: E711
+
+
 def _summarize_contingency(contingency, ref_labels, pred_labels, total, ignored):
     row_ind, col_ind = linear_sum_assignment(-contingency)
     mapping = {
@@ -90,12 +110,7 @@ def evaluate_cluster_map(
     if predicted.size == 0:
         raise ValueError("As matrizes não podem estar vazias.")
 
-    valid = np.ones(reference.shape, dtype=bool)
-    for values in (predicted, reference):
-        if np.issubdtype(values.dtype, np.number):
-            valid &= np.isfinite(values)
-        else:
-            valid &= values != None  # noqa: E711
+    valid = _valid_label_mask(predicted) & _valid_label_mask(reference)
     if ignore_label is not None:
         valid &= reference != ignore_label
 
