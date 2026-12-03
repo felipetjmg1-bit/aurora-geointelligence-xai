@@ -76,7 +76,7 @@ def run_geotiff_analysis(path: str, n_clusters: int = 5, index_type: str | None 
 
     started = datetime.now(timezone.utc)
     rng = np.random.default_rng(42)
-    sample_parts = []
+    sample = np.empty((0, 0), dtype=np.float32)
     sample_count = 0
     valid_count = 0
     total_count = 0
@@ -108,14 +108,16 @@ def run_geotiff_analysis(path: str, n_clusters: int = 5, index_type: str | None 
             if valid_pixels.size:
                 take = min(2048, len(valid_pixels))
                 chosen = valid_pixels[rng.choice(len(valid_pixels), size=take, replace=False)]
-                sample_parts.append(chosen)
                 sample_count += len(chosen)
+                if sample.size == 0:
+                    sample = chosen
+                else:
+                    sample = np.concatenate((sample, chosen), axis=0)
+                if len(sample) > sample_limit:
+                    sample = sample[rng.choice(len(sample), size=sample_limit, replace=False)]
 
-        if not sample_parts:
+        if sample.size == 0:
             raise ValueError("O GeoTIFF não contém pixels válidos nas bandas selecionadas.")
-        sample = np.concatenate(sample_parts, axis=0)
-        if len(sample) > sample_limit:
-            sample = sample[rng.choice(len(sample), size=sample_limit, replace=False)]
         lows = np.percentile(sample, 2, axis=0)
         highs = np.percentile(sample, 98, axis=0)
         scaled_sample = np.stack([
