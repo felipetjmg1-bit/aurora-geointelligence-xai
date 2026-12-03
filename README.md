@@ -106,3 +106,8 @@ Consulte o [guia textual com as etapas do projeto](docs/PROCESSO-PASSO-A-PASSO.m
 
 - [Workflow de execução e capturas com Playwright](.github/workflows/interface-evidence.yml)
 - [Critérios e limites das evidências](docs/INTERFACE-EVIDENCE.md)
+
+
+## Próxima evolução: GeoTIFFs maiores
+
+A prioridade técnica é evoluir para leitura e processamento por janelas, mantendo o MiniBatchKMeans como baseline CPU-first. A fundação de leitura em blocos e o plano de implementação estão descritos em [Plano de escalabilidade CPU-first](docs/SCALABILITY-PLAN.md). A nova rotina de janelas ainda não substitui o fluxo principal do Gradio; a integração completa depende de benchmark e validação.
