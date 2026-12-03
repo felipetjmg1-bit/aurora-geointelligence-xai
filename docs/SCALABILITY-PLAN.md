@@ -22,18 +22,18 @@ O módulo `src/aurora_geointelligence/raster_windows.py` introduz:
 
 Os testes usam GeoTIFF sintético e verificam cobertura total dos pixels, dimensões de borda, NoData, seleção de bandas e hash.
 
-**Limite importante:** esta fundação ainda não está conectada ao fluxo Gradio de análise ponta a ponta. O fluxo legado permanece intacto. Não anunciar suporte irrestrito a GeoTIFFs gigantes até concluir a integração e os benchmarks.
+**Integração concluída nesta etapa:** `core.run_analysis` encaminha TIFF/GeoTIFF para `streaming_analysis.run_geotiff_analysis`. O Gradio continua usando a mesma assinatura de entrada/saída. O fluxo faz duas passagens: amostra limitada e determinística para ajustar o MiniBatchKMeans; depois previsão e escrita por janela em GeoTIFF derivado. PNG/JPEG permanecem no caminho legado. O limite de upload de 100 MB continua aplicado. Não anunciar desempenho irrestrito para arquivos gigantes antes dos benchmarks em diferentes máquinas e tamanhos.
 
 ## Fases recomendadas
 
 ### Fase 1 — I/O e memória (prioridade imediata)
 
-1. Integrar o leitor por janelas ao pipeline de análise sem materializar o raster completo.
-2. Gerar preview por amostragem/visão geral em memória limitada.
-3. Calcular estatísticas por acumuladores online, ignorando NoData, NaN e infinitos.
-4. Fazer o ajuste do MiniBatchKMeans em amostras determinísticas de pixels válidos e aplicar o modelo por janela.
-5. Escrever máscaras e derivados por janela, preservando CRS e transform.
-6. Medir pico de RAM, tempo, tamanho de arquivo e pixels processados em cenas sintéticas e abertas.
+1. [Concluído] Integrar o leitor por janelas ao pipeline de análise sem materializar o raster completo.
+2. [Concluído] Gerar preview de dimensão limitada.
+3. [Concluído] Contar pixels válidos e inválidos por passagem, ignorando NoData e valores não finitos.
+4. [Concluído] Ajustar MiniBatchKMeans em amostra determinística limitada e aplicar o modelo por janela.
+5. [Concluído] Escrever máscara derivada por janela, preservando CRS e transform.
+6. [Pendente] Medir pico de RAM, tempo, tamanho de arquivo e pixels processados em pelo menos três dimensões de cena e ambientes representativos.
 
 Critérios de aceite: resultados reproduzíveis com seed fixa; nenhum array do tamanho integral da cena no caminho de execução; cobertura de pixels válidos documentada; teste de bordas e NoData; benchmark repetível em CPU.
 
@@ -66,4 +66,4 @@ Somente após a Fase 1 e a Fase 2:
 
 ## Próximo marco verificável
 
-Integrar `iter_raster_windows` ao pipeline principal e produzir um benchmark com pelo menos três tamanhos de GeoTIFF, registrando RAM máxima, tempo total, pixels válidos, tamanho dos artefatos e hash SHA-256.
+Produzir benchmark repetível com pelo menos três tamanhos de GeoTIFF, registrando RAM máxima do processo, tempo total, pixels válidos, tamanho dos artefatos, hash SHA-256 e comparação com o fluxo anterior em cenas que caibam na memória.
