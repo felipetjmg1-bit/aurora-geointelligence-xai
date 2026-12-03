@@ -88,3 +88,64 @@ def test_streaming_pipeline_covers_multiple_windows(tmp_path):
     assert report["preprocessing"]["sampling_strategy"] == "weighted_reservoir_by_window_valid_pixel_count"
     with zipfile.ZipFile(archive_path) as archive:
         assert "cluster_mask_georeferenced.tif" in archive.namelist()
+
+
+def test_streaming_handles_four_bands_internal_mask_and_compressed_tiff(tmp_path):
+    height, width = 48, 64
+    rows, cols = np.indices((height, width))
+    data = np.stack([
+        (rows + cols + 10).astype(np.float32),
+        (rows * 2 + cols + 20).astype(np.float32),
+        (rows + cols * 3 + 30).astype(np.float32),
+        (rows * 4 + cols * 2 + 40).astype(np.float32),
+    ])
+    source = tmp_path / "four-band-masked.tif"
+    profile = {
+        "driver": "GTiff", "height": height, "width": width,
+        "count": 4, "dtype": "float32", "crs": "EPSG:4326",
+        "transform": from_origin(12, -5, 0.01, 0.01),
+        "compress": "deflate", "tiled": True,
+        "blockxsize": 256, "blockysize": 256,
+    }
+    with rasterio.open(source, "w", **profile) as ds:
+        ds.write(data)
+        mask = np.full((height, width), 255, dtype=np.uint8)
+        mask[:16, :16] = 0
+        ds.write_mask(mask)
+
+    _, _, index_image, archive_path, report_json = run_geotiff_analysis(
+        str(source), n_clusters=3, block_size=32, sample_limit=100,
+        index_type="NDVI", band_a=4, band_b=2,
+    )
+    report = json.loads(report_json)
+    assert index_image is not None
+    assert report["input"]["band_count"] == 4
+    assert report["preprocessing"]["display_bands_1_based"] == [1, 2, 3]
+    assert report["execution"]["total_pixels"] == height * width
+    assert report["execution"]["valid_pixels"] == height * width - 16 * 16
+    assert report["spectral_index"]["band_a_1_based"] == 4
+    assert report["spectral_index"]["valid_pixel_fraction"] < 1.0
+    with zipfile.ZipFile(archive_path) as archive:
+        with archive.open("cluster_mask_georeferenced.tif") as stream:
+            output_path = tmp_path / "four-band-mask-output.tif"
+            output_path.write_bytes(stream.read())
+        with rasterio.open(output_path) as output:
+            result = output.read(1)
+            assert np.all(result[:16, :16] == 255)
+            assert output.crs.to_string() == "EPSG:4326"
+
+
+def test_streaming_rejects_raster_with_no_valid_pixels(tmp_path):
+    source = tmp_path / "all-invalid.tif"
+    data = np.ones((3, 48, 64), dtype=np.float32)
+    with rasterio.open(
+        source, "w", driver="GTiff", height=48, width=64,
+        count=3, dtype="float32", nodata=-9999,
+        crs="EPSG:4326", transform=from_origin(12, -5, 0.01, 0.01),
+    ) as ds:
+        ds.write(data)
+        ds.write_mask(np.zeros((48, 64), dtype=np.uint8))
+
+    import pytest
+    with pytest.raises(ValueError, match="não contém pixels válidos"):
+        run_geotiff_analysis(str(source), n_clusters=3, block_size=32, sample_limit=100)
