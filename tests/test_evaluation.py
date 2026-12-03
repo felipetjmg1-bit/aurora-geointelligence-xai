@@ -58,3 +58,50 @@ def test_evaluation_reports_unmatched_clusters_when_clusters_exceed_classes():
     assert result["reference_class_count"] == 2
     assert result["unmatched_cluster_pixels"] == 2
     assert result["overall_accuracy_after_assignment"] == 0.5
+
+def test_windowed_geotiff_evaluation_matches_array_metrics(tmp_path):
+    import rasterio
+    from rasterio.transform import from_origin
+    from aurora_geointelligence.evaluation import evaluate_cluster_rasters
+
+    profile = {
+        "driver": "GTiff", "height": 4, "width": 4, "count": 1,
+        "dtype": "uint8", "crs": "EPSG:4326",
+        "transform": from_origin(-45, -19, 0.0001, 0.0001),
+        "nodata": 255, "tiled": True, "blockxsize": 16, "blockysize": 16,
+    }
+    predicted = np.array([[7, 7, 2, 2], [7, 7, 2, 2], [7, 2, 2, 2], [7, 2, 2, 2]], dtype=np.uint8)
+    reference = np.array([[10, 10, 20, 20], [10, 10, 20, 20], [10, 20, 20, 20], [10, 20, 20, 20]], dtype=np.uint8)
+    p_path, r_path = tmp_path / "pred.tif", tmp_path / "ref.tif"
+    for path, values in ((p_path, predicted), (r_path, reference)):
+        with rasterio.open(path, "w", **profile) as dst:
+            dst.write(values, 1)
+
+    result = evaluate_cluster_rasters(str(p_path), str(r_path))
+    expected = evaluate_cluster_map(predicted, reference)
+    assert result["evaluation_mode"] == "windowed_geotiff"
+    assert result["overall_accuracy_after_assignment"] == expected["overall_accuracy_after_assignment"]
+    assert result["macro_f1"] == expected["macro_f1"]
+    assert result["macro_iou"] == expected["macro_iou"]
+
+
+def test_windowed_geotiff_evaluation_rejects_grid_mismatch(tmp_path):
+    import rasterio
+    from rasterio.transform import from_origin
+    from aurora_geointelligence.evaluation import evaluate_cluster_rasters
+
+    profile = {
+        "driver": "GTiff", "height": 2, "width": 2, "count": 1,
+        "dtype": "uint8", "crs": "EPSG:4326",
+        "transform": from_origin(0, 2, 1, 1),
+    }
+    p_path, r_path = tmp_path / "pred.tif", tmp_path / "ref.tif"
+    with rasterio.open(p_path, "w", **profile) as dst:
+        dst.write(np.array([[1, 1], [2, 2]], dtype=np.uint8), 1)
+    shifted = dict(profile)
+    shifted["transform"] = from_origin(0.1, 2, 1, 1)
+    with rasterio.open(r_path, "w", **shifted) as dst:
+        dst.write(np.array([[10, 10], [20, 20]], dtype=np.uint8), 1)
+
+    with pytest.raises(ValueError, match="CRS ou transformação"):
+        evaluate_cluster_rasters(str(p_path), str(r_path))
