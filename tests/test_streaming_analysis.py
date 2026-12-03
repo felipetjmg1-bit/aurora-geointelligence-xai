@@ -149,3 +149,34 @@ def test_streaming_rejects_raster_with_no_valid_pixels(tmp_path):
     import pytest
     with pytest.raises(ValueError, match="não contém pixels válidos"):
         run_geotiff_analysis(str(source), n_clusters=3, block_size=32, sample_limit=100)
+
+
+def test_generated_synthetic_fixture_runs_through_full_streaming_pipeline(tmp_path):
+    import runpy
+
+    generator_path = Path(__file__).resolve().parents[1] / "scripts" / "generate_synthetic_geotiff_fixture.py"
+    generate = runpy.run_path(str(generator_path))["generate"]
+    source = generate(tmp_path / "aurora_synthetic_4band_masked_256.tif")
+
+    _, _, index_image, archive_path, report_json = run_geotiff_analysis(
+        str(source), n_clusters=3, block_size=64, sample_limit=1000,
+        index_type="NDVI", band_a=4, band_b=2,
+    )
+    report = json.loads(report_json)
+    assert index_image is not None
+    assert report["input"]["band_count"] == 4
+    assert report["execution"]["total_pixels"] == 256 * 256
+    assert report["execution"]["valid_pixels"] == 61807
+    assert report["spectral_index"]["band_a_1_based"] == 4
+
+    with zipfile.ZipFile(archive_path) as archive:
+        assert "analysis_report.json" in archive.namelist()
+        with archive.open("cluster_mask_georeferenced.tif") as stream:
+            output_path = tmp_path / "fixture-cluster-mask.tif"
+            output_path.write_bytes(stream.read())
+    with rasterio.open(output_path) as output:
+        result = output.read(1)
+        assert output.crs.to_string() == "EPSG:4326"
+        assert output.width == 256 and output.height == 256
+        assert output.nodata == 255
+        assert np.all(result[40:82, 30:92] == 255)
