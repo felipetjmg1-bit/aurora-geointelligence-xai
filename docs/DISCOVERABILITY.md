@@ -2,13 +2,13 @@
 
 ## Suggested repository description
 
-> Experimental CPU-first geospatial image inspection MVP in Python: Rasterio metadata, reproducible visual clustering, optional NDVI/NDWI, and traceable JSON reports. No PyTorch model or production claims.
+> CPU-first geospatial image analysis platform in Python: Rasterio metadata, windowed GeoTIFF processing, reproducible visual clustering, optional NDVI/NDWI, and traceable JSON reports. No pretrained PyTorch model or unsupported production claims.
 
 ## Topics for the current repository state
 
 The repository topics are intended to describe the code and research area without signaling an affiliation or capability that is not present. Suggested topics: `deep-tech`, `geospatial`, `geospatial-ai`, `remote-sensing`, `explainable-ai`, `auditability`, `sovereign-infrastructure`, `python`, `open-source`.
 
-`explainable-ai` and `geospatial-ai` indicate the project's research direction and name; the README must continue to say that model-level XAI and deep-learning geospatial models are not implemented in the current MVP.
+`explainable-ai` and `geospatial-ai` identify the project's technical direction and scope; the README must continue to state clearly that validated model-level XAI and deep-learning geospatial models are not implemented in the current release.
 
 ## Excluded until evidence changes
 
