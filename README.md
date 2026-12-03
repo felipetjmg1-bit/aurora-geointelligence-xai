@@ -26,8 +26,11 @@ O projeto oferece um fluxo local e reproduzível para explorar imagens PNG, JPEG
 
 - Interface Gradio em `app.py`.
 - Núcleo de processamento em `src/aurora_geointelligence/core.py`.
-- Leitura de imagens e metadados TIFF/GeoTIFF quando Rasterio consegue interpretar o arquivo.
-- Agrupamento visual não supervisionado com `MiniBatchKMeans` do scikit-learn.
+- Leitura de PNG/JPEG pelo fluxo em memória e GeoTIFF pelo pipeline de duas passagens com I/O por janelas.
+- Amostragem limitada e determinística para ajuste do `MiniBatchKMeans`, seguida de inferência sobre todos os pixels válidos por janela.
+- Exportação de máscara GeoTIFF derivada preservando CRS/transform do original.
+- Hash SHA-256, contagem de pixels válidos, parâmetros e tempo de execução no relatório JSON.
+- Cálculo opcional de índice espectral por janela e exportação GeoTIFF quando solicitado.
 - Cálculo opcional de NDVI/NDWI somente quando a pessoa usuária seleciona explicitamente as bandas.
 - Relatório JSON e pacote de resultados com imagens derivadas.
 - Testes existentes em `tests/test_core.py`.
@@ -110,4 +113,4 @@ Consulte o [guia textual com as etapas do projeto](docs/PROCESSO-PASSO-A-PASSO.m
 
 ## Próxima evolução: GeoTIFFs maiores
 
-A prioridade técnica é evoluir para leitura e processamento por janelas, mantendo o MiniBatchKMeans como baseline CPU-first. A fundação de leitura em blocos e o plano de implementação estão descritos em [Plano de escalabilidade CPU-first](docs/SCALABILITY-PLAN.md). A nova rotina de janelas ainda não substitui o fluxo principal do Gradio; a integração completa depende de benchmark e validação.
+GeoTIFFs agora seguem o pipeline Gradio de duas passagens: amostra limitada para ajuste do MiniBatchKMeans e inferência/escrita por janelas, sem carregar a cena inteira em um array NumPy. O pacote inclui máscara GeoTIFF georreferenciada e `analysis_report.json` com SHA-256, parâmetros, contagens e tempo. PNG/JPEG continuam no fluxo anterior. A capacidade ainda deve ser avaliada por benchmarks em diferentes dimensões e ambientes antes de qualquer promessa de desempenho.
