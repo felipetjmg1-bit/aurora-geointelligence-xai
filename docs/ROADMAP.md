@@ -14,7 +14,7 @@ Os marcos não prometem resultados científicos. Integrações e módulos só se
 
 ## English
 
-1. **Phase 1 — functional core:** upload, metadata, preview, baseline clustering, explicit-band indices, JSON/PNG export and tests. The initial implementation is complete; 11 tests passed locally and Gradio responded to an HTTP smoke test on 13 Nov 2026. The workflow template is in `docs/GITHUB_ACTIONS_WORKFLOW.yml`; enabling it on GitHub awaits official permission to write under `.github/workflows/`.
+1. **Phase 1 — functional core:** upload, metadata, preview, baseline clustering, explicit-band indices, JSON/PNG export and tests. The functional core is implemented. Active GitHub Actions cover CPU tests, interface evidence and synthetic GeoTIFF CPU/RAM benchmarks. Verify each workflow result against the exact commit before claiming validation.
 2. **Phase 1.1 — hardening:** mobile compatibility/accessibility review, large-TIFF execution profiles, continuous CI and fixes based on results.
 3. **Phase 2 — pretrained geospatial model:** compare public weights by license, training purpose, sensor/bands, download cost and CPU inference; select only after documented evaluation. Keep current clustering as an honest baseline/fallback.
 4. **Phase 3 — authorized STAR.VISION/OSE ingestion:** only after official documentation, license, authorization and metadata are verified; otherwise retain manual import.
