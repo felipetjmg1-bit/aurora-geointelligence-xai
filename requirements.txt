@@ -5,3 +5,4 @@ scikit-learn>=1.9.1,<2.0
 rasterio>=1.4.4,<2.0
 matplotlib>=3.11.2,<4.0
 pytest>=9.2.0,<10.0
+scipy>=1.10,<2.0
