@@ -1,23 +1,39 @@
-# Architecture / Arquitetura
+# Arquitetura técnica
 
-## Português
+## Escopo atual
 
-O MVP separa interface, núcleo analítico e dados. `app.py` apresenta o Command Center em Gradio. `src/aurora_geointelligence/core.py` valida arquivos, lê pixels/metadados, produz preview, executa agrupamento visual, calcula índice espectral opcional e empacota resultados. O diretório `tests/` exercita funções do núcleo sem depender de serviços externos.
+Aurora GeoIntelligence XAI é um MVP CPU-first para inspeção de imagens e rasters. O fluxo GeoTIFF usa processamento em duas passagens, amostragem limitada, MiniBatchKMeans e inferência por janelas. O resultado é agrupamento visual não semântico.
 
-A entrada é um arquivo enviado manualmente pelo usuário. A leitura TIFF/GeoTIFF consulta metadados via Rasterio; a leitura de outras imagens usa Pillow. A camada de visualização normaliza somente o preview. MiniBatchKMeans recebe pixels RGB dessa visualização. NDVI/NDWI recebe bandas originais quando o usuário define seus índices. Relatório JSON e imagens resultantes são exportados em ZIP. Não há banco, processamento remoto, treinamento, pesos pré-treinados, autenticação, telemetria, aquisição automática ou integração STAR.VISION/OSE nesta versão.
+## Componentes
 
-Os módulos de produto descritos na missão (Sentinela das Águas, YBYRÁ, Urban Intelligence e Canário Sovereign X) são áreas futuras; ainda não existem como modelos especializados. As imagens de água/cidade são ilustrações conceituais, não dados observados. Uma visualização overlay explica somente como os grupos se sobrepõem à imagem; não é Grad-CAM nem evidência de causalidade.
+- `app.py`: interface Gradio e validação de entradas da interface.
+- `src/aurora_geointelligence/core.py`: fluxo de imagens comuns, metadados, preview, agrupamento RGB e exportação.
+- `src/aurora_geointelligence/raster_windows.py`: leitura Rasterio por janelas, conversão de máscaras/NoData para NaN e SHA-256 em streaming.
+- `src/aurora_geointelligence/streaming_analysis.py`: pipeline GeoTIFF de duas passagens, saída georreferenciada e relatório.
+- `tests/`: fixtures sintéticas e testes de regressão.
+- `scripts/benchmark_streaming_geotiff.py`: benchmark isolado por processo para estimar tempo e pico de RSS.
 
-## English
+## Fluxo GeoTIFF
 
-The MVP separates interface, analysis core and data. `app.py` serves the Gradio Command Center. `src/aurora_geointelligence/core.py` validates files, reads pixels/metadata, builds previews, runs visual clustering, optionally computes a spectral index and packages results. `tests/` exercises core functions without external services.
+1. Validar arquivo, dimensões e parâmetros.
+2. Primeira passagem: percorrer janelas, excluir pixels inválidos e construir amostra limitada e determinística.
+3. Ajustar percentis de visualização e MiniBatchKMeans na amostra.
+4. Segunda passagem: prever rótulos por janela e escrever máscara GeoTIFF com CRS, transform e NoData.
+5. Quando solicitado, calcular índice espectral por janela e gravar raster derivado.
+6. Construir previews limitados, calcular hash SHA-256 da entrada e exportar relatório JSON e arquivos derivados.
 
-Input is a file manually uploaded by the user. TIFF/GeoTIFF metadata is read through Rasterio; other image formats use Pillow. Display normalization affects the preview only. MiniBatchKMeans receives RGB pixels from that display preview. NDVI/NDWI uses original raster bands when users provide indices. JSON reports and result images are exported in a ZIP. There is no database, remote processing, training, pretrained weights, authentication, telemetry, automatic acquisition or STAR.VISION/OSE integration in this version.
+## Limites de memória
 
-The named mission modules (Sentinela das Águas, YBYRÁ, Urban Intelligence and Canário Sovereign X) are future work, not implemented specialist models. Water/city illustrations are conceptual, not observed data. The overlay only shows how clusters align with the input image; it is not Grad-CAM or evidence of causality.
+O pipeline evita materializar a cena raster inteira em um único array NumPy. A memória ainda depende do tamanho da janela, número de bandas lidas, buffers de amostragem, GDAL, scikit-learn e previews. Portanto, "bounded-memory" não significa memória constante nem capacidade ilimitada. O limite de upload atual também restringe o tamanho do arquivo compactado, não a complexidade total de descompressão.
 
-## Diagram
+## Reprodutibilidade e proveniência
 
-![Architecture diagram](../assets/architecture-diagram.png)
+O relatório registra parâmetros, versões de runtime, hash SHA-256 da entrada, contagens e estratégia de processamento. O hash identifica os bytes de entrada; não prova autoria, origem, integridade anterior ao recebimento ou cadeia de custódia legal.
 
-Source: [`architecture.mmd`](../assets/architecture.mmd).
+## Semântica e XAI
+
+MiniBatchKMeans produz grupos numéricos sem rótulos temáticos. A paleta e a sobreposição são visualizações, não explicações causais. A sigla XAI descreve a direção planejada do produto; a versão atual ainda não fornece explicabilidade de modelo supervisionado.
+
+## Segurança operacional
+
+Não há autenticação, autorização multiusuário, isolamento de tenants ou política de retenção configurável na demo. Não hospede dados sensíveis ou restritos sem controles adicionais. Faça validação de entrada, limite recursos e execute em ambiente isolado.

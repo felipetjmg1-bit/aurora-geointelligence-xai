@@ -40,7 +40,7 @@ footer {display:none !important}
     gr.Markdown("""
     <div id="aurora-header">
       <h1>AURORA GEOINTELLIGENCE COMMAND CENTER</h1>
-      <p>Sovereign Multimodal Earth Intelligence · MVP de pesquisa da Impulso Digital Soluções em I.A. Ltda.</p>
+      <p>Sovereign Multimodal Earth Intelligence · MVP de pesquisa da Impulso Digital Soluções em IA</p>
     </div>
     """)
     gr.Markdown("""
@@ -50,11 +50,11 @@ footer {display:none !important}
         with gr.Column(scale=1):
             upload = gr.File(label="Imagem de entrada", file_types=[".png", ".jpg", ".jpeg", ".tif", ".tiff"], type="filepath")
             clusters = gr.Slider(2, 8, value=5, step=1, label="Número de grupos visuais (2–8)")
-            index_type = gr.Dropdown(choices=["Nenhum", "NDVI", "NDWI"], value="Nenhum", label="Índice espectral opcional")
+            index_type = gr.Dropdown(choices=["Nenhum", "NDVI", "MNDWI"], value="Nenhum", label="Índice espectral opcional")
             with gr.Row():
                 band_a = gr.Number(value=1, precision=0, label="Banda A (1-based)")
                 band_b = gr.Number(value=2, precision=0, label="Banda B (1-based)")
-            gr.Markdown("NDVI: A=NIR, B=vermelho. NDWI: A=verde, B=SWIR. A semântica não é inferida. Para RGB simples, mantenha “Nenhum”.")
+            gr.Markdown("NDVI: A=NIR, B=vermelho. MNDWI: A=verde, B=SWIR. A semântica não é inferida. Para RGB simples, mantenha “Nenhum”.")
             run = gr.Button("Executar análise", variant="primary")
         with gr.Column(scale=2):
             original = gr.Image(label="Pré-visualização da imagem", type="pil")

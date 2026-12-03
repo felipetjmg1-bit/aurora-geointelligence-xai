@@ -90,8 +90,10 @@ def run_geotiff_analysis(path: str, n_clusters: int = 5, index_type: str | None 
         indexes = tuple(range(1, min(ds.count, 3) + 1))
         if index_type:
             kind = index_type.upper()
-            if kind not in {"NDVI", "NDWI"}:
-                raise ValueError("Índice não reconhecido.")
+            if kind == "NDWI":
+                kind = "MNDWI"  # backward-compatible alias for Green-SWIR
+            if kind not in {"NDVI", "MNDWI"}:
+                raise ValueError("Índice não reconhecido. Use NDVI ou MNDWI.")
             if band_a is None or band_b is None:
                 raise ValueError("Informe as duas bandas do índice.")
             a, b = int(band_a), int(band_b)
@@ -227,9 +229,10 @@ def run_geotiff_analysis(path: str, n_clusters: int = 5, index_type: str | None 
             ramp = np.stack([scaled, np.minimum(255, 2 * np.abs(scaled.astype(np.int16) - 127)).astype(np.uint8), 255-scaled], axis=-1)
             index_image = Image.fromarray(ramp, mode="RGB")
             index_summary = {
-                "index": kind, "formula": "(A - B) / (A + B)",
+                "index": kind, "formula": "(NIR - Red) / (NIR + Red)" if kind == "NDVI" else "(Green - SWIR) / (Green + SWIR)",
                 "band_a_1_based": a, "band_b_1_based": b,
                 "meaning_of_bands": "A semântica das bandas foi definida pelo usuário e não é inferida pelo sistema.",
+                "index_definition": "NDVI uses NIR and Red; MNDWI uses Green and SWIR. Confirm sensor-specific band mapping and radiometric calibration.",
                 "min": round(index_stats["min"], 5) if index_stats["count"] else None,
                 "max": round(index_stats["max"], 5) if index_stats["count"] else None,
                 "mean": round(index_stats["sum"] / index_stats["count"], 5) if index_stats["count"] else None,
