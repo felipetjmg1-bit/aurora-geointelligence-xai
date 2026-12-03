@@ -95,6 +95,10 @@ Por padrão, são gerados GeoTIFFs sintéticos de 512², 1024², 2048² e 4096²
 
 As dependências estão declaradas em `requirements.txt` com faixas de versão, não em lockfile integralmente fixado. Não alteramos essas versões nesta PR para evitar incompatibilidades não testadas. Execute `pytest -q` localmente para validar o ambiente após instalar as dependências.
 
+## Avaliação quantitativa com referência
+
+O módulo `src/aurora_geointelligence/evaluation.py` compara mapas de grupos com rótulos de referência alinhados e calcula métricas de concordância após associação ótima dos IDs arbitrários do KMeans às classes de referência. Inclui acurácia após associação, F1 macro, IoU macro, métricas por classe e matriz de contingência. Leia [docs/REFERENCE-EVALUATION.md](docs/REFERENCE-EVALUATION.md) antes de interpretar os resultados: a associação é estimada nos próprios pixels fornecidos, portanto as métricas são descritivas. Uma avaliação científica exige calibração separada e teste espacial/temporal independente.
+
 ## Licença
 
 Apache-2.0. Consulte [LICENSE](LICENSE).
