@@ -31,9 +31,9 @@ Os testes usam GeoTIFF sintético e verificam cobertura total dos pixels, dimens
 1. [Concluído] Integrar o leitor por janelas ao pipeline de análise sem materializar o raster completo.
 2. [Concluído] Gerar preview de dimensão limitada.
 3. [Concluído] Contar pixels válidos e inválidos por passagem, ignorando NoData e valores não finitos.
-4. [Concluído] Ajustar MiniBatchKMeans em amostra determinística limitada e aplicar o modelo por janela.
+4. [Concluído] Ajustar MiniBatchKMeans em amostra determinística limitada, com reservoir ponderado pela quantidade de pixels válidos de cada janela, e aplicar o modelo por janela.
 5. [Concluído] Escrever máscara derivada por janela, preservando CRS e transform.
-6. [Preparado] Adicionar `scripts/benchmark_streaming_geotiff.py`, que executa 512², 1024² e 2048² em processos isolados e registra pico de RSS, tempo, bytes, pixels e SHA-256. [Pendente] Executar no ambiente-alvo e anexar o JSON produzido.
+6. [Concluído] Adicionar `scripts/benchmark_streaming_geotiff.py` e workflow dedicado do GitHub Actions para executar 512², 1024² e 2048² em processos isolados e publicar JSON como artefato. [Pendente] Aguardar a primeira execução e analisar os números.
 
 Critérios de aceite: resultados reproduzíveis com seed fixa; nenhum array do tamanho integral da cena no caminho de execução; cobertura de pixels válidos documentada; teste de bordas e NoData; benchmark repetível em CPU.
 
@@ -66,4 +66,4 @@ Somente após a Fase 1 e a Fase 2:
 
 ## Próximo marco verificável
 
-Executar `python scripts/benchmark_streaming_geotiff.py` e publicar o JSON gerado. Registrar RAM máxima do processo, tempo total, pixels válidos, tamanho dos artefatos e hash SHA-256; comparar com o fluxo anterior em cenas que caibam na memória.
+Aguardar o workflow `GeoTIFF CPU/RAM benchmark` e analisar o artefato JSON produzido. Registrar RAM máxima do processo, tempo total, pixels válidos, tamanho dos artefatos e hash SHA-256; comparar com o fluxo anterior em cenas que caibam na memória.
