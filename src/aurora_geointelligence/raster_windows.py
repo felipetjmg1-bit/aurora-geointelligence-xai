@@ -1,8 +1,8 @@
-"""Leitura geoespacial em janelas para rasters maiores que a memória disponível.
+"""Primitives CPU-first para leitura geoespacial por janelas.
 
-Este módulo fornece primitives CPU-first. Ele não substitui ainda o fluxo de
-preview legado em core.py; a integração ponta a ponta será feita após medir
-memória, tempo e equivalência dos resultados em fixtures representativas.
+O pipeline GeoTIFF integrado usa estas janelas nas passagens de amostragem e
+inferência. O tamanho da janela limita os arrays de raster por iteração, mas
+o consumo total também depende de buffers, bandas, GDAL, modelo e previews.
 """
 from __future__ import annotations
 

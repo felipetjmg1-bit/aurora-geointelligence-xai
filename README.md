@@ -31,7 +31,7 @@ O projeto oferece um fluxo local e reproduzível para explorar imagens PNG, JPEG
 - Exportação de máscara GeoTIFF derivada preservando CRS/transform do original.
 - Hash SHA-256, contagem de pixels válidos, parâmetros e tempo de execução no relatório JSON.
 - Cálculo opcional de índice espectral por janela e exportação GeoTIFF quando solicitado.
-- Cálculo opcional de NDVI/NDWI somente quando a pessoa usuária seleciona explicitamente as bandas.
+- Cálculo opcional de NDVI/MMNDWI somente quando a pessoa usuária seleciona explicitamente as bandas.
 - Relatório JSON e pacote de resultados com imagens derivadas.
 - Testes existentes em `tests/test_core.py`.
 
@@ -60,7 +60,7 @@ Abra o endereço local informado pelo Gradio (por padrão, porta 7860). A aplica
 3. Escolha entre 2 e 8 grupos visuais e execute a análise.
 4. Baixe o pacote e examine `analysis_report.json` e as imagens derivadas.
 
-Exemplo de configuração espectral: para NDVI, informe A=NIR e B=vermelho; para NDWI, A=verde e B=SWIR. A aplicação não identifica essas bandas automaticamente.
+Exemplo de configuração espectral: para NDVI, informe A=NIR e B=vermelho; para MNDWI, A=verde e B=SWIR. A aplicação não identifica essas bandas automaticamente.
 
 ## Estrutura
 
@@ -76,7 +76,7 @@ Exemplo de configuração espectral: para NDVI, informe A=NIR e B=vermelho; para
 - O processamento ocorre no processo da aplicação; não envie dados pessoais, sigilosos ou imagens sem autorização.
 - Não há autenticação de usuários ou controle de acesso multiusuário implementado nesta interface.
 - O agrupamento opera sobre cores do preview; não equivale a classificação de vegetação, água, uso do solo ou objetos.
-- NDVI/NDWI dependem da seleção correta de bandas, sensor e calibração; a semântica não é inferida.
+- NDVI/MMNDWI dependem da seleção correta de bandas, sensor e calibração; a semântica não é inferida.
 - Relatórios rastreáveis não são cadeia de custódia criptográfica.
 - Não há validação científica independente, benchmark anotado ou garantia de acurácia.
 - Para dados sujeitos à LGPD, use dados anonimizados ou sintéticos, minimize retenção e estabeleça base legal e controles organizacionais antes de qualquer uso real.
@@ -124,3 +124,10 @@ Consulte o [guia textual com as etapas do projeto](docs/PROCESSO-PASSO-A-PASSO.m
 ## Próxima evolução: GeoTIFFs maiores
 
 GeoTIFFs agora seguem o pipeline Gradio de duas passagens: amostra limitada para ajuste do MiniBatchKMeans e inferência/escrita por janelas, sem carregar a cena inteira em um array NumPy. O pacote inclui máscara GeoTIFF georreferenciada e `analysis_report.json` com SHA-256, parâmetros, contagens e tempo. PNG/JPEG continuam no fluxo anterior. A capacidade ainda deve ser avaliada por benchmarks em diferentes dimensões e ambientes antes de qualquer promessa de desempenho.
+
+
+## Índices espectrais: nomenclatura
+
+A opção Green-SWIR é identificada como **MNDWI** (Modified Normalized Difference Water Index), com fórmula (Green - SWIR) / (Green + SWIR). A antiga entrada `NDWI` permanece aceita no núcleo como alias de compatibilidade, mas novos projetos devem selecionar MNDWI e confirmar o mapeamento de bandas específico do sensor. Não confundir com a variante McFeeters Green-NIR também chamada NDWI.
+
+Consulte `docs/ARCHITECTURE.md`, `docs/BENCHMARK-PROTOCOL.md`, `docs/XAI-AND-SUPERVISED-ROADMAP.md` e `docs/RELEASE-CHECKLIST.md` para arquitetura, medição, evolução científica e critérios de release.
