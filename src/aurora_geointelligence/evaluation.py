@@ -73,11 +73,6 @@ def evaluate_cluster_map(
     for index, label in enumerate(ref_labels):
         tp = int(matched[index])
         support = int(contingency[index].sum())
-        predicted_as_class = sum(
-            int(contingency[row, col])
-            for row, col in zip(row_ind, col_ind)
-            if row == index
-        )
         # Under a one-to-one mapping, only the assigned cluster predicts this
         # class. All other clusters mapped elsewhere count as false negatives
         # for this reference class, while mapped clusters from other classes
