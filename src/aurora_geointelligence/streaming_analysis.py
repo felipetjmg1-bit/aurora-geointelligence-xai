@@ -287,7 +287,7 @@ def run_geotiff_analysis(path: str, n_clusters: int = 5, index_type: str | None 
         },
         "input": metadata,
         "preprocessing": {
-            "mode": "windowed_geotiff", "block_size_limit": block_size,
+            "mode": "windowed_geotiff", "block_size": block_size,
             "window_height": window_height, "window_width": window_width,
             "window_strategy": window_strategy,
             "sample_limit": sample_limit, "sample_seed": 42,
