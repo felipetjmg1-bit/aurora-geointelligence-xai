@@ -36,7 +36,7 @@ def test_geotiff_analysis_uses_windowed_pipeline_and_exports_georeferenced_outpu
     # The streaming path must not be blocked by the legacy whole-array pixel cap.
     monkeypatch.setattr(core, "MAX_PIXELS", 10)
     original, overlay, index_image, archive_path, report_json = core.run_analysis(
-        str(source), n_clusters=3, block_size=32 if False else 5
+        str(source), n_clusters=3
     )
     report = json.loads(report_json)
     assert original.size == overlay.size
