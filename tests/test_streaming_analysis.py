@@ -86,6 +86,9 @@ def test_streaming_pipeline_covers_multiple_windows(tmp_path):
     )
     report = json.loads(report_json)
     assert report["execution"]["window_count"] == 4
+    assert report["execution"]["window_strategy"] == "fixed_size_fallback"
+    assert report["preprocessing"]["window_height"] == 32
+    assert report["preprocessing"]["window_width"] == 32
     assert report["execution"]["valid_pixels"] == 48 * 64 - 1
     assert report["preprocessing"]["sample_limit"] == 100
     assert report["preprocessing"]["sampling_strategy"] == "weighted_reservoir_by_window_valid_pixel_count"
