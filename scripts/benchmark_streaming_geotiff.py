@@ -1,6 +1,7 @@
 """Reproducible CPU/RAM benchmark for the streaming GeoTIFF pipeline.
 
-Run: python scripts/benchmark_streaming_geotiff.py\nDefault scenarios: 512, 1024, 2048 and 4096 pixels per side.
+Run: python scripts/benchmark_streaming_geotiff.py
+Default scenarios: 512, 1024, 2048 and 4096 pixels per side.
 Each raster size runs in a separate child process so ru_maxrss is per scenario.
 """
 from __future__ import annotations
