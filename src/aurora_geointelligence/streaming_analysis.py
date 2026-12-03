@@ -79,6 +79,7 @@ def run_geotiff_analysis(path: str, n_clusters: int = 5, index_type: str | None 
     started = datetime.now(timezone.utc)
     rng = np.random.default_rng(42)
     sample = np.empty((0, 0), dtype=np.float32)
+    sample_keys = np.empty((0,), dtype=np.float64)
     sample_count = 0
     valid_count = 0
     total_count = 0
@@ -108,15 +109,26 @@ def run_geotiff_analysis(path: str, n_clusters: int = 5, index_type: str | None 
             total_count += pixels.shape[0]
             valid_count += valid_pixels.shape[0]
             if valid_pixels.size:
+                # Draw a uniform candidate sample inside this window, then use
+                # weighted reservoir keys so windows contribute in proportion
+                # to their valid-pixel population rather than equally.
                 take = min(2048, len(valid_pixels))
                 chosen = valid_pixels[rng.choice(len(valid_pixels), size=take, replace=False)]
                 sample_count += len(chosen)
+                window_weight = len(valid_pixels) / take
+                candidate_keys = np.log(
+                    np.maximum(rng.random(take), np.finfo(np.float64).tiny)
+                ) / window_weight
                 if sample.size == 0:
                     sample = chosen
+                    sample_keys = candidate_keys
                 else:
                     sample = np.concatenate((sample, chosen), axis=0)
+                    sample_keys = np.concatenate((sample_keys, candidate_keys), axis=0)
                 if len(sample) > sample_limit:
-                    sample = sample[rng.choice(len(sample), size=sample_limit, replace=False)]
+                    keep = np.argpartition(sample_keys, -sample_limit)[-sample_limit:]
+                    sample = sample[keep]
+                    sample_keys = sample_keys[keep]
 
         if sample.size == 0:
             raise ValueError("O GeoTIFF não contém pixels válidos nas bandas selecionadas.")
@@ -266,6 +278,7 @@ def run_geotiff_analysis(path: str, n_clusters: int = 5, index_type: str | None 
             "mode": "windowed_geotiff", "block_size": block_size,
             "sample_limit": sample_limit, "sample_seed": 42,
             "sampled_pixels_before_cap": sample_count,
+            "sampling_strategy": "weighted_reservoir_by_window_valid_pixel_count",
             "display_bands_1_based": list(indexes),
             "stretch_percentiles": [2, 98],
         },
