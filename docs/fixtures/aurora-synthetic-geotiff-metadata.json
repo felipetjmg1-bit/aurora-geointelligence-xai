@@ -1,0 +1,24 @@
+{
+  "dataset": "aurora_synthetic_4band_masked_256.tif",
+  "classification": "synthetic_test_fixture_not_real_satellite_data",
+  "dimensions": {
+    "width": 256,
+    "height": 256,
+    "bands": 4
+  },
+  "dtype": "float32",
+  "crs": "EPSG:4326",
+  "compression": "DEFLATE",
+  "tiled": true,
+  "valid_pixels": 61807,
+  "invalid_pixels": 3729,
+  "valid_fraction": 0.9430999755859375,
+  "intended_tests": [
+    "four-band input",
+    "internal pixel mask",
+    "compressed tiled GeoTIFF",
+    "georeferencing",
+    "window edge handling"
+  ],
+  "warning": "Not a satellite scene; not suitable for environmental inference, model training, or accuracy claims."
+}
