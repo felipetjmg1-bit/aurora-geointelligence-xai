@@ -18,7 +18,7 @@ import rasterio
 from rasterio.enums import Resampling
 from sklearn.cluster import MiniBatchKMeans
 
-from .raster_windows import iter_raster_windows, sha256_file
+from .raster_windows import iter_raster_windows, resolve_window_layout, sha256_file
 
 PREVIEW_MAX_SIDE = 768
 PALETTE = np.array([
@@ -88,6 +88,9 @@ def run_geotiff_analysis(path: str, n_clusters: int = 5, index_type: str | None 
         if ds.count < 1:
             raise ValueError("GeoTIFF sem bandas.")
         indexes = tuple(range(1, min(ds.count, 3) + 1))
+        window_height, window_width, window_strategy = resolve_window_layout(
+            source, block_size=block_size, indexes=indexes
+        )
         if index_type:
             kind = index_type.upper()
             if kind not in {"NDVI", "NDWI"}:
@@ -284,7 +287,9 @@ def run_geotiff_analysis(path: str, n_clusters: int = 5, index_type: str | None 
         },
         "input": metadata,
         "preprocessing": {
-            "mode": "windowed_geotiff", "block_size": block_size,
+            "mode": "windowed_geotiff", "block_size_limit": block_size,
+            "window_height": window_height, "window_width": window_width,
+            "window_strategy": window_strategy,
             "sample_limit": sample_limit, "sample_seed": 42,
             "sampled_pixels_before_cap": sample_count,
             "sampling_strategy": "weighted_reservoir_by_window_valid_pixel_count",
@@ -296,7 +301,9 @@ def run_geotiff_analysis(path: str, n_clusters: int = 5, index_type: str | None 
             "random_state": 42, "elapsed_seconds": round(elapsed, 4),
             "total_pixels": total_count, "valid_pixels": valid_count,
             "invalid_pixels": total_count - valid_count,
-            "window_count": math.ceil(int(metadata["width"]) / block_size) * math.ceil(int(metadata["height"]) / block_size),
+            "window_count": math.ceil(int(metadata["width"]) / window_width) * math.ceil(int(metadata["height"]) / window_height),
+            "window_height": window_height, "window_width": window_width,
+            "window_strategy": window_strategy,
             "memory_strategy": "two-pass windowed I/O; bounded sample; no full-scene raster array",
             "aggregation": "vectorized_numpy_bincount_per_channel",
             "archive_strategy": "precompressed TIFF and PNG payloads stored without redundant ZIP compression",
