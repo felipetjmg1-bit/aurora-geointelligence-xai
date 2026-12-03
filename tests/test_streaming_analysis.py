@@ -85,5 +85,6 @@ def test_streaming_pipeline_covers_multiple_windows(tmp_path):
     assert report["execution"]["window_count"] == 4
     assert report["execution"]["valid_pixels"] == 48 * 64 - 1
     assert report["preprocessing"]["sample_limit"] == 100
+    assert report["preprocessing"]["sampling_strategy"] == "weighted_reservoir_by_window_valid_pixel_count"
     with zipfile.ZipFile(archive_path) as archive:
         assert "cluster_mask_georeferenced.tif" in archive.namelist()
