@@ -97,7 +97,7 @@ As dependências estão declaradas em `requirements.txt` com faixas de versão, 
 
 ## Avaliação quantitativa com referência
 
-O módulo `src/aurora_geointelligence/evaluation.py` compara mapas de grupos com rótulos de referência alinhados e calcula métricas de concordância após associação ótima dos IDs arbitrários do KMeans às classes de referência. Inclui acurácia após associação, F1 macro, IoU macro, métricas por classe e matriz de contingência. Leia [docs/REFERENCE-EVALUATION.md](docs/REFERENCE-EVALUATION.md) antes de interpretar os resultados: a associação é estimada nos próprios pixels fornecidos, portanto as métricas são descritivas. Uma avaliação científica exige calibração separada e teste espacial/temporal independente.
+O módulo `src/aurora_geointelligence/evaluation.py` compara mapas de grupos com rótulos de referência alinhados. Além da avaliação em arrays, oferece avaliação GeoTIFF por janelas, com verificação rígida de CRS, transformação afim e dimensões, sem carregar cenas completas na memória. O comando `scripts/evaluate_reference_geotiff.py` gera um JSON com acurácia após associação ótima, F1/IoU macro, métricas por classe e matriz de contingência. Leia [docs/REFERENCE-EVALUATION.md](docs/REFERENCE-EVALUATION.md): a associação é estimada nos pixels avaliados, portanto as métricas são descritivas e não equivalem a teste independente.
 
 ## Licença
 
