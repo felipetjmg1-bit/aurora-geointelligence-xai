@@ -174,8 +174,7 @@ def run_geotiff_analysis(path: str, n_clusters: int = 5, index_type: str | None 
                     mask_ds.write(labels_flat.reshape(item.data.shape[:2]), 1, window=item.window)
 
                     if kind:
-                        with rasterio.open(source) as source_ds:
-                            pair = source_ds.read([a, b], window=item.window, out_dtype="float32", masked=True).filled(np.nan)
+                        pair = ds.read([a, b], window=item.window, out_dtype="float32", masked=True).filled(np.nan)
                         x, y = pair[0], pair[1]
                         denom = x + y
                         valid_index = np.isfinite(x) & np.isfinite(y) & np.isfinite(denom) & (np.abs(denom) > 1e-8)
@@ -241,7 +240,7 @@ def run_geotiff_analysis(path: str, n_clusters: int = 5, index_type: str | None 
             "nodata": ds.nodata, "source_tags": {str(k): str(v) for k, v in ds.tags().items()},
             "acquisition_date": ds.tags().get("TIFFTAG_DATETIME") or ds.tags().get("DATE_ACQUIRED"),
         }
-        transform = list(ds.transform)[:6]
+        transform = list(ds.transform.to_gdal())
         crs = str(ds.crs) if ds.crs else None
 
     elapsed = (datetime.now(timezone.utc) - started).total_seconds()
@@ -294,4 +293,11 @@ def run_geotiff_analysis(path: str, n_clusters: int = 5, index_type: str | None 
         archive.write(mask_path, "cluster_mask_georeferenced.tif")
         if index_path:
             archive.write(index_path, "spectral_index_georeferenced.tif")
+    for generated in (mask_path, index_path):
+        if generated and os.path.exists(generated):
+            os.unlink(generated)
+    try:
+        os.rmdir(temp_dir)
+    except OSError:
+        pass
     return original_preview, overlay, index_image, temp_zip.name, report_json
