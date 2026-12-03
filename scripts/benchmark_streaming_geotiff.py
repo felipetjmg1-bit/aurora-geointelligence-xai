@@ -7,15 +7,16 @@ from __future__ import annotations
 
 import argparse
 import json
-import os
 from pathlib import Path
 import platform
-import resource
+try:
+    import resource
+except ImportError:  # Windows
+    resource = None
 import subprocess
 import sys
 import tempfile
 import time
-import zipfile
 
 import numpy as np
 import rasterio
@@ -47,7 +48,9 @@ def _make_scene(path: Path, size: int) -> None:
                 ds.write(bands, window=Window(col, row, w, h))
 
 
-def _peak_rss_mb() -> float:
+def _peak_rss_mb() -> float | None:
+    if resource is None:
+        return None
     value = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss
     # Linux reports KiB; macOS reports bytes.
     return round(value / (1024 if platform.system() != "Darwin" else 1024 * 1024), 2)
@@ -89,6 +92,8 @@ def main() -> None:
     parser.add_argument("--output", type=Path, default=Path("benchmark-results/streaming-geotiff.json"))
     args = parser.parse_args()
 
+    if any(size < 32 for size in args.sizes) or args.size < 32:
+        raise SystemExit("Os tamanhos devem ser de pelo menos 32 pixels.")
     if args.worker:
         if args.workdir is None:
             raise SystemExit("--workdir é obrigatório no modo worker")
