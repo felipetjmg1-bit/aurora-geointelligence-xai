@@ -2,7 +2,7 @@
 
 ## Português
 
-1. **Fase 1 — núcleo funcional:** upload, metadados, preview, agrupamento baseline, índices com bandas explícitas, exportação JSON/PNG e testes. Implementação inicial concluída; 11 testes passaram localmente e o Gradio respondeu ao smoke test HTTP em 13/11/2026. O modelo de workflow está documentado em `docs/GITHUB_ACTIONS_WORKFLOW.yml`; a ativação no GitHub aguarda permissão oficial para escrever em `.github/workflows/`.
+1. **Fase 1 — núcleo funcional:** upload, metadados, preview, agrupamento baseline, índices com bandas explícitas, exportação JSON/PNG e testes. O núcleo funcional está implementado. GitHub Actions ativos cobrem testes CPU, evidência de interface e benchmarks sintéticos de CPU/RAM em GeoTIFF. Verifique cada execução em relação ao commit exato antes de declarar a validação.
 2. **Fase 1.1 — endurecimento:** revisão de compatibilidade e acessibilidade móvel; perfis de execução para TIFF grandes; execução contínua de CI e correções conforme resultados.
 3. **Fase 2 — modelo geoespacial pré-treinado:** comparar pesos públicos por licença, finalidade de treinamento, sensor/bandas, custo de download e inferência em CPU; selecionar somente após avaliação documentada. Manter clustering atual como baseline e fallback honesto.
 4. **Fase 3 — ingestão autorizada STAR.VISION/OSE:** somente após documentação oficial, licença, autorização e metadados confirmados; caso contrário, manter importação manual.
