@@ -26,8 +26,11 @@ O projeto oferece um fluxo local e reproduzível para explorar imagens PNG, JPEG
 
 - Interface Gradio em `app.py`.
 - Núcleo de processamento em `src/aurora_geointelligence/core.py`.
-- Leitura de imagens e metadados TIFF/GeoTIFF quando Rasterio consegue interpretar o arquivo.
-- Agrupamento visual não supervisionado com `MiniBatchKMeans` do scikit-learn.
+- Leitura de PNG/JPEG pelo fluxo em memória e GeoTIFF pelo pipeline de duas passagens com I/O por janelas.
+- Amostragem limitada e determinística para ajuste do `MiniBatchKMeans`, seguida de inferência sobre todos os pixels válidos por janela.
+- Exportação de máscara GeoTIFF derivada preservando CRS/transform do original.
+- Hash SHA-256, contagem de pixels válidos, parâmetros e tempo de execução no relatório JSON.
+- Cálculo opcional de índice espectral por janela e exportação GeoTIFF quando solicitado.
 - Cálculo opcional de NDVI/NDWI somente quando a pessoa usuária seleciona explicitamente as bandas.
 - Relatório JSON e pacote de resultados com imagens derivadas.
 - Testes existentes em `tests/test_core.py`.
@@ -78,6 +81,16 @@ Exemplo de configuração espectral: para NDVI, informe A=NIR e B=vermelho; para
 - Não há validação científica independente, benchmark anotado ou garantia de acurácia.
 - Para dados sujeitos à LGPD, use dados anonimizados ou sintéticos, minimize retenção e estabeleça base legal e controles organizacionais antes de qualquer uso real.
 
+## Benchmark de CPU e memória
+
+Execute o benchmark reproduzível (cada tamanho roda em processo isolado):
+
+```bash
+python scripts/benchmark_streaming_geotiff.py
+```
+
+Por padrão, são gerados GeoTIFFs sintéticos de 512², 1024² e 2048² pixels. O relatório registra tempo, pico de RSS do processo, bytes de entrada/saída, pixels válidos, tamanho de janela e SHA-256. Os números dependem do hardware, GDAL e versões das dependências; não são resultados publicados até que o comando seja executado no ambiente-alvo.
+
 ## Dependências e validação
 
 As dependências estão declaradas em `requirements.txt` com faixas de versão, não em lockfile integralmente fixado. Não alteramos essas versões nesta PR para evitar incompatibilidades não testadas. Execute `pytest -q` localmente para validar o ambiente após instalar as dependências.
@@ -106,3 +119,8 @@ Consulte o [guia textual com as etapas do projeto](docs/PROCESSO-PASSO-A-PASSO.m
 
 - [Workflow de execução e capturas com Playwright](.github/workflows/interface-evidence.yml)
 - [Critérios e limites das evidências](docs/INTERFACE-EVIDENCE.md)
+
+
+## Próxima evolução: GeoTIFFs maiores
+
+GeoTIFFs agora seguem o pipeline Gradio de duas passagens: amostra limitada para ajuste do MiniBatchKMeans e inferência/escrita por janelas, sem carregar a cena inteira em um array NumPy. O pacote inclui máscara GeoTIFF georreferenciada e `analysis_report.json` com SHA-256, parâmetros, contagens e tempo. PNG/JPEG continuam no fluxo anterior. A capacidade ainda deve ser avaliada por benchmarks em diferentes dimensões e ambientes antes de qualquer promessa de desempenho.
