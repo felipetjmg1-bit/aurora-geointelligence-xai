@@ -183,10 +183,19 @@ def run_geotiff_analysis(path: str, n_clusters: int = 5, index_type: str | None 
                         labels = model.predict(transformed)
                         labels_flat[valid] = labels.astype(np.uint8)
                         counts += np.bincount(labels, minlength=effective)
-                        for cluster_id in range(effective):
-                            chosen = transformed[labels == cluster_id]
-                            if len(chosen):
-                                rgb_sums[cluster_id] += chosen.sum(axis=0)[:3] if chosen.shape[1] >= 3 else np.repeat(chosen[:, :1], 3, axis=1).sum(axis=0)
+                        # Aggregate all cluster channels with bincount instead of
+                        # allocating one boolean mask per cluster and window.
+                        display_values = (
+                            transformed[:, :3]
+                            if transformed.shape[1] >= 3
+                            else np.repeat(transformed[:, :1], 3, axis=1)
+                        )
+                        for channel in range(3):
+                            rgb_sums[:, channel] += np.bincount(
+                                labels,
+                                weights=display_values[:, channel],
+                                minlength=effective,
+                            )
                     mask_ds.write(labels_flat.reshape(item.data.shape[:2]), 1, window=item.window)
 
                     if kind:
@@ -264,7 +273,7 @@ def run_geotiff_analysis(path: str, n_clusters: int = 5, index_type: str | None 
 
     elapsed = (datetime.now(timezone.utc) - started).total_seconds()
     report = {
-        "schema_version": "1.1.0",
+        "schema_version": "1.2.0",
         "project": "AURORA GEOINTELLIGENCE XAI",
         "created_at_utc": datetime.now(timezone.utc).isoformat(),
         "runtime": {
@@ -289,6 +298,8 @@ def run_geotiff_analysis(path: str, n_clusters: int = 5, index_type: str | None 
             "invalid_pixels": total_count - valid_count,
             "window_count": math.ceil(int(metadata["width"]) / block_size) * math.ceil(int(metadata["height"]) / block_size),
             "memory_strategy": "two-pass windowed I/O; bounded sample; no full-scene raster array",
+            "aggregation": "vectorized_numpy_bincount_per_channel",
+            "archive_strategy": "precompressed TIFF and PNG payloads stored without redundant ZIP compression",
             "output_crs": crs, "output_transform": transform,
         },
         "analysis": {
@@ -309,16 +320,18 @@ def run_geotiff_analysis(path: str, n_clusters: int = 5, index_type: str | None 
     report_json = json.dumps(report, ensure_ascii=False, indent=2, default=_json_safe)
     temp_zip = tempfile.NamedTemporaryFile(prefix="aurora-analysis-", suffix=".zip", delete=False)
     temp_zip.close()
-    with zipfile.ZipFile(temp_zip.name, "w", compression=zipfile.ZIP_DEFLATED) as archive:
-        archive.writestr("analysis_report.json", report_json)
+    # TIFFs are already DEFLATE-compressed and PNGs are internally compressed.
+    # Store these payloads in ZIP to avoid spending CPU recompressing them.
+    with zipfile.ZipFile(temp_zip.name, "w", compression=zipfile.ZIP_DEFLATED, compresslevel=6) as archive:
+        archive.writestr("analysis_report.json", report_json, compress_type=zipfile.ZIP_DEFLATED)
         for filename, image in (("original_preview.png", original_preview), ("cluster_mask_preview.png", mask_image), ("overlay.png", overlay), ("spectral_index_preview.png", index_image)):
             if image is not None:
                 stream = BytesIO()
-                image.save(stream, format="PNG")
-                archive.writestr(filename, stream.getvalue())
-        archive.write(mask_path, "cluster_mask_georeferenced.tif")
+                image.save(stream, format="PNG", optimize=False)
+                archive.writestr(filename, stream.getvalue(), compress_type=zipfile.ZIP_STORED)
+        archive.write(mask_path, "cluster_mask_georeferenced.tif", compress_type=zipfile.ZIP_STORED)
         if index_path:
-            archive.write(index_path, "spectral_index_georeferenced.tif")
+            archive.write(index_path, "spectral_index_georeferenced.tif", compress_type=zipfile.ZIP_STORED)
     for generated in (mask_path, index_path):
         if generated and os.path.exists(generated):
             os.unlink(generated)
