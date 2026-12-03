@@ -1,6 +1,6 @@
 # Documentação Aurora Geointelligence XAI
 
-Use este índice para navegar pela documentação do MVP experimental. Os documentos distinguem implementação atual, método proposto, validação necessária e iniciativas relacionadas; uma meta ou roadmap não é uma capacidade entregue.
+Use este índice para navegar pela documentação da plataforma Aurora GeoIntelligence XAI. Os documentos distinguem funcionalidades implementadas, métodos propostos, validações necessárias e iniciativas relacionadas; uma meta ou item de roadmap não é uma capacidade já entregue.
 
 ## Começar
 
