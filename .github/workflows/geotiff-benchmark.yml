@@ -30,7 +30,7 @@ jobs:
         run: |
           python -m pip install --upgrade pip
           pip install -r requirements.txt
-      - name: Run 512, 1024 and 2048 pixel scenarios
+      - name: Run 512, 1024, 2048 and 4096 pixel scenarios
         run: |
           python scripts/benchmark_streaming_geotiff.py --output benchmark-results/streaming-geotiff.json
       - name: Publish benchmark JSON
