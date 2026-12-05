@@ -151,3 +151,8 @@ O contrato opcional de adaptadores está em [foundation_models.py](src/aurora_ge
 O módulo [environmental_evidence.py](src/aurora_geointelligence/environmental_evidence.py) acrescenta inspeção de qualidade/proveniência raster, cálculo de diferença normalizada, classificação por limites configuráveis com sinalização de incerteza e detecção numérica de mudanças entre duas cenas GeoTIFF estritamente alinhadas. A detecção temporal produz rasters de diferença e máscara em processamento por janelas, além de relatório com hashes e estimativa de área somente em CRS projetado com unidade linear conhecida.
 
 **Limite científico:** diferenças espectrais não provam degradação, desmatamento, melhoria ecológica nem causalidade. A aplicação não deve emitir decisões ambientais automáticas. Consulte [protocolo científico e governança de decisões](docs/ENVIRONMENTAL-DECISION-SUPPORT.md) antes de interpretar os resultados.
+
+
+## Monitoramento de vegetação Sentinel-2
+
+O fluxo `run_sentinel2_ndvi_change` calcula NDVI em duas datas com processamento por janelas, aplica a máscara SCL quando fornecida e exporta NDVI anterior/posterior, diferença, máscara de queda e relatório de proveniência. A interface Gradio já oferece esse fluxo. As entradas devem ser GeoTIFFs multibanda previamente preparados, co-registrados e na mesma grade. O resultado é um **sinal de queda do NDVI**, não uma classificação validada de desmatamento. Consulte [o protocolo de evidências ambientais](docs/ENVIRONMENTAL-DECISION-SUPPORT.md).
