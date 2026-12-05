@@ -16,6 +16,8 @@ from aurora_geointelligence.core import run_analysis
 from aurora_geointelligence.environmental_evidence import (
     inspect_raster, run_change_detection, run_sentinel2_ndvi_change,
 )
+from aurora_geointelligence.data_catalog import mapbiomas_catalog_info, search_sentinel2_l2a
+from aurora_geointelligence.environmental_validation import evaluate_change_against_reference
 
 
 def analyze(upload, n_clusters, index_type, band_a, band_b):
@@ -88,6 +90,32 @@ def run_amazon_monitoring(before, after, red_band, nir_band, scl_band, threshold
         for path in outputs:
             Path(path).unlink(missing_ok=True)
         raise gr.Error(f"Falha no fluxo de monitoramento: {exc}") from exc
+
+
+def discover_sentinel2(west, south, east, north, start_date, end_date, max_cloud, limit):
+    try:
+        result = search_sentinel2_l2a(
+            (west, south, east, north), start_date, end_date,
+            max_cloud_cover=float(max_cloud), limit=int(limit),
+        )
+        return json.dumps(result, ensure_ascii=False, indent=2)
+    except Exception as exc:
+        raise gr.Error(f"Falha na descoberta Sentinel-2: {exc}") from exc
+
+
+def validate_mapbiomas(predicted, reference_before, reference_after, forest_codes):
+    if not all((predicted, reference_before, reference_after)):
+        raise gr.Error("Envie a máscara prevista e os dois mapas anuais de referência.")
+    try:
+        codes = tuple(sorted({int(value.strip()) for value in forest_codes.split(",") if value.strip()}))
+        if not codes:
+            raise ValueError("Informe ao menos um código de classe florestal.")
+        report = evaluate_change_against_reference(
+            predicted, reference_before, reference_after, forest_class_codes=codes,
+        )
+        return json.dumps(report, ensure_ascii=False, indent=2)
+    except Exception as exc:
+        raise gr.Error(f"Falha na validação de referência: {exc}") from exc
 
 
 with gr.Blocks(title="AURORA GEOINTELLIGENCE COMMAND CENTER", theme=gr.themes.Soft(primary_hue="emerald", secondary_hue="cyan"), analytics_enabled=False, css="""
@@ -228,7 +256,8 @@ footer {display:none !important}
         "[MapBiomas Cobertura 30m / Coleção 11](https://brasil.mapbiomas.org/iniciativas-e-produtos/cobertura-e-uso-da-terra/cobertura-30m/cobertura/) · "
         "[Earth Search STAC](https://earth-search.aws.element84.com/v1)"
     )
-\n    gr.Markdown("**Desenvolvido no Brasil pela Impulso Digital Soluções em I.A. Ltda.** · Plataforma de pesquisa geoespacial; não é ferramenta de decisão ambiental validada.")
+
+    gr.Markdown("**Desenvolvido no Brasil pela Impulso Digital Soluções em I.A. Ltda.** · Plataforma de pesquisa geoespacial; não é ferramenta de decisão ambiental validada.")
 
 if __name__ == "__main__":
     demo.queue(default_concurrency_limit=2).launch(server_name="0.0.0.0", server_port=int(os.getenv("PORT", "7860")), max_file_size=f"{MAX_UPLOAD_MB}mb")
