@@ -8,7 +8,7 @@
 - **Leitura geoespacial:** Rasterio é usado para TIFF quando disponível; CRS, limites, resolução, tags e no-data são registrados quando acessíveis.
 - **Preview:** RGB das três primeiras bandas ou banda única replicada; alongamento percentil 2–98; tamanho máximo de preview 768 px de lado.
 - **Baseline:** scikit-learn MiniBatchKMeans em RGB do preview, 2–8 clusters, `random_state=42`.
-- **Índices opcionais:** NDVI e NDWI com bandas 1-based explicitamente escolhidas. Sem inferência do tipo do sensor ou da ordem espectral.
+- **Índices opcionais:** NDVI e MNDWI com bandas 1-based explicitamente escolhidas. Sem inferência do tipo do sensor ou da ordem espectral.
 - **Saída:** preview, sobreposição visual, mapa opcional de índice e ZIP com JSON + PNG.
 - **Execução:** CPU; não exige GPU, token, banco de dados ou serviço pago.
 
@@ -22,7 +22,7 @@ A implementação não faz poligonização georreferenciada, modelagem temporal,
 - **Geospatial reading:** Rasterio is used for TIFF when available; CRS, bounds, resolution, tags and nodata are recorded when accessible.
 - **Preview:** first three bands as RGB or repeated single band; 2nd–98th percentile stretch; maximum preview side of 768 px.
 - **Baseline:** scikit-learn MiniBatchKMeans on preview RGB, 2–8 clusters, `random_state=42`.
-- **Optional indices:** NDVI and NDWI with explicitly selected 1-based band positions. Sensor type and spectral order are not inferred.
+- **Optional indices:** NDVI and MNDWI with explicitly selected 1-based band positions. Sensor type and spectral order are not inferred.
 - **Output:** preview, visual overlay, optional index map and ZIP containing JSON + PNG.
 - **Execution:** CPU; no GPU, token, database or paid service required.
 

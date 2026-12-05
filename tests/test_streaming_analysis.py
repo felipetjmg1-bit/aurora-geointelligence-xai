@@ -186,3 +186,26 @@ def test_generated_synthetic_fixture_runs_through_full_streaming_pipeline(tmp_pa
         assert output.width == 256 and output.height == 256
         assert output.nodata == 255
         assert np.all(result[40:82, 30:92] == 255)
+
+
+def test_streaming_mndwi_reports_green_swir_formula(tmp_path):
+    source = make_multiband_geotiff(tmp_path / "scene-mndwi.tif")
+    _, _, index_image, _, report_json = run_geotiff_analysis(
+        str(source), n_clusters=3, index_type="MNDWI", band_a=2, band_b=1
+    )
+    report = json.loads(report_json)
+    assert index_image is not None
+    assert report["spectral_index"]["index"] == "MNDWI"
+    assert report["spectral_index"]["formula"] == "(Green - SWIR) / (Green + SWIR)"
+    assert report["spectral_index"]["index_definition"].startswith("NDVI uses NIR and Red")
+
+
+def test_streaming_legacy_ndwi_alias_is_reported_as_mndwi(tmp_path):
+    source = make_multiband_geotiff(tmp_path / "scene-ndwi-alias.tif")
+    _, _, index_image, _, report_json = run_geotiff_analysis(
+        str(source), n_clusters=3, index_type="NDWI", band_a=2, band_b=1
+    )
+    report = json.loads(report_json)
+    assert index_image is not None
+    assert report["spectral_index"]["index"] == "MNDWI"
+    assert report["spectral_index"]["formula"] == "(Green - SWIR) / (Green + SWIR)"
