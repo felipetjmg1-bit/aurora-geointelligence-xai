@@ -20,7 +20,7 @@ study:
     release_date: "2026-08-12"
     official_page: "https://brasil.mapbiomas.org/iniciativas-e-produtos/cobertura-e-uso-da-terra/cobertura-30m/cobertura/"
     downloads_page: "https://brasil.mapbiomas.org/downloads/"
-    access_note: "Preferir assets oficiais no Google Earth Engine ou tabelas estatísticas oficiais; o download direto de mapas GeoTIFF pode estar temporariamente suspenso."
+    access_note: "A IDE-Sisema/MG catalogou o recorte estadual da Coleção 11 em GeoTIFF, WCS e WMS, com buffer de 1 km; o asset público do MapBiomas também está disponível no Google Earth Engine. Registrar qual endpoint/arquivo foi efetivamente usado."\n    official_gee_asset: "projects/mapbiomas-public/assets/brazil/lulc/collection11/mapbiomas_brazil_collection11_coverage_v3"\n    state_catalog_record: "https://idesisema.meioambiente.mg.gov.br/geonetwork/geonetwork/api/records/bb27f72b-2a30-45c0-9b04-2d3a8a32f0ca"\n    state_catalog_revision: "2026-09-01"\n    state_catalog_license: "CC BY 4.0"\n    state_catalog_crs: "EPSG:4674"
   supporting_sources:
     - name: "IBGE Malha Municipal Digital 2025"
       purpose: "Limites administrativos e agregação municipal"
