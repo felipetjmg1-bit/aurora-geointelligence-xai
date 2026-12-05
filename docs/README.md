@@ -20,7 +20,7 @@ Use este índice para navegar pela documentação da plataforma Aurora GeoIntell
 | [Roadmap](ROADMAP.md) | Etapas futuras condicionadas a implementação, licença, dados e avaliação. |
 | [Limitações](LIMITATIONS.md) | Restrições técnicas e usos que não são recomendados. |
 | [Protocolo de validação](VALIDATION_PROTOCOL.md) | Dados de referência, métricas, separação espacial e critérios para uma avaliação futura. |
-| [Metodologia científica](SCIENTIFIC_METHODOLOGY.md) | Premissas e metodologia de pesquisa. |
+| [Metodologia científica](SCIENTIFIC_METHODOLOGY.md) | Premissas e metodologia de pesquisa. |\n| [Estudo de Minas Gerais](MINAS-GERAIS-STUDY.md) | Área de referência estadual, fontes oficiais, estratificação por bioma/município e protocolo de avaliação. |
 | [Novidade e anterioridade](RESEARCH_NOVELTY.md) | Matriz de referências e afirmações de contribuição. |
 
 ## Governança e colaboração
