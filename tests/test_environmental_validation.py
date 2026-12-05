@@ -55,5 +55,5 @@ def test_stac_rejects_invalid_bbox_before_network(bbox):
 
 
 def test_stac_rejects_invalid_dates_before_network():
-    with pytest.raises(ValueError, match="Data final"):
+    with pytest.raises(ValueError, match="(?i)data final"):
         search_sentinel2_l2a((-60, -10, -59, -9), "2025-02-02", "2025-02-01")
