@@ -13,7 +13,9 @@ sys.path.insert(0, str(ROOT / "src"))
 
 import gradio as gr
 from aurora_geointelligence.core import run_analysis
-from aurora_geointelligence.environmental_evidence import (\n    inspect_raster, run_change_detection, run_sentinel2_ndvi_change,\n)
+from aurora_geointelligence.environmental_evidence import (
+    inspect_raster, run_change_detection, run_sentinel2_ndvi_change,
+)
 
 
 def analyze(upload, n_clusters, index_type, band_a, band_b):
