@@ -74,3 +74,23 @@ The Gradio interface exposes:
 - **Two-date comparison:** aligned GeoTIFF inputs, configurable absolute threshold for band 1, and downloadable delta/mask outputs.
 
 The current interface does not yet perform automatic reprojection, Sentinel-2 product ingestion, cloud-mask application to arbitrary input rasters, semantic land-cover classification, or reference-data validation. The SCL helper is a reusable primitive and is not automatically applied by the interface. Users must prepare and verify comparable inputs before running a comparison.
+
+
+## Sentinel-2 vegetation-change workflow
+
+`run_sentinel2_ndvi_change` creates a reproducible two-date NDVI evidence package using windowed reads. It exports NDVI for each date, after-minus-before NDVI difference, a binary decline-signal mask and a JSON provenance report.
+
+### Required input preparation
+
+Prepare one multiband GeoTIFF per date on exactly the same grid. For a standard Sentinel-2 L2A stack, a common configuration is:
+- B04 red reflectance at 10 m;
+- B08 near-infrared reflectance at 10 m;
+- SCL Scene Classification Layer, resampled to the selected 10 m grid with **nearest-neighbour** resampling only.
+
+The stack order is user-defined. Enter the 1-based band indices in the interface. Apply the product's documented reflectance scale/offset consistently before creating the stack. Do not use bilinear/cubic resampling for categorical SCL values. Both dates must have identical dimensions, CRS and affine transform; the workflow refuses implicit reprojection.
+
+### Interpretation
+
+The output mask marks pixels where NDVI(after) - NDVI(before) is less than or equal to the negative configured threshold, after applying the common valid-pixel and SCL masks. It is a vegetation-index decline signal. It is not a deforestation classifier: seasonality, moisture stress, harvest, fire, phenology, illumination, residual cloud and preprocessing differences can produce similar signals.
+
+For an Amazon study, select seasonally comparable acquisitions and validate the signal against independently interpreted reference samples and an authoritative land-cover/change product. Keep spatially separated and temporally held-out samples for evaluation. Report class-wise precision/recall/F1, omission and commission errors, IoU where appropriate, confidence intervals and coverage/NoData. Do not tune and report performance on the same reference samples.
