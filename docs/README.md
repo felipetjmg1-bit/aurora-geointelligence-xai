@@ -12,7 +12,7 @@ Use este índice para navegar pela documentação da plataforma Aurora GeoIntell
 | [Arquitetura](ARCHITECTURE.md) | Fluxo da aplicação, núcleo analítico, metadados, dados e diagrama. |
 | [Descoberta e metadados do GitHub](DISCOVERABILITY.md) | Descrição, topics e critérios para não insinuar tecnologias ou vínculos não comprovados. |
 
-## Projetos e evidência
+## Dados e estudos\n\n| Documento | Para quem / assunto |\n|---|---|\n| [Aquisição de dados de Minas Gerais](DATA-ACQUISITION-MINAS-GERAIS.md) | Fontes oficiais, exportação MapBiomas C11 pelo Earth Engine e preparação dos GeoTIFFs. |\n\n## Projetos e evidência
 
 | Documento | Para quem / assunto |
 |---|---|
