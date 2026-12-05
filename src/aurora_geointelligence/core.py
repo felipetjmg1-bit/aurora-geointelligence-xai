@@ -20,7 +20,7 @@ from PIL import Image, ImageOps
 from sklearn.cluster import MiniBatchKMeans
 
 SUPPORTED_EXTENSIONS = {".png", ".jpg", ".jpeg", ".tif", ".tiff"}
-MAX_UPLOAD_BYTES = 100 * 1024 * 1024
+MAX_UPLOAD_BYTES = max(1, int(os.getenv("AURORA_MAX_UPLOAD_MB", "100"))) * 1024 * 1024
 MAX_PIXELS = 50_000_000
 PREVIEW_MAX_SIDE = 768
 PALETTE = np.array([
@@ -73,7 +73,7 @@ def load_raster(path: str | os.PathLike) -> RasterData:
         raise ValueError("Formato não permitido. Use PNG, JPEG ou TIFF/GeoTIFF.")
     size = source.stat().st_size
     if size <= 0 or size > MAX_UPLOAD_BYTES:
-        raise ValueError("O arquivo está vazio ou excede o limite de 100 MB.")
+        raise ValueError("O arquivo está vazio ou excede o limite de upload configurado em AURORA_MAX_UPLOAD_MB.")
 
     data = None
     metadata: dict = {
