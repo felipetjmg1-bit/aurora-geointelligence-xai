@@ -142,3 +142,8 @@ def test_sentinel2_ndvi_pipeline_rejects_output_collision(tmp_path):
         run_sentinel2_ndvi_change(
             before, after, before, tmp_path / "b.tif", tmp_path / "c.tif", tmp_path / "d.tif"
         )
+
+
+def test_scl_mask_rejects_out_of_range_codes():
+    with pytest.raises(ValueError, match="fora do intervalo"):
+        sentinel2_scl_valid_mask(np.array([[4, 12]], dtype=np.uint8))
