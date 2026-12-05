@@ -11,7 +11,7 @@ docker build -t aurora-geointelligence-xai .
 ## Executar
 
 ```bash
-docker run --rm -p 7860:7860 aurora-geointelligence-xai
+docker run --rm -p 7860:7860 -e AURORA_MAX_UPLOAD_MB=2048 aurora-geointelligence-xai
 ```
 
 Abra `http://localhost:7860`.
@@ -30,6 +30,6 @@ docker run --rm -p 7860:7860 \
 
 - A imagem fixa a família do Python em 3.11, mas as dependências ainda usam faixas de versão em `requirements.txt`; isso não equivale a um lockfile binário totalmente reproduzível.
 - Para reproduções científicas, registre a versão da imagem, o digest, o commit do código, as versões efetivamente instaladas e os metadados dos dados.
-- O limite atual de upload da aplicação é de 100 MB. O pipeline GeoTIFF trabalha por janelas e evita carregar a cena inteira na memória, mas o limite de entrada precisa ser ampliado e validado separadamente antes de anunciar ingestão de arquivos de gigabytes.
+- O limite padrão de upload é de 100 MB e pode ser configurado com a variável `AURORA_MAX_UPLOAD_MB` (por exemplo, `2048` para 2 GB). O valor maior só deve ser usado quando o servidor, disco temporário, proxy e memória disponível suportarem o fluxo. O pipeline GeoTIFF trabalha por janelas e evita carregar a cena inteira na memória, mas isso não elimina o custo de upload, armazenamento temporário, I/O ou processamento.
 - O container não inclui pesos de modelos fundamentais nem baixa modelos automaticamente.
 - Use apenas dados com licença e autorização compatíveis com o uso pretendido.
