@@ -77,6 +77,8 @@ def sentinel2_scl_valid_mask(
     values = np.asarray(scl)
     if values.ndim != 2 or not np.issubdtype(values.dtype, np.integer):
         raise ValueError("A banda SCL deve ser uma matriz 2D de inteiros.")
+    if np.any(values < 0) or np.any(values > 11):
+        raise ValueError("A banda SCL contém códigos fora do intervalo 0 a 11.")
     if any(value < 0 or value > 11 for value in invalid_classes):
         raise ValueError("Classes SCL inválidas devem estar entre 0 e 11.")
     return ~np.isin(values, invalid_classes)
@@ -255,6 +257,8 @@ def run_sentinel2_ndvi_change(
             raise ValueError("Cenas não estão alinhadas: dimensões, CRS e transform devem ser idênticos.")
         if before.crs is None:
             raise ValueError("As cenas precisam declarar CRS.")
+        if red_band == nir_band or (scl_band is not None and scl_band in (red_band, nir_band)):
+            raise ValueError("Bandas vermelha, NIR e SCL devem ser distintas.")
         required = [red_band, nir_band] + ([scl_band] if scl_band is not None else [])
         if any(index is None or index < 1 or index > before.count for index in required):
             raise ValueError("Bandas selecionadas não existem na cena anterior.")
@@ -286,7 +290,8 @@ def run_sentinel2_ndvi_change(
                     for ds in (before, after):
                         red = ds.read(red_band, window=window, masked=True, out_dtype="float32")
                         nir = ds.read(nir_band, window=window, masked=True, out_dtype="float32")
-                        red_values, nir_values = red.filled(np.nan), nir.filled(np.nan)
+                        red_values = red.filled(np.nan) * float(ds.scales[red_band - 1]) + float(ds.offsets[red_band - 1])
+                        nir_values = nir.filled(np.nan) * float(ds.scales[nir_band - 1]) + float(ds.offsets[nir_band - 1])
                         denom = nir_values + red_values
                         valid = (~np.ma.getmaskarray(red) & ~np.ma.getmaskarray(nir)
                                  & np.isfinite(red_values) & np.isfinite(nir_values)
@@ -340,6 +345,10 @@ def run_sentinel2_ndvi_change(
                 "red_band_1_based": red_band, "nir_band_1_based": nir_band,
                 "scl_band_1_based": scl_band, "invalid_scl_classes": list(invalid_scl_classes),
                 "ndvi_drop_threshold": ndvi_drop_threshold, "block_size": block_size,
+                "before_red_scale_offset": [float(before.scales[red_band - 1]), float(before.offsets[red_band - 1])],
+                "before_nir_scale_offset": [float(before.scales[nir_band - 1]), float(before.offsets[nir_band - 1])],
+                "after_red_scale_offset": [float(after.scales[red_band - 1]), float(after.offsets[red_band - 1])],
+                "after_nir_scale_offset": [float(after.scales[nir_band - 1]), float(after.offsets[nir_band - 1])],
             },
             "before": {"file_name": before_path.name, "sha256": _sha256(before_path)},
             "after": {"file_name": after_path.name, "sha256": _sha256(after_path)},
