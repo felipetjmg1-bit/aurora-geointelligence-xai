@@ -185,7 +185,10 @@ def cluster_image(preview: Image.Image, n_clusters: int = 5) -> tuple[Image.Imag
 def spectral_index(data: RasterData, index_type: str, band_a: int, band_b: int) -> tuple[Image.Image, dict]:
     """Compute a user-defined band index. Band positions are 1-based."""
     kind = (index_type or "").upper()
-    formulas = {"NDVI": "(NIR - Red) / (NIR + Red)", "NDWI": "(Green - SWIR) / (Green + SWIR)"}
+    formulas = {"NDVI": "(NIR - Red) / (NIR + Red)", "MNDWI": "(Green - SWIR) / (Green + SWIR)"}
+    # Green-SWIR is MNDWI; retain NDWI only as a backward-compatible alias.
+    if kind == "NDWI":
+        kind = "MNDWI"
     if kind not in formulas:
         raise ValueError("Índice não reconhecido.")
     a, b = int(band_a), int(band_b)
@@ -235,7 +238,7 @@ def run_analysis(path: str, n_clusters: int = 5, index_type: str | None = None,
     index_summary = None
     if index_type:
         if band_a is None or band_b is None:
-            raise ValueError("Para calcular NDVI/NDWI, informe os índices de banda A e B (numeração iniciada em 1).")
+            raise ValueError("Para calcular NDVI/MNDWI, informe os índices de banda A e B (numeração iniciada em 1).")
         index_image, index_summary = spectral_index(data, index_type, band_a, band_b)
     report = {
         "project": "AURORA GEOINTELLIGENCE XAI",
