@@ -62,6 +62,26 @@ def classify_thresholds(
     return classes, uncertain
 
 
+def sentinel2_scl_valid_mask(
+    scl: np.ndarray,
+    *,
+    invalid_classes: tuple[int, ...] = (0, 1, 3, 8, 9, 10, 11),
+) -> np.ndarray:
+    """Return True for Sentinel-2 L2A SCL pixels not excluded by the policy.
+
+    The default excludes no-data, defective/saturated, cloud-shadow, cloud,
+    cirrus and snow/ice classes. Class 7 (unclassified/low-probability cloud)
+    remains included by default and should be reviewed for each application.
+    This is a scene-classification filter, not a guarantee of cloud-free data.
+    """
+    values = np.asarray(scl)
+    if values.ndim != 2 or not np.issubdtype(values.dtype, np.integer):
+        raise ValueError("A banda SCL deve ser uma matriz 2D de inteiros.")
+    if any(value < 0 or value > 11 for value in invalid_classes):
+        raise ValueError("Classes SCL inválidas devem estar entre 0 e 11.")
+    return ~np.isin(values, invalid_classes)
+
+
 def _sha256(path: Path) -> str:
     digest = sha256()
     with path.open("rb") as stream:
