@@ -57,3 +57,62 @@ def test_stac_rejects_invalid_bbox_before_network(bbox):
 def test_stac_rejects_invalid_dates_before_network():
     with pytest.raises(ValueError, match="(?i)data final"):
         search_sentinel2_l2a((-60, -10, -59, -9), "2025-02-02", "2025-02-01")
+
+
+def test_spatial_holdout_uses_only_heldout_blocks_and_reports_block_bootstrap(tmp_path):
+    from aurora_geointelligence.environmental_validation import evaluate_change_spatial_holdout
+
+    size, block = 256, 32
+    predicted_values = np.zeros((size, size), dtype=np.uint8)
+    reference_before_values = np.full((size, size), 3, dtype=np.uint8)
+    reference_after_values = np.full((size, size), 3, dtype=np.uint8)
+    for row in range(0, size, block):
+        for col in range(0, size, block):
+            change = np.zeros((block, block), dtype=np.uint8)
+            change[: block // 2, :] = 1
+            predicted_values[row:row + block, col:col + block] = change
+            reference_after_values[row:row + block, col:col + block] = np.where(
+                change == 1, 1, 3
+            )
+
+    predicted = write_classes(tmp_path / "predicted.tif", predicted_values)
+    before = write_classes(tmp_path / "before.tif", reference_before_values)
+    after = write_classes(tmp_path / "after.tif", reference_after_values)
+
+    first = evaluate_change_spatial_holdout(
+        predicted, before, after, forest_class_codes=(3,),
+        block_size=block, test_fraction=0.25, random_state=17,
+        buffer_blocks=1, bootstrap_repeats=100,
+    )
+    second = evaluate_change_spatial_holdout(
+        predicted, before, after, forest_class_codes=(3,),
+        block_size=block, test_fraction=0.25, random_state=17,
+        buffer_blocks=1, bootstrap_repeats=100,
+    )
+
+    assert first["method"] == "spatial_block_holdout_with_block_bootstrap"
+    assert first["spatial_split"]["test_block_coordinates_row_col"] == second["spatial_split"]["test_block_coordinates_row_col"]
+    assert first["spatial_split"]["test_blocks"] == 16
+    assert first["spatial_split"]["buffer_excluded_blocks"] > 0
+    assert first["spatial_split"]["calibration_blocks_available"] >= 2
+    assert first["metrics"]["precision"] == pytest.approx(1.0)
+    assert first["metrics"]["recall"] == pytest.approx(1.0)
+    assert first["metrics"]["f1"] == pytest.approx(1.0)
+    assert first["metrics"]["iou"] == pytest.approx(1.0)
+    assert first["confidence_intervals_95_block_bootstrap"]["f1"]["lower_95"] == pytest.approx(1.0)
+    assert first["confidence_intervals_95_block_bootstrap"]["f1"]["upper_95"] == pytest.approx(1.0)
+    assert first["spatial_split"]["prediction_and_threshold_must_be_frozen_before_test"] is True
+
+
+def test_spatial_holdout_rejects_too_few_blocks(tmp_path):
+    from aurora_geointelligence.environmental_validation import evaluate_change_spatial_holdout
+
+    values = np.ones((64, 64), dtype=np.uint8)
+    predicted = write_classes(tmp_path / "predicted.tif", values)
+    before = write_classes(tmp_path / "before.tif", values * 3)
+    after = write_classes(tmp_path / "after.tif", values)
+    with pytest.raises(ValueError, match="ao menos 8 blocos"):
+        evaluate_change_spatial_holdout(
+            predicted, before, after, forest_class_codes=(3,), block_size=32,
+            buffer_blocks=0, bootstrap_repeats=100,
+        )
