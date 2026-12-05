@@ -14,11 +14,11 @@ Usar o MapBiomas Brasil, Cobertura e Uso da Terra, Coleção 11, resolução de 
 
 - Produto e método: https://brasil.mapbiomas.org/iniciativas-e-produtos/cobertura-e-uso-da-terra/cobertura-30m/cobertura/
 - Downloads e assets: https://brasil.mapbiomas.org/downloads/
-- Plataforma: https://plataforma.brasil.mapbiomas.org/
+- Plataforma: https://plataforma.brasil.mapbiomas.org/\n- Asset GEE: `projects/mapbiomas-public/assets/brazil/lulc/collection11/mapbiomas_brazil_collection11_coverage_v3`\n- Registro estadual IDE-Sisema/MG: https://idesisema.meioambiente.mg.gov.br/geonetwork/geonetwork/api/records/bb27f72b-2a30-45c0-9b04-2d3a8a32f0ca
 
 A série de referência inicial será 1985, 2000, 2010, 2020 e 2025. A seleção desses marcos serve para auditoria histórica e não substitui a análise anual quando necessária. Antes de comparar mapas, confirmar a legenda e a versão exatas, alinhamento, CRS, resolução, NoData e máscaras.
 
-**Limitação de acesso:** a página de downloads informa que o download direto de mapas GeoTIFF pode estar temporariamente suspenso. Nesse caso, usar os assets oficiais do Google Earth Engine ou tabelas estatísticas oficiais. Não usar arquivos de terceiros como se fossem o produto oficial.
+**Acesso estadual identificado:** a IDE-Sisema/MG cataloga o recorte estadual da Coleção 11 (1985–2025), com buffer de 1 km, nos formatos GeoTIFF, OGC WCS e WMS, sob CC BY 4.0 e CRS SIRGAS 2000 (EPSG:4674). O registro foi revisado em 01/09/2026. Essa fonte oferece uma rota prática de aquisição estadual; registrar o arquivo/endpoint e validar metadados antes do uso. Também está disponível o asset público oficial no Google Earth Engine. Não usar arquivos de terceiros como se fossem produto oficial.
 
 ## 3. Limites e unidades de análise
 
