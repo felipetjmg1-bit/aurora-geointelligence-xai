@@ -72,8 +72,11 @@ Passing software tests is not environmental validation. A benchmark on synthetic
 The Gradio interface exposes:
 - **Raster inspection:** metadata, SHA-256, valid-pixel fraction and per-band descriptive statistics.
 - **Two-date comparison:** aligned GeoTIFF inputs, configurable absolute threshold for band 1, and downloadable delta/mask outputs.
+- **Sentinel-2 NDVI:** two-date index calculation, optional SCL filtering, four GeoTIFF products and a static cartographic preview.
+- **STAC discovery:** Sentinel-2 L2A scene search by WGS84 bounding box, dates and cloud-cover limit.
+- **MapBiomas evaluation:** pixel-level comparison with two annual reference rasters, confusion matrix and standard binary metrics.
 
-The current interface does not yet perform automatic Sentinel-2 product discovery/download, reprojection, semantic land-cover classification, or reference-data validation. The Sentinel-2 NDVI workflow applies the SCL mask when an SCL band is supplied, but requires the operator to prepare and verify comparable, co-registered input stacks before analysis.
+The interface now includes public Sentinel-2 STAC catalog discovery and a MapBiomas annual-reference comparison workflow. It does not yet download/assemble Sentinel-2 pixel assets automatically, reproject input rasters, or perform semantic land-cover classification. The NDVI workflow applies SCL when supplied; analysts must prepare co-registered stacks and align categorical reference rasters with nearest-neighbour resampling before comparison.
 
 
 ## Sentinel-2 vegetation-change workflow
