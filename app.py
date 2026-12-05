@@ -277,7 +277,7 @@ footer {display:none !important}
             predicted_mask = gr.File(label="Máscara prevista pelo Aurora (0, 1, 255)", file_types=[".tif", ".tiff"], type="filepath")
             mapbiomas_before = gr.File(label="MapBiomas: ano inicial (GeoTIFF)", file_types=[".tif", ".tiff"], type="filepath")
             mapbiomas_after = gr.File(label="MapBiomas: ano final (GeoTIFF)", file_types=[".tif", ".tiff"], type="filepath")
-            forest_codes = gr.Textbox(value="3", label="Códigos das classes florestais, separados por vírgula")
+            forest_codes = gr.Textbox(value="", placeholder="Ex.: códigos conferidos na legenda", label="Códigos das classes florestais, separados por vírgula")
             validate_button = gr.Button("Calcular métricas de validação", variant="primary")
         with gr.Column():
             validation_report = gr.Code(label="Matriz de confusão e métricas", language="json", lines=22)
