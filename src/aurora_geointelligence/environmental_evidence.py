@@ -295,7 +295,11 @@ def run_sentinel2_ndvi_change(
                             scl = ds.read(scl_band, window=window, masked=True)
                             scl_values = scl.filled(0)
                             valid &= ~np.ma.getmaskarray(scl)
-                            valid &= sentinel2_scl_valid_mask(scl_values, invalid_classes=invalid_scl_classes)
+                            if not np.isfinite(scl_values).all() or not np.equal(scl_values, np.floor(scl_values)).all():
+                                raise ValueError("A banda SCL deve conter códigos inteiros válidos.")
+                            valid &= sentinel2_scl_valid_mask(
+                                scl_values.astype(np.int16), invalid_classes=invalid_scl_classes
+                            )
                         ndvi = np.full(red_values.shape, np.nan, dtype=np.float32)
                         ndvi[valid] = np.clip(
                             (nir_values[valid] - red_values[valid]) / denom[valid], -1.0, 1.0
@@ -304,6 +308,8 @@ def run_sentinel2_ndvi_change(
                     ndvi_before, valid_before = arrays[0]
                     ndvi_after, valid_after = arrays[1]
                     valid = valid_before & valid_after
+                    ndvi_before[~valid] = np.nan
+                    ndvi_after[~valid] = np.nan
                     delta = np.full(ndvi_before.shape, np.nan, dtype=np.float32)
                     delta[valid] = ndvi_after[valid] - ndvi_before[valid]
                     mask = np.full(delta.shape, 255, dtype=np.uint8)
