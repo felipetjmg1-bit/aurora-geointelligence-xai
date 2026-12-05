@@ -32,6 +32,8 @@ git clone https://github.com/felipetjmg1-bit/aurora-geointelligence-xai.git
 cd aurora-geointelligence-xai
 python -m venv .venv
 source .venv/bin/activate
+# Windows PowerShell: .venv\\Scripts\\Activate.ps1
+# Windows CMD: .venv\\Scripts\\activate.bat
 python -m pip install --upgrade pip
 pip install -r requirements.txt
 python app.py
