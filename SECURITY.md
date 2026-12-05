@@ -2,7 +2,7 @@
 
 ## Escopo
 
-Esta política cobre o MVP experimental Aurora GeoIntelligence XAI.
+Esta política cobre o MVP em desenvolvimento Aurora GeoIntelligence XAI.
 
 ## Reporte responsável
 

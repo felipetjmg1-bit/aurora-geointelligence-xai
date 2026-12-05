@@ -1,6 +1,6 @@
 # Governança de IA Explicável (XAI)
 
-**Status:** especificação de governança para o MVP experimental. Este documento não declara que todos os mecanismos descritos já estejam implementados.
+**Status:** especificação de governança para o MVP em desenvolvimento. Este documento não declara que todos os mecanismos descritos já estejam implementados.
 
 ## Escopo atual verificável
 

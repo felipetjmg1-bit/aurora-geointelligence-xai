@@ -54,4 +54,4 @@ Cada execução científica deve arquivar: hashes SHA-256 dos três rasters; ide
 
 ## Linguagem permitida
 
-Até que exista um estudo com dados reais, independentes, representativos e revisados externamente, descreva o Aurora como **plataforma de análise geoespacial com validação experimental em desenvolvimento**. Não anuncie “acurácia comprovada cientificamente”, “detecção validada de desmatamento” ou aptidão para decisões ambientais automáticas.
+Até que exista um estudo com dados reais, independentes, representativos e revisados externamente, descreva o Aurora como **plataforma de análise geoespacial com validação técnica em desenvolvimento**. Não anuncie “acurácia comprovada cientificamente”, “detecção validada de desmatamento” ou aptidão para decisões ambientais automáticas.
