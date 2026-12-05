@@ -7,7 +7,9 @@ The module `src/aurora_geointelligence/environmental_evidence.py` provides:
 - normalized-difference calculation with invalid-pixel handling;
 - configurable threshold classification and an uncertainty-near-threshold mask;
 - strict-grid, windowed two-date band differencing with GeoTIFF delta and change-mask outputs;
-- SHA-256 provenance and area estimates only for projected CRSs with known linear units.
+- SHA-256 provenance and area estimates only for projected CRSs with known linear units;
+- a Sentinel-2 L2A Scene Classification Layer (SCL) validity-mask helper with an explicit default exclusion policy;
+- Gradio controls for raster inspection and two-scene numerical comparison, including downloadable delta and binary-mask GeoTIFFs.
 
 These are evidence-generation primitives. They do not establish ecological condition, causal impact, legal compliance, deforestation, water quality, fire severity or environmental degradation without task-specific calibration and independent validation.
 
@@ -22,6 +24,8 @@ Before interpreting outputs, record:
 6. threshold rationale, uncertainty margin, intended population/region and known limitations.
 
 The quality inspector checks raster metadata, NoData and finite values. It cannot infer cloud contamination, atmospheric quality or calibration validity from pixels alone.
+
+The SCL helper excludes classes 0, 1, 3, 8, 9, 10 and 11 by default. Class 7 remains included and must be reviewed for the study. SCL is not a universal cloud-free guarantee; verify product documentation and inspect masks for each scene.
 
 ## Temporal change protocol
 
@@ -62,3 +66,11 @@ For any consequential environmental workflow:
 - Documented approval by the organization legally responsible for the decision.
 
 Passing software tests is not environmental validation. A benchmark on synthetic rasters is not evidence of field accuracy.
+
+## Application interface
+
+The Gradio interface exposes:
+- **Raster inspection:** metadata, SHA-256, valid-pixel fraction and per-band descriptive statistics.
+- **Two-date comparison:** aligned GeoTIFF inputs, configurable absolute threshold for band 1, and downloadable delta/mask outputs.
+
+The current interface does not yet perform automatic reprojection, Sentinel-2 product ingestion, cloud-mask application to arbitrary input rasters, semantic land-cover classification, or reference-data validation. The SCL helper is a reusable primitive and is not automatically applied by the interface. Users must prepare and verify comparable inputs before running a comparison.
