@@ -134,3 +134,8 @@ Consulte o [guia textual com as etapas do projeto](docs/PROCESSO-PASSO-A-PASSO.m
 ## Próxima evolução: GeoTIFFs maiores
 
 GeoTIFFs agora seguem o pipeline Gradio de duas passagens: amostra limitada para ajuste do MiniBatchKMeans e inferência/escrita por janelas, sem carregar a cena inteira em um array NumPy. O pacote inclui máscara GeoTIFF georreferenciada e `analysis_report.json` com SHA-256, parâmetros, contagens e tempo. PNG/JPEG continuam no fluxo anterior. A capacidade ainda deve ser avaliada por benchmarks em diferentes dimensões e ambientes antes de qualquer promessa de desempenho.
+
+
+## Validação supervisionada e espacial
+
+O módulo opcional [model_validation.py](src/aurora_geointelligence/model_validation.py) oferece um baseline RandomForest CPU com separação por blocos espaciais, métricas por classe e diagnóstico de sensibilidade por permutação. Consulte [docs/SPATIAL_VALIDATION.md](docs/SPATIAL_VALIDATION.md). Ele exige amostras rotuladas confiáveis e não substitui modelos fundamentais de sensoriamento remoto.
