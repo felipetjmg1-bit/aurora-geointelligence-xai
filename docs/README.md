@@ -12,7 +12,7 @@ Use este índice para navegar pela documentação da plataforma Aurora GeoIntell
 | [Arquitetura](ARCHITECTURE.md) | Fluxo da aplicação, núcleo analítico, metadados, dados e diagrama. |
 | [Descoberta e metadados do GitHub](DISCOVERABILITY.md) | Descrição, topics e critérios para não insinuar tecnologias ou vínculos não comprovados. |
 
-## Projetos e evidência
+## Dados e estudos\n\n| Documento | Para quem / assunto |\n|---|---|\n| [Aquisição de dados de Minas Gerais](DATA-ACQUISITION-MINAS-GERAIS.md) | Fontes oficiais, exportação MapBiomas C11 pelo Earth Engine e preparação dos GeoTIFFs. |\n\n## Projetos e evidência
 
 | Documento | Para quem / assunto |
 |---|---|
@@ -20,7 +20,7 @@ Use este índice para navegar pela documentação da plataforma Aurora GeoIntell
 | [Roadmap](ROADMAP.md) | Etapas futuras condicionadas a implementação, licença, dados e avaliação. |
 | [Limitações](LIMITATIONS.md) | Restrições técnicas e usos que não são recomendados. |
 | [Protocolo de validação](VALIDATION_PROTOCOL.md) | Dados de referência, métricas, separação espacial e critérios para uma avaliação futura. |
-| [Metodologia científica](SCIENTIFIC_METHODOLOGY.md) | Premissas e metodologia de pesquisa. |
+| [Metodologia científica](SCIENTIFIC_METHODOLOGY.md) | Premissas e metodologia de pesquisa. |\n| [Estudo de Minas Gerais](MINAS-GERAIS-STUDY.md) | Área de referência estadual, fontes oficiais, estratificação por bioma/município e protocolo de avaliação. |
 | [Novidade e anterioridade](RESEARCH_NOVELTY.md) | Matriz de referências e afirmações de contribuição. |
 
 ## Governança e colaboração

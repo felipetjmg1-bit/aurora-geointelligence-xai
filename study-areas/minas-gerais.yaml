@@ -1,0 +1,81 @@
+study:
+  id: aurora-mg-001
+  title: "Minas Gerais land-cover and land-use change assessment"
+  title_pt: "Avaliação de mudanças de cobertura e uso da terra em Minas Gerais"
+  status: "protocol_defined_data_acquisition_pending"
+  state:
+    name: "Minas Gerais"
+    country: "Brazil"
+    ibge_uf_code: "31"
+    boundary_source: "IBGE Malha Municipal Digital 2025"
+    boundary_crs: "SIRGAS 2000"
+    boundary_download: "https://www.ibge.gov.br/geociencias/organizacao-do-territorio/malhas-territoriais/15774-malhas.html"
+  reference:
+    provider: "MapBiomas Brasil"
+    product: "Cobertura e Uso da Terra - Coleção 11"
+    collection: 11
+    spatial_resolution_m: 30
+    years: [1985, 2025]
+    temporal_sampling_years: [1985, 2000, 2010, 2020, 2025]
+    release_date: "2026-08-12"
+    official_page: "https://brasil.mapbiomas.org/iniciativas-e-produtos/cobertura-e-uso-da-terra/cobertura-30m/cobertura/"
+    downloads_page: "https://brasil.mapbiomas.org/downloads/"
+    access_note: "A IDE-Sisema/MG catalogou o recorte estadual da Coleção 11 em GeoTIFF, WCS e WMS, com buffer de 1 km; o asset público do MapBiomas também está disponível no Google Earth Engine. Registrar qual endpoint/arquivo foi efetivamente usado."\n    official_gee_asset: "projects/mapbiomas-public/assets/brazil/lulc/collection11/mapbiomas_brazil_collection11_coverage_v3"\n    state_catalog_record: "https://idesisema.meioambiente.mg.gov.br/geonetwork/geonetwork/api/records/bb27f72b-2a30-45c0-9b04-2d3a8a32f0ca"\n    state_catalog_revision: "2026-09-01"\n    state_catalog_license: "CC BY 4.0"\n    state_catalog_crs: "EPSG:4674"
+  supporting_sources:
+    - name: "IBGE Malha Municipal Digital 2025"
+      purpose: "Limites administrativos e agregação municipal"
+      url: "https://www.ibge.gov.br/geociencias/organizacao-do-territorio/malhas-territoriais/15774-malhas.html"
+    - name: "INPE TerraBrasilis PRODES Cerrado"
+      purpose: "Corroboração independente de alertas/desmatamento somente no domínio Cerrado; não substituir a referência de cobertura estadual"
+      url: "https://terrabrasilis.dpi.inpe.br/geonetwork/srv/search?format=GeoPackage"
+    - name: "IDE-Sisema Minas Gerais"
+      purpose: "Camadas estaduais de contexto e comparação; registrar versão, data e licença de cada camada"
+      url: "https://visualizador.idesisema.meioambiente.mg.gov.br/"
+  stratification:
+    - "Bioma"
+    - "Município"
+    - "Classe de cobertura e uso da terra"
+    - "Ano"
+    - "Região fisiográfica ou bacia hidrográfica, quando houver camada oficial compatível"
+  evaluation:
+    primary_task: "Land-cover class agreement and change-screening"
+    primary_resolution_m: 30
+    independent_spatial_holdout: true
+    freeze_model_before_test: true
+    no_random_pixel_split: true
+    report:
+      - confusion_matrix
+      - per_class_precision_recall_f1
+      - macro_f1
+      - per_class_iou
+      - overall_accuracy
+      - class_support
+      - valid_pixel_coverage
+      - nodata_fraction
+      - spatial_block_bootstrap_ci_95
+      - commission_and_omission_errors
+    baseline_comparisons:
+      - "MapBiomas official class map"
+      - "Simple spectral/index threshold baseline, if implemented and frozen"
+  required_provenance:
+    - source_product_and_collection
+    - source_release_and_access_date
+    - license_and_attribution
+    - source_asset_or_download_url
+    - source_file_sha256
+    - sensor_and_acquisition_dates
+    - bands_scales_and_offsets
+    - crs_transform_resolution
+    - nodata_and_cloud_mask_policy
+    - class_legend_version
+    - model_code_commit_and_parameters
+    - random_seed
+    - software_versions_and_hardware
+    - confusion_matrix_and_confidence_intervals
+  scientific_guardrails:
+    - "MapBiomas é referência cartográfica, não verdade de campo; suas próprias incertezas devem ser discutidas."
+    - "Métricas de concordância com MapBiomas não devem ser chamadas de acurácia absoluta."
+    - "Resultados devem ser separados por bioma e classe; médias estaduais podem ocultar desempenho desigual."
+    - "PRODES Cerrado é fonte de corroboração apenas em seu domínio temático/geográfico."
+    - "Não inferir causa de mudança, degradação ecológica ou presença de contaminantes a partir de cobertura e uso da terra."
+    - "Nenhuma alegação de validação científica independente até aquisição, execução e revisão dos dados reais."
