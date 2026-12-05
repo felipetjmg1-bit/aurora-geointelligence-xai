@@ -73,7 +73,7 @@ The Gradio interface exposes:
 - **Raster inspection:** metadata, SHA-256, valid-pixel fraction and per-band descriptive statistics.
 - **Two-date comparison:** aligned GeoTIFF inputs, configurable absolute threshold for band 1, and downloadable delta/mask outputs.
 
-The current interface does not yet perform automatic reprojection, Sentinel-2 product ingestion, cloud-mask application to arbitrary input rasters, semantic land-cover classification, or reference-data validation. The SCL helper is a reusable primitive and is not automatically applied by the interface. Users must prepare and verify comparable inputs before running a comparison.
+The current interface does not yet perform automatic Sentinel-2 product discovery/download, reprojection, semantic land-cover classification, or reference-data validation. The Sentinel-2 NDVI workflow applies the SCL mask when an SCL band is supplied, but requires the operator to prepare and verify comparable, co-registered input stacks before analysis.
 
 
 ## Sentinel-2 vegetation-change workflow
