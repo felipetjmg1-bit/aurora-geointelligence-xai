@@ -13,7 +13,7 @@ sys.path.insert(0, str(ROOT / "src"))
 
 import gradio as gr
 from aurora_geointelligence.core import run_analysis
-from aurora_geointelligence.environmental_evidence import inspect_raster, run_change_detection
+from aurora_geointelligence.environmental_evidence import (\n    inspect_raster, run_change_detection, run_sentinel2_ndvi_change,\n)
 
 
 def analyze(upload, n_clusters, index_type, band_a, band_b):
@@ -62,6 +62,30 @@ def compare_environment(before, after, threshold):
         Path(delta_name).unlink(missing_ok=True)
         Path(mask_name).unlink(missing_ok=True)
         raise gr.Error(f"Falha na comparação: {exc}") from exc
+
+
+def run_amazon_monitoring(before, after, red_band, nir_band, scl_band, threshold):
+    if not before or not after:
+        raise gr.Error("Envie as duas cenas Sentinel-2 L2A preparadas.")
+    names = ["ndvi_before", "ndvi_after", "ndvi_delta", "ndvi_decline_mask"]
+    outputs = []
+    for name in names:
+        fd, path = tempfile.mkstemp(prefix=f"aurora_{name}_", suffix=".tif")
+        os.close(fd)
+        Path(path).unlink(missing_ok=True)
+        outputs.append(path)
+    try:
+        report = run_sentinel2_ndvi_change(
+            before, after, *outputs,
+            red_band=int(red_band), nir_band=int(nir_band),
+            scl_band=int(scl_band) if scl_band else None,
+            ndvi_drop_threshold=float(threshold),
+        )
+        return json.dumps(report, ensure_ascii=False, indent=2), *outputs
+    except Exception as exc:
+        for path in outputs:
+            Path(path).unlink(missing_ok=True)
+        raise gr.Error(f"Falha no fluxo de monitoramento: {exc}") from exc
 
 
 with gr.Blocks(title="AURORA GEOINTELLIGENCE COMMAND CENTER", theme=gr.themes.Soft(primary_hue="emerald", secondary_hue="cyan"), analytics_enabled=False, css="""
@@ -119,6 +143,35 @@ footer {display:none !important}
                 inputs=[before_input, after_input, change_threshold],
                 outputs=[change_report, delta_download, mask_download],
             )
+
+    gr.Markdown("## Monitoramento de vegetação: fluxo Sentinel-2 L2A")
+    gr.Markdown(
+        "Fluxo de evidências NDVI para duas cenas previamente corrigidas atmosfericamente, "
+        "co-registradas e empilhadas na mesma grade. Informe os índices das bandas no GeoTIFF. "
+        "A saída indica queda de NDVI, não confirma desmatamento."
+    )
+    with gr.Row():
+        with gr.Column():
+            s2_before = gr.File(label="Cena anterior empilhada (GeoTIFF)", file_types=[".tif", ".tiff"], type="filepath")
+            s2_after = gr.File(label="Cena posterior empilhada (GeoTIFF)", file_types=[".tif", ".tiff"], type="filepath")
+            with gr.Row():
+                s2_red_band = gr.Number(value=1, precision=0, minimum=1, label="Banda vermelha (1-based)")
+                s2_nir_band = gr.Number(value=2, precision=0, minimum=1, label="Banda NIR (1-based)")
+                s2_scl_band = gr.Number(value=3, precision=0, minimum=0, label="Banda SCL (0 = não incluída)")
+            s2_threshold = gr.Slider(0.05, 0.8, value=0.2, step=0.01, label="Limiar de queda do NDVI")
+            s2_run = gr.Button("Executar monitoramento NDVI", variant="primary")
+        with gr.Column():
+            s2_report = gr.Code(label="Relatório científico e proveniência", language="json", lines=20)
+            s2_ndvi_before = gr.File(label="NDVI anterior")
+            s2_ndvi_after = gr.File(label="NDVI posterior")
+            s2_delta = gr.File(label="Diferença NDVI")
+            s2_mask = gr.File(label="Máscara de queda NDVI")
+    s2_run.click(
+        run_amazon_monitoring,
+        inputs=[s2_before, s2_after, s2_red_band, s2_nir_band, s2_scl_band, s2_threshold],
+        outputs=[s2_report, s2_ndvi_before, s2_ndvi_after, s2_delta, s2_mask],
+    )
+
     gr.Markdown("**Desenvolvido no Brasil pela Impulso Digital Soluções em I.A. Ltda.** · Plataforma de pesquisa geoespacial; não é ferramenta de decisão ambiental validada.")
 
 if __name__ == "__main__":
