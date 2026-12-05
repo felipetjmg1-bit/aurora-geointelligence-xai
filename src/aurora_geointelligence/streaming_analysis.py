@@ -21,6 +21,7 @@ from sklearn.cluster import MiniBatchKMeans
 from .raster_windows import iter_raster_windows, resolve_window_layout, sha256_file
 
 PREVIEW_MAX_SIDE = 768
+MAX_UPLOAD_BYTES = max(1, int(os.getenv("AURORA_MAX_UPLOAD_MB", "100"))) * 1024 * 1024
 PALETTE = np.array([
     [24, 202, 166], [31, 145, 232], [243, 181, 63], [211, 91, 152],
     [157, 126, 245], [238, 105, 72], [109, 194, 82], [92, 105, 125],
@@ -69,8 +70,8 @@ def run_geotiff_analysis(path: str, n_clusters: int = 5, index_type: str | None 
     source = Path(path)
     if not source.is_file():
         raise ValueError("Arquivo não encontrado.")
-    if source.stat().st_size <= 0 or source.stat().st_size > 100 * 1024 * 1024:
-        raise ValueError("O arquivo está vazio ou excede o limite de 100 MB.")
+    if source.stat().st_size <= 0 or source.stat().st_size > MAX_UPLOAD_BYTES:
+        raise ValueError("O arquivo está vazio ou excede o limite de upload configurado em AURORA_MAX_UPLOAD_MB.")
     if not 2 <= int(n_clusters) <= 8:
         raise ValueError("Escolha entre 2 e 8 grupos.")
     if block_size < 32 or sample_limit < 100:
