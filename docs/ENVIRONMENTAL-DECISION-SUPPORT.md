@@ -94,3 +94,28 @@ The stack order is user-defined. Enter the 1-based band indices in the interface
 The output mask marks pixels where NDVI(after) - NDVI(before) is less than or equal to the negative configured threshold, after applying the common valid-pixel and SCL masks. It is a vegetation-index decline signal. It is not a deforestation classifier: seasonality, moisture stress, harvest, fire, phenology, illumination, residual cloud and preprocessing differences can produce similar signals.
 
 For an Amazon study, select seasonally comparable acquisitions and validate the signal against independently interpreted reference samples and an authoritative land-cover/change product. Keep spatially separated and temporally held-out samples for evaluation. Report class-wise precision/recall/F1, omission and commission errors, IoU where appropriate, confidence intervals and coverage/NoData. Do not tune and report performance on the same reference samples.
+
+
+## Public catalog discovery and reference evaluation
+
+### Sentinel-2 L2A STAC discovery
+
+The module `data_catalog.py` queries the public Element84 Earth Search STAC endpoint for the `sentinel-2-c1-l2a` collection. Search inputs are a WGS84 bounding box, date interval, maximum cloud-cover percentage and result limit. The response contains scene identifiers, acquisition dates, cloud metadata, available asset keys and HTTPS asset links.
+
+This is **catalog discovery, not pixel download**. Earth Search is a public service without a production availability guarantee. Check the scene metadata, asset key names, product processing baseline, licenses/terms and cloud coverage before use. The current Gradio screen displays links; it does not yet assemble the individual COG assets into a multiband stack automatically.
+
+### MapBiomas reference evaluation
+
+The module `environmental_validation.py` compares an Aurora binary change mask with two annual, single-band land-cover reference rasters. It defines reference transition as a user-specified forest class in the first year followed by a non-forest class in the second year. It reports a confusion matrix, precision, recall, F1, IoU and overall accuracy.
+
+Use the official legend for the exact MapBiomas collection and product. Forest class codes are supplied by the analyst and are not hard-coded as universally valid. Both annual rasters and the prediction must be on the exact same grid, CRS and transform; this implementation does not reproject or resample. A MapBiomas annual land-cover transition is a reference proxy, not necessarily a direct observation of the date or cause of clearing. Use independent validation samples and expert review for scientific claims.
+
+Official references:
+- MapBiomas downloads: https://brasil.mapbiomas.org/downloads/
+- MapBiomas Brazil Collection 11, 30 m coverage: https://brasil.mapbiomas.org/iniciativas-e-produtos/cobertura-e-uso-da-terra/cobertura-30m/cobertura/
+- MapBiomas public Earth Engine asset: `projects/mapbiomas-public/assets/brazil/lulc/collection11/mapbiomas_brazil_collection11_coverage_v3`
+- Earth Search STAC: https://earth-search.aws.element84.com/v1
+
+### Cartographic preview
+
+The Gradio workflow creates a bounded-size PNG preview of the NDVI difference raster with coordinate axes, CRS label and color scale. The GeoTIFF remains the authoritative georeferenced output. The preview is a static quicklook, not an interactive GIS map or a substitute for inspecting the original raster in a desktop GIS.
