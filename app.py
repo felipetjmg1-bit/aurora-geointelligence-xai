@@ -174,7 +174,61 @@ footer {display:none !important}
         outputs=[s2_report, s2_ndvi_before, s2_ndvi_after, s2_delta, s2_mask],
     )
 
-    gr.Markdown("**Desenvolvido no Brasil pela Impulso Digital Soluções em I.A. Ltda.** · Plataforma de pesquisa geoespacial; não é ferramenta de decisão ambiental validada.")
+
+    gr.Markdown("## Catálogo de dados e aquisição de cenas")
+    gr.Markdown(
+        "Busca metadados públicos Sentinel-2 L2A via STAC Earth Search. "
+        "A consulta não baixa os pixels: ela retorna cenas, datas, nuvens e links dos assets disponíveis."
+    )
+    with gr.Row():
+        with gr.Column():
+            gr.Markdown("**Área de interesse (WGS84 / EPSG:4326)**")
+            with gr.Row():
+                stac_west = gr.Number(value=-60.0, label="Oeste")
+                stac_south = gr.Number(value=-10.0, label="Sul")
+            with gr.Row():
+                stac_east = gr.Number(value=-59.0, label="Leste")
+                stac_north = gr.Number(value=-9.0, label="Norte")
+            with gr.Row():
+                stac_start = gr.Textbox(value="2025-06-01", label="Data inicial (AAAA-MM-DD)")
+                stac_end = gr.Textbox(value="2025-09-30", label="Data final (AAAA-MM-DD)")
+            stac_cloud = gr.Slider(0, 100, value=30, step=1, label="Cobertura máxima de nuvens (%)")
+            stac_limit = gr.Slider(1, 50, value=10, step=1, label="Máximo de cenas")
+            stac_button = gr.Button("Buscar cenas Sentinel-2", variant="primary")
+        with gr.Column():
+            stac_report = gr.Code(label="Resultados STAC e links dos assets", language="json", lines=22)
+    stac_button.click(
+        discover_sentinel2,
+        inputs=[stac_west, stac_south, stac_east, stac_north, stac_start, stac_end, stac_cloud, stac_limit],
+        outputs=stac_report,
+    )
+
+    gr.Markdown("## Validação independente com MapBiomas")
+    gr.Markdown(
+        "Compare a máscara binária do Aurora com dois mapas anuais MapBiomas. "
+        "A transição de referência é definida como floresta no ano inicial e não floresta no ano final. "
+        "Confira os códigos da legenda e a coleção antes de executar."
+    )
+    with gr.Row():
+        with gr.Column():
+            predicted_mask = gr.File(label="Máscara prevista pelo Aurora (0, 1, 255)", file_types=[".tif", ".tiff"], type="filepath")
+            mapbiomas_before = gr.File(label="MapBiomas: ano inicial (GeoTIFF)", file_types=[".tif", ".tiff"], type="filepath")
+            mapbiomas_after = gr.File(label="MapBiomas: ano final (GeoTIFF)", file_types=[".tif", ".tiff"], type="filepath")
+            forest_codes = gr.Textbox(value="3", label="Códigos das classes florestais, separados por vírgula")
+            validate_button = gr.Button("Calcular métricas de validação", variant="primary")
+        with gr.Column():
+            validation_report = gr.Code(label="Matriz de confusão e métricas", language="json", lines=22)
+    validate_button.click(
+        validate_mapbiomas,
+        inputs=[predicted_mask, mapbiomas_before, mapbiomas_after, forest_codes],
+        outputs=validation_report,
+    )
+    gr.Markdown(
+        "**Fontes oficiais:** [MapBiomas downloads](https://brasil.mapbiomas.org/downloads/) · "
+        "[MapBiomas Cobertura 30m / Coleção 11](https://brasil.mapbiomas.org/iniciativas-e-produtos/cobertura-e-uso-da-terra/cobertura-30m/cobertura/) · "
+        "[Earth Search STAC](https://earth-search.aws.element84.com/v1)"
+    )
+\n    gr.Markdown("**Desenvolvido no Brasil pela Impulso Digital Soluções em I.A. Ltda.** · Plataforma de pesquisa geoespacial; não é ferramenta de decisão ambiental validada.")
 
 if __name__ == "__main__":
     demo.queue(default_concurrency_limit=2).launch(server_name="0.0.0.0", server_port=int(os.getenv("PORT", "7860")), max_file_size=f"{MAX_UPLOAD_MB}mb")
