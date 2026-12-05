@@ -71,7 +71,7 @@ def run_geotiff_analysis(path: str, n_clusters: int = 5, index_type: str | None 
     if not source.is_file():
         raise ValueError("Arquivo não encontrado.")
     if source.stat().st_size <= 0 or source.stat().st_size > MAX_UPLOAD_BYTES:
-        raise ValueError("O arquivo está vazio ou excede o limite de upload configurado em AURORA_MAX_UPLOAD_MB.")
+        raise ValueError("O arquivo está vazio ou excede o limite padrão de 100 MB (configurável por AURORA_MAX_UPLOAD_MB).")
     if not 2 <= int(n_clusters) <= 8:
         raise ValueError("Escolha entre 2 e 8 grupos.")
     if block_size < 32 or sample_limit < 100:
