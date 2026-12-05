@@ -6,7 +6,7 @@ from collections import defaultdict
 from pathlib import Path
 import numpy as np
 import rasterio
-from pyproj import Geod
+from pyproj import CRS as PyprojCRS, Geod
 from rasterio.enums import Resampling
 from rasterio.vrt import WarpedVRT
 
@@ -25,7 +25,7 @@ def pixel_area_ha(ds):
     if not math.isclose(t.b,0,abs_tol=1e-12) or not math.isclose(t.d,0,abs_tol=1e-12):
         raise ValueError("Raster rotacionado: normalize a grade antes da análise.")
     if crs.is_geographic:
-        ell=crs.ellipsoid; geod=Geod(a=ell.semi_major_metre,rf=ell.inverse_flattening)
+        ell=PyprojCRS.from_wkt(crs.to_wkt()).ellipsoid; geod=Geod(a=ell.semi_major_metre,rf=ell.inverse_flattening)
         result=np.empty(ds.height,dtype=np.float64)
         for row in range(ds.height):
             x0,y0=t*(0,row); x1,y1=t*(1,row); x2,y2=t*(1,row+1); x3,y3=t*(0,row+1)
