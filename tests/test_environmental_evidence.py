@@ -92,3 +92,53 @@ def test_change_detection_refuses_to_overwrite_input(tmp_path):
     after = write_scene(tmp_path / "after.tif", np.ones((32, 32), dtype=np.float32))
     with pytest.raises(ValueError, match="não podem sobrescrever"):
         run_change_detection(before, after, before, tmp_path / "mask.tif")
+
+
+def write_sentinel_stack(path: Path, red: float, nir: float, scl: np.ndarray):
+    from rasterio.transform import from_origin
+    with rasterio.open(
+        path, "w", driver="GTiff", height=scl.shape[0], width=scl.shape[1],
+        count=3, dtype="float32", crs="EPSG:32623",
+        transform=from_origin(500000, 7800000, 10, 10), nodata=-9999,
+    ) as ds:
+        ds.write(np.full(scl.shape, red, dtype=np.float32), 1)
+        ds.write(np.full(scl.shape, nir, dtype=np.float32), 2)
+        ds.write(scl.astype(np.float32), 3)
+    return path
+
+
+def test_sentinel2_ndvi_change_pipeline_masks_scl_and_exports_evidence(tmp_path):
+    from aurora_geointelligence.environmental_evidence import run_sentinel2_ndvi_change
+
+    scl_before = np.full((4, 4), 4, dtype=np.uint8)
+    scl_after = np.full((4, 4), 4, dtype=np.uint8)
+    scl_after[0, 0] = 9  # cloud: excluded from the common valid footprint
+    before = write_sentinel_stack(tmp_path / "s2_before.tif", 0.2, 0.6, scl_before)
+    after = write_sentinel_stack(tmp_path / "s2_after.tif", 0.4, 0.6, scl_after)
+
+    outputs = [tmp_path / name for name in ("ndvi_before.tif", "ndvi_after.tif",
+                                             "ndvi_delta.tif", "decline_mask.tif")]
+    report = run_sentinel2_ndvi_change(
+        before, after, *outputs, red_band=1, nir_band=2, scl_band=3,
+        ndvi_drop_threshold=0.2, block_size=32,
+    )
+    assert report["statistics"]["valid_pixels"] == 15
+    assert report["statistics"]["ndvi_decline_pixels"] == 15
+    assert report["statistics"]["ndvi_decline_area_hectares"] == pytest.approx(0.15)
+    with rasterio.open(outputs[3]) as ds:
+        mask = ds.read(1)
+        assert mask[0, 0] == 255
+        assert np.count_nonzero(mask == 1) == 15
+    assert "not a deforestation classification" in report["interpretation"]
+
+
+def test_sentinel2_ndvi_pipeline_rejects_output_collision(tmp_path):
+    from aurora_geointelligence.environmental_evidence import run_sentinel2_ndvi_change
+
+    scl = np.full((4, 4), 4, dtype=np.uint8)
+    before = write_sentinel_stack(tmp_path / "s2_before.tif", 0.2, 0.6, scl)
+    after = write_sentinel_stack(tmp_path / "s2_after.tif", 0.3, 0.6, scl)
+    with pytest.raises(ValueError, match="quatro arquivos distintos"):
+        run_sentinel2_ndvi_change(
+            before, after, before, tmp_path / "b.tif", tmp_path / "c.tif", tmp_path / "d.tif"
+        )
