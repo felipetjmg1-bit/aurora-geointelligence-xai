@@ -74,10 +74,13 @@ def _pixel_area_hectares(dataset) -> float | None:
     crs = dataset.crs
     if crs is None or not crs.is_projected:
         return None
-    axes = crs.axis_info
-    if not axes or not axes[0].unit_conversion_factor:
+    try:
+        unit_name, conversion_factor = crs.linear_units_factor
+    except (AttributeError, TypeError, ValueError):
         return None
-    factor = float(axes[0].unit_conversion_factor)
+    if not unit_name or not math.isfinite(float(conversion_factor)) or conversion_factor <= 0:
+        return None
+    factor = float(conversion_factor)
     transform = dataset.transform
     area_native = abs(transform.a * transform.e - transform.b * transform.d)
     return area_native * factor * factor / 10_000.0
@@ -161,9 +164,16 @@ def inspect_raster(path: str | Path, *, bands: tuple[int, ...] | None = None,
 def run_change_detection(*args, **kwargs) -> dict[str, Any]:
     """Create both output rasters and return a JSON-safe provenance report."""
     before_path, after_path, delta_path, mask_path = args[:4]
+    before_path, after_path = Path(before_path), Path(after_path)
+    delta_path, mask_path = Path(delta_path), Path(mask_path)
+    input_paths = {before_path.resolve(), after_path.resolve()}
+    output_paths = {delta_path.resolve(), mask_path.resolve()}
+    if input_paths & output_paths or len(output_paths) != 2:
+        raise ValueError("Arquivos de saída devem ser distintos e não podem sobrescrever as cenas de entrada.")
+    delta_path.parent.mkdir(parents=True, exist_ok=True)
+    mask_path.parent.mkdir(parents=True, exist_ok=True)
     with rasterio.open(before_path) as before:
         profile = before.profile.copy()
-        height, width = before.height, before.width
     # Output writers are opened here so partial outputs are closed on exceptions.
     with rasterio.open(before_path) as before, rasterio.open(after_path) as after:
         if (before.width, before.height, before.crs, before.transform) != (
