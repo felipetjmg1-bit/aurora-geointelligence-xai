@@ -105,7 +105,7 @@ For an Amazon study, select seasonally comparable acquisitions and validate the 
 
 The module `data_catalog.py` queries the public Element84 Earth Search STAC endpoint for the `sentinel-2-c1-l2a` collection. Search inputs are a WGS84 bounding box, date interval, maximum cloud-cover percentage and result limit. The response contains scene identifiers, acquisition dates, cloud metadata, available asset keys and HTTPS asset links.
 
-This is **catalog discovery, not pixel download**. Earth Search is a public service without a production availability guarantee. Check the scene metadata, asset key names, product processing baseline, licenses/terms and cloud coverage before use. The current Gradio screen displays links; it does not yet assemble the individual COG assets into a multiband stack automatically.
+This is a public catalog query. The Gradio interface also accepts the B04, B08 and SCL HTTPS asset links from a returned scene and assembles them into a three-band stack using windowed COG reads. The B04 grid is the target grid, B08 is reprojected with bilinear resampling and categorical SCL with nearest-neighbour resampling. Remote asset hosts are restricted to HTTPS AWS S3 domains. Check product processing baseline, metadata, terms and scene quality before use; catalog availability is not guaranteed.
 
 ### MapBiomas reference evaluation
 
