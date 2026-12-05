@@ -2,12 +2,21 @@
 from __future__ import annotations
 
 from datetime import datetime, timezone
+from hashlib import sha256
 from pathlib import Path
 from typing import Any
 
 import numpy as np
 import rasterio
 from rasterio.windows import Window
+
+
+def _sha256(path: Path) -> str:
+    digest = sha256()
+    with path.open("rb") as stream:
+        for chunk in iter(lambda: stream.read(1024 * 1024), b""):
+            digest.update(chunk)
+    return digest.hexdigest()
 
 
 def evaluate_change_against_reference(
@@ -26,7 +35,7 @@ def evaluate_change_against_reference(
     Predicted mask codes: 1=change, 0=no change, 255=invalid.
     """
     paths = [Path(p) for p in (predicted_mask_path, reference_before_path, reference_after_path)]
-    if not forest_class_codes or any(not isinstance(code, int) or code < 0 for code in forest_class_codes):
+    if not forest_class_codes or any(not isinstance(code, int) or code < 0 or code > 255 for code in forest_class_codes):
         raise ValueError("Informe códigos inteiros e não negativos das classes de floresta.")
     if len(set(forest_class_codes)) != len(forest_class_codes):
         raise ValueError("Os códigos de floresta não podem se repetir.")
@@ -67,9 +76,9 @@ def evaluate_change_against_reference(
             "schema_version": "1.0.0",
             "created_at_utc": datetime.now(timezone.utc).isoformat(),
             "method": "binary forest-to-nonforest transition comparison",
-            "reference_before": paths[1].name,
-            "reference_after": paths[2].name,
-            "prediction": paths[0].name,
+            "reference_before": {"file_name": paths[1].name, "sha256": _sha256(paths[1])},
+            "reference_after": {"file_name": paths[2].name, "sha256": _sha256(paths[2])},
+            "prediction": {"file_name": paths[0].name, "sha256": _sha256(paths[0])},
             "forest_class_codes": list(forest_class_codes),
             "confusion_matrix": {"true_positive": tp, "false_positive": fp, "false_negative": fn, "true_negative": tn},
             "metrics": {"precision": precision, "recall": recall, "f1": f1, "iou": iou,
