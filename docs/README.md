@@ -18,6 +18,7 @@ Use este índice para navegar pela documentação da plataforma Aurora GeoIntell
 |---|---|
 | [Aquisição de dados de Minas Gerais](DATA-ACQUISITION-MINAS-GERAIS.md) | Fontes oficiais, exportação MapBiomas C11 pelo Earth Engine e preparação dos GeoTIFFs. |
 | [Estudo de Minas Gerais](MINAS-GERAIS-STUDY.md) | Área de referência estadual, fontes oficiais, estratificação por bioma/município e protocolo de avaliação. |
+| [Evidência ambiental real](MINAS-GERAIS-REAL-EVIDENCE.md) | Pipeline reproduzível de área por classe e transições entre GeoTIFFs MapBiomas. |
 
 ## Projetos e evidência
 
