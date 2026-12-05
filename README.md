@@ -156,3 +156,12 @@ O módulo [environmental_evidence.py](src/aurora_geointelligence/environmental_e
 ## Monitoramento de vegetação Sentinel-2
 
 O fluxo `run_sentinel2_ndvi_change` calcula NDVI em duas datas com processamento por janelas, aplica a máscara SCL quando fornecida e exporta NDVI anterior/posterior, diferença, máscara de queda e relatório de proveniência. A interface Gradio já oferece esse fluxo. As entradas devem ser GeoTIFFs multibanda previamente preparados, co-registrados e na mesma grade. O resultado é um **sinal de queda do NDVI**, não uma classificação validada de desmatamento. Consulte [o protocolo de evidências ambientais](docs/ENVIRONMENTAL-DECISION-SUPPORT.md).
+
+
+## Catálogo Sentinel-2 e validação MapBiomas
+
+- Descoberta de cenas Sentinel-2 L2A pelo catálogo STAC público Earth Search, com filtro por área WGS84, datas e cobertura de nuvens. O retorno contém metadados e links dos assets, não baixa nem empilha automaticamente os pixels.
+- Avaliação de uma máscara binária de alteração contra dois mapas anuais MapBiomas, com matriz de confusão, precisão, revocação, F1, IoU e acurácia global. Os códigos das classes florestais devem ser conferidos na legenda da coleção usada.
+- Pré-visualização cartográfica PNG do delta NDVI, mantendo o GeoTIFF georreferenciado como produto principal.
+
+A comparação MapBiomas exige rasters na mesma grade, CRS e transform. A transição floresta → não floresta é uma definição operacional baseada nos códigos fornecidos, não uma confirmação automática da causa ou data do desmatamento. A consulta STAC é descoberta de catálogo, não aquisição automática de pixels. Consulte [protocolo ambiental](docs/ENVIRONMENTAL-DECISION-SUPPORT.md) e [fonte oficial MapBiomas](https://brasil.mapbiomas.org/downloads/).
