@@ -7,6 +7,7 @@ from rasterio.transform import from_origin
 
 from aurora_geointelligence.environmental_evidence import (
     classify_thresholds, inspect_raster, normalized_difference, run_change_detection,
+    sentinel2_scl_valid_mask,
 )
 
 
@@ -71,3 +72,23 @@ def test_temporal_change_rejects_misaligned_scenes(tmp_path):
                         transform=from_origin(500010, 7800000, 10, 10))
     with pytest.raises(ValueError, match="não estão alinhadas"):
         run_change_detection(before, after, tmp_path / "d.tif", tmp_path / "m.tif")
+
+def test_sentinel2_scl_mask_excludes_cloud_shadow_and_invalid_classes():
+    scl = np.array([[0, 1, 2, 3, 4, 5], [6, 7, 8, 9, 10, 11]], dtype=np.uint8)
+    valid = sentinel2_scl_valid_mask(scl)
+    assert valid.tolist() == [[False, False, True, False, True, True],
+                              [True, True, False, False, False, False]]
+
+
+def test_sentinel2_scl_mask_rejects_non_integer_or_non_2d_input():
+    with pytest.raises(ValueError, match="2D de inteiros"):
+        sentinel2_scl_valid_mask(np.array([1.0, 2.0]))
+    with pytest.raises(ValueError, match="2D de inteiros"):
+        sentinel2_scl_valid_mask(np.ones((2, 2), dtype=np.float32))
+
+
+def test_change_detection_refuses_to_overwrite_input(tmp_path):
+    before = write_scene(tmp_path / "before.tif", np.zeros((32, 32), dtype=np.float32))
+    after = write_scene(tmp_path / "after.tif", np.ones((32, 32), dtype=np.float32))
+    with pytest.raises(ValueError, match="não podem sobrescrever"):
+        run_change_detection(before, after, before, tmp_path / "mask.tif")
