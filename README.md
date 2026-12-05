@@ -31,7 +31,7 @@ O projeto oferece um fluxo local e reproduzível para explorar imagens PNG, JPEG
 - Exportação de máscara GeoTIFF derivada preservando CRS/transform do original.
 - Hash SHA-256, contagem de pixels válidos, parâmetros e tempo de execução no relatório JSON.
 - Cálculo opcional de índice espectral por janela e exportação GeoTIFF quando solicitado.
-- Cálculo opcional de NDVI/NDWI somente quando a pessoa usuária seleciona explicitamente as bandas.
+- Cálculo opcional de NDVI/MNDWI somente quando a pessoa usuária seleciona explicitamente as bandas.
 - Relatório JSON e pacote de resultados com imagens derivadas.
 - Testes existentes em `tests/test_core.py`.
 
@@ -86,7 +86,7 @@ Exemplo de configuração espectral: para NDVI, informe A=NIR e B=vermelho; para
 - O processamento ocorre no processo da aplicação; não envie dados pessoais, sigilosos ou imagens sem autorização.
 - Não há autenticação de usuários ou controle de acesso multiusuário implementado nesta interface.
 - O agrupamento opera sobre cores do preview; não equivale a classificação de vegetação, água, uso do solo ou objetos.
-- NDVI/NDWI dependem da seleção correta de bandas, sensor e calibração; a semântica não é inferida.
+- NDVI/MNDWI dependem da seleção correta de bandas, sensor e calibração; a semântica não é inferida.
 - Relatórios rastreáveis não são cadeia de custódia criptográfica.
 - Não há validação científica independente, benchmark anotado ou garantia de acurácia.
 - Para dados sujeitos à LGPD, use dados anonimizados ou sintéticos, minimize retenção e estabeleça base legal e controles organizacionais antes de qualquer uso real.
