@@ -63,7 +63,7 @@ footer {display:none !important}
             download = gr.File(label="Baixar pacote de resultados (JSON + PNG)")
             report = gr.Code(label="Relatório rastreável (JSON)", language="json", lines=18)
     run.click(analyze, inputs=[upload, clusters, index_type, band_a, band_b], outputs=[original, overlay, index_view, download, report])
-    gr.Markdown("**Desenvolvido no Brasil pela Impulso Digital Soluções em I.A. Ltda.** · Projeto experimental; não é ferramenta de decisão ambiental validada.")
+    gr.Markdown("**Desenvolvido no Brasil pela Impulso Digital Soluções em I.A. Ltda.** · Plataforma de pesquisa geoespacial; não é ferramenta de decisão ambiental validada.")
 
 if __name__ == "__main__":
     demo.queue(default_concurrency_limit=2).launch(server_name="0.0.0.0", server_port=int(os.getenv("PORT", "7860")))
