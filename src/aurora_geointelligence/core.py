@@ -73,7 +73,7 @@ def load_raster(path: str | os.PathLike) -> RasterData:
         raise ValueError("Formato não permitido. Use PNG, JPEG ou TIFF/GeoTIFF.")
     size = source.stat().st_size
     if size <= 0 or size > MAX_UPLOAD_BYTES:
-        raise ValueError("O arquivo está vazio ou excede o limite de upload configurado em AURORA_MAX_UPLOAD_MB.")
+        raise ValueError("O arquivo está vazio ou excede o limite padrão de 100 MB (configurável por AURORA_MAX_UPLOAD_MB).")
 
     data = None
     metadata: dict = {
