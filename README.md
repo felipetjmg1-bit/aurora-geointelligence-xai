@@ -39,6 +39,16 @@ O projeto oferece um fluxo local e reproduzível para explorar imagens PNG, JPEG
 
 ## Como executar
 
+### Docker (ambiente reproduzível)
+
+```bash
+docker build -t aurora-geointelligence-xai .
+docker run --rm -p 7860:7860 aurora-geointelligence-xai
+```
+
+Acesse `http://localhost:7860`. Consulte [docs/DOCKER.md](docs/DOCKER.md) para limites, montagem de dados e detalhes de execução.
+
+
 Requisitos: Python 3.11 e dependências do sistema exigidas pelo Rasterio/GDAL conforme a plataforma.
 
 ```bash
@@ -107,7 +117,7 @@ Impulso Digital Soluções em IA · [GitHub](https://github.com/felipetjmg1-bit)
 ## Validação e desenvolvimento
 
 - [Plano de validação e critérios de release](docs/VALIDATION-PLAN.md)
-- [Workflow CPU CI](.github/workflows/portfolio-ci.yml)
+- [Workflow CPU CI](.github/workflows/ci.yml)
 
 
 ## Fluxo passo a passo
