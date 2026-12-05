@@ -20,6 +20,7 @@ from aurora_geointelligence.environmental_evidence import (
 )
 from aurora_geointelligence.data_catalog import search_sentinel2_l2a
 from aurora_geointelligence.environmental_validation import evaluate_change_against_reference
+from aurora_geointelligence.sentinel2_ingest import build_sentinel2_stack
 
 
 def analyze(upload, n_clusters, index_type, band_a, band_b):
@@ -135,6 +136,20 @@ def discover_sentinel2(west, south, east, north, start_date, end_date, max_cloud
         return json.dumps(result, ensure_ascii=False, indent=2)
     except Exception as exc:
         raise gr.Error(f"Falha na descoberta Sentinel-2: {exc}") from exc
+
+
+def assemble_sentinel2_assets(red_href, nir_href, scl_href):
+    if not all((red_href, nir_href, scl_href)):
+        raise gr.Error("Informe os links HTTPS dos assets B04, B08 e SCL retornados pela busca STAC.")
+    fd, output_path = tempfile.mkstemp(prefix="aurora_sentinel2_stack_", suffix=".tif")
+    os.close(fd)
+    Path(output_path).unlink(missing_ok=True)
+    try:
+        report = build_sentinel2_stack(red_href.strip(), nir_href.strip(), scl_href.strip(), output_path)
+        return json.dumps(report, ensure_ascii=False, indent=2), output_path
+    except Exception as exc:
+        Path(output_path).unlink(missing_ok=True)
+        raise gr.Error(f"Falha ao montar stack Sentinel-2: {exc}") from exc
 
 
 def validate_mapbiomas(predicted, reference_before, reference_after, forest_codes):
@@ -264,6 +279,28 @@ footer {display:none !important}
         discover_sentinel2,
         inputs=[stac_west, stac_south, stac_east, stac_north, stac_start, stac_end, stac_cloud, stac_limit],
         outputs=stac_report,
+    )
+
+
+    gr.Markdown("## Montagem automática de stack Sentinel-2")
+    gr.Markdown(
+        "Copie os links HTTPS dos assets B04 (red), B08 (NIR) e SCL de uma cena encontrada acima. "
+        "O Aurora lê os COGs por janelas, usa a grade B04 como referência, reamostra B08 por bilinear "
+        "e SCL por vizinho mais próximo. O stack resultante pode ser enviado diretamente ao monitoramento NDVI."
+    )
+    with gr.Row():
+        with gr.Column():
+            asset_red = gr.Textbox(label="URL asset B04 / red")
+            asset_nir = gr.Textbox(label="URL asset B08 / NIR")
+            asset_scl = gr.Textbox(label="URL asset SCL")
+            assemble_button = gr.Button("Montar stack Sentinel-2", variant="primary")
+        with gr.Column():
+            assemble_report = gr.Code(label="Relatório de aquisição e alinhamento", language="json", lines=18)
+            assembled_stack = gr.File(label="Stack multibanda pronto para análise")
+    assemble_button.click(
+        assemble_sentinel2_assets,
+        inputs=[asset_red, asset_nir, asset_scl],
+        outputs=[assemble_report, assembled_stack],
     )
 
     gr.Markdown("## Validação independente com MapBiomas")
