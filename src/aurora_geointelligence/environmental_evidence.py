@@ -211,6 +211,156 @@ def run_change_detection(*args, **kwargs) -> dict[str, Any]:
                                           before_path, after_path, delta_path, mask_path, **kwargs)
 
 
+
+def run_sentinel2_ndvi_change(
+    before_path: str | Path,
+    after_path: str | Path,
+    before_ndvi_path: str | Path,
+    after_ndvi_path: str | Path,
+    delta_ndvi_path: str | Path,
+    decline_mask_path: str | Path,
+    *,
+    red_band: int = 1,
+    nir_band: int = 2,
+    scl_band: int | None = 3,
+    ndvi_drop_threshold: float = 0.2,
+    block_size: int = 512,
+    invalid_scl_classes: tuple[int, ...] = (0, 1, 3, 8, 9, 10, 11),
+) -> dict[str, Any]:
+    """Create a windowed two-date Sentinel-2 NDVI evidence package.
+
+    Inputs must be preprocessed, co-registered multiband GeoTIFF stacks on the
+    same grid. Red, NIR and optional SCL band indices are 1-based. The output
+    mask marks an NDVI decline signal, not deforestation or land-cover change.
+    """
+    before_path, after_path = Path(before_path), Path(after_path)
+    output_paths = [Path(p) for p in (
+        before_ndvi_path, after_ndvi_path, delta_ndvi_path, decline_mask_path
+    )]
+    input_paths = {before_path.resolve(), after_path.resolve()}
+    resolved_outputs = [p.resolve() for p in output_paths]
+    if len(set(resolved_outputs)) != 4 or input_paths.intersection(resolved_outputs):
+        raise ValueError("Saídas devem ser quatro arquivos distintos e não podem sobrescrever as entradas.")
+    if not math.isfinite(ndvi_drop_threshold) or not 0 < ndvi_drop_threshold <= 2:
+        raise ValueError("O limiar de queda do NDVI deve estar entre 0 e 2.")
+    if block_size < 32:
+        raise ValueError("block_size deve ser >= 32.")
+    for path in output_paths:
+        path.parent.mkdir(parents=True, exist_ok=True)
+
+    with rasterio.open(before_path) as before, rasterio.open(after_path) as after:
+        if (before.width, before.height, before.crs, before.transform) != (
+            after.width, after.height, after.crs, after.transform
+        ):
+            raise ValueError("Cenas não estão alinhadas: dimensões, CRS e transform devem ser idênticos.")
+        if before.crs is None:
+            raise ValueError("As cenas precisam declarar CRS.")
+        required = [red_band, nir_band] + ([scl_band] if scl_band is not None else [])
+        if any(index is None or index < 1 or index > before.count for index in required):
+            raise ValueError("Bandas selecionadas não existem na cena anterior.")
+        if any(index is None or index < 1 or index > after.count for index in required):
+            raise ValueError("Bandas selecionadas não existem na cena posterior.")
+
+        profile = before.profile.copy()
+        profile.update(driver="GTiff", count=1, dtype="float32", nodata=np.nan,
+                       compress="deflate", tiled=True, blockxsize=256, blockysize=256)
+        mask_profile = profile.copy()
+        mask_profile.update(dtype="uint8", nodata=255)
+        writers = [
+            rasterio.open(output_paths[0], "w", **profile),
+            rasterio.open(output_paths[1], "w", **profile),
+            rasterio.open(output_paths[2], "w", **profile),
+            rasterio.open(output_paths[3], "w", **mask_profile),
+        ]
+        valid_count = decline_count = 0
+        sum_before = sum_after = math.nan
+        sum_before = 0.0
+        sum_after = 0.0
+        min_delta, max_delta = math.inf, -math.inf
+        try:
+            for row in range(0, before.height, block_size):
+                for col in range(0, before.width, block_size):
+                    window = Window(col, row, min(block_size, before.width-col),
+                                    min(block_size, before.height-row))
+                    arrays = []
+                    for ds in (before, after):
+                        red = ds.read(red_band, window=window, masked=True, out_dtype="float32")
+                        nir = ds.read(nir_band, window=window, masked=True, out_dtype="float32")
+                        red_values, nir_values = red.filled(np.nan), nir.filled(np.nan)
+                        denom = nir_values + red_values
+                        valid = (~np.ma.getmaskarray(red) & ~np.ma.getmaskarray(nir)
+                                 & np.isfinite(red_values) & np.isfinite(nir_values)
+                                 & np.isfinite(denom) & (np.abs(denom) > 1e-8))
+                        if scl_band is not None:
+                            scl = ds.read(scl_band, window=window, masked=True)
+                            scl_values = scl.filled(0)
+                            valid &= ~np.ma.getmaskarray(scl)
+                            valid &= sentinel2_scl_valid_mask(scl_values, invalid_classes=invalid_scl_classes)
+                        ndvi = np.full(red_values.shape, np.nan, dtype=np.float32)
+                        ndvi[valid] = np.clip(
+                            (nir_values[valid] - red_values[valid]) / denom[valid], -1.0, 1.0
+                        )
+                        arrays.append((ndvi, valid))
+                    ndvi_before, valid_before = arrays[0]
+                    ndvi_after, valid_after = arrays[1]
+                    valid = valid_before & valid_after
+                    delta = np.full(ndvi_before.shape, np.nan, dtype=np.float32)
+                    delta[valid] = ndvi_after[valid] - ndvi_before[valid]
+                    mask = np.full(delta.shape, 255, dtype=np.uint8)
+                    mask[valid] = (delta[valid] <= -ndvi_drop_threshold).astype(np.uint8)
+                    sample = delta[valid]
+                    if sample.size:
+                        valid_count += int(sample.size)
+                        decline_count += int(np.count_nonzero(mask[valid]))
+                        sum_before += float(ndvi_before[valid].sum(dtype=np.float64))
+                        sum_after += float(ndvi_after[valid].sum(dtype=np.float64))
+                        min_delta = min(min_delta, float(sample.min()))
+                        max_delta = max(max_delta, float(sample.max()))
+                    writers[0].write(ndvi_before, 1, window=window)
+                    writers[1].write(ndvi_after, 1, window=window)
+                    writers[2].write(delta, 1, window=window)
+                    writers[3].write(mask, 1, window=window)
+        finally:
+            for writer in writers:
+                writer.close()
+
+        area_ha = _pixel_area_hectares(before)
+        return {
+            "schema_version": "1.0.0",
+            "created_at_utc": datetime.now(timezone.utc).isoformat(),
+            "workflow": "sentinel2_l2a_ndvi_two_date_evidence",
+            "interpretation": "NDVI decline signal only; not a deforestation classification.",
+            "parameters": {
+                "red_band_1_based": red_band, "nir_band_1_based": nir_band,
+                "scl_band_1_based": scl_band, "invalid_scl_classes": list(invalid_scl_classes),
+                "ndvi_drop_threshold": ndvi_drop_threshold, "block_size": block_size,
+            },
+            "before": {"file_name": before_path.name, "sha256": _sha256(before_path)},
+            "after": {"file_name": after_path.name, "sha256": _sha256(after_path)},
+            "grid": {"width": before.width, "height": before.height, "crs": str(before.crs),
+                     "transform": list(before.transform), "pixel_area_hectares": area_ha},
+            "statistics": {
+                "valid_pixels": valid_count, "total_pixels": before.width * before.height,
+                "ndvi_decline_pixels": decline_count,
+                "ndvi_decline_fraction_of_valid": decline_count / valid_count if valid_count else None,
+                "mean_ndvi_before": sum_before / valid_count if valid_count else None,
+                "mean_ndvi_after": sum_after / valid_count if valid_count else None,
+                "min_ndvi_delta": min_delta if valid_count else None,
+                "max_ndvi_delta": max_delta if valid_count else None,
+                "ndvi_decline_area_hectares": decline_count * area_ha if area_ha is not None else None,
+            },
+            "outputs": {
+                "ndvi_before": str(output_paths[0]), "ndvi_after": str(output_paths[1]),
+                "ndvi_delta": str(output_paths[2]), "ndvi_decline_mask": str(output_paths[3]),
+            },
+            "limitations": [
+                "Inputs must be atmospherically corrected, co-registered and on the same grid.",
+                "The SCL mask is a quality filter, not a guarantee of cloud-free observations.",
+                "NDVI decline can reflect seasonality, moisture, harvest, fire, phenology or other causes.",
+                "This output is not a validated deforestation map and requires independent reference data.",
+            ],
+        }
+
 def _compare_open_datasets(before, after, delta_writer, change_writer, before_path, after_path,
                            delta_path, mask_path, *, band=1, threshold=0.1, block_size=512):
     if threshold <= 0 or not math.isfinite(threshold) or block_size < 32:
