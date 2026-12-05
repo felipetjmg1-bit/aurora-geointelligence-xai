@@ -139,3 +139,8 @@ GeoTIFFs agora seguem o pipeline Gradio de duas passagens: amostra limitada para
 ## Validação supervisionada e espacial
 
 O módulo opcional [model_validation.py](src/aurora_geointelligence/model_validation.py) oferece um baseline RandomForest CPU com separação por blocos espaciais, métricas por classe e diagnóstico de sensibilidade por permutação. Consulte [docs/SPATIAL_VALIDATION.md](docs/SPATIAL_VALIDATION.md). Ele exige amostras rotuladas confiáveis e não substitui modelos fundamentais de sensoriamento remoto.
+
+
+## Adaptadores para modelos fundamentais geoespaciais
+
+O contrato opcional de adaptadores está em [foundation_models.py](src/aurora_geointelligence/foundation_models.py), com política de integração em [FOUNDATION-MODELS.md](docs/FOUNDATION-MODELS.md). O registro inicia vazio: Prithvi, SatMAE e Clay **não estão integrados nesta versão**, e nenhum checkpoint é baixado automaticamente. A arquitetura mantém esses modelos como extensões opcionais, sem adicionar PyTorch/Transformers ao núcleo obrigatório.
