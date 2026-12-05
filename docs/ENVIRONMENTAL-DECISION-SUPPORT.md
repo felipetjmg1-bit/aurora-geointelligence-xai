@@ -87,7 +87,7 @@ Prepare one multiband GeoTIFF per date on exactly the same grid. For a standard 
 - B08 near-infrared reflectance at 10 m;
 - SCL Scene Classification Layer, resampled to the selected 10 m grid with **nearest-neighbour** resampling only.
 
-The stack order is user-defined. Enter the 1-based band indices in the interface. Apply the product's documented reflectance scale/offset consistently before creating the stack. Do not use bilinear/cubic resampling for categorical SCL values. Both dates must have identical dimensions, CRS and affine transform; the workflow refuses implicit reprojection.
+The stack order is user-defined. Enter the 1-based band indices in the interface. The workflow applies each band's Rasterio scale/offset metadata when present; verify that the source product metadata was preserved in the stack. If scale/offset metadata is absent, the workflow uses the stored pixel values as-is, so the operator must verify radiometric comparability before analysis. Do not use bilinear/cubic resampling for categorical SCL values. Both dates must have identical dimensions, CRS and affine transform; the workflow refuses implicit reprojection.
 
 ### Interpretation
 
