@@ -40,3 +40,5 @@ jobs:
         run: python -m compileall -q src app.py tests scripts
       - name: Run complete test suite
         run: python -m pytest -q
+      - name: Build Docker image
+        run: docker build --tag aurora-geointelligence-xai:ci .
