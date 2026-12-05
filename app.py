@@ -1,8 +1,10 @@
 """AURORA GEOINTELLIGENCE COMMAND CENTER — CPU-first Gradio demo."""
 from __future__ import annotations
 
+import json
 import os
 import sys
+import tempfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
@@ -11,6 +13,7 @@ sys.path.insert(0, str(ROOT / "src"))
 
 import gradio as gr
 from aurora_geointelligence.core import run_analysis
+from aurora_geointelligence.environmental_evidence import inspect_raster, run_change_detection
 
 
 def analyze(upload, n_clusters, index_type, band_a, band_b):
@@ -29,6 +32,36 @@ def analyze(upload, n_clusters, index_type, band_a, band_b):
     except Exception as exc:  # keep UI errors legible; details remain in server logs
         print(f"Analysis failed: {type(exc).__name__}: {exc}", file=sys.stderr)
         raise gr.Error("A análise falhou. Verifique o formato e os parâmetros da imagem.") from exc
+
+
+def inspect_environment(upload):
+    if not upload:
+        raise gr.Error("Envie um GeoTIFF para inspeção.")
+    try:
+        return json.dumps(inspect_raster(upload), ensure_ascii=False, indent=2)
+    except Exception as exc:
+        raise gr.Error(f"Falha na inspeção: {exc}") from exc
+
+
+def compare_environment(before, after, threshold):
+    if not before or not after:
+        raise gr.Error("Envie as duas cenas GeoTIFF.")
+    delta_fd, delta_name = tempfile.mkstemp(prefix="aurora_delta_", suffix=".tif")
+    mask_fd, mask_name = tempfile.mkstemp(prefix="aurora_mask_", suffix=".tif")
+    os.close(delta_fd)
+    os.close(mask_fd)
+    Path(delta_name).unlink(missing_ok=True)
+    Path(mask_name).unlink(missing_ok=True)
+    try:
+        report = run_change_detection(
+            before, after, delta_name, mask_name,
+            threshold=float(threshold), band=1,
+        )
+        return json.dumps(report, ensure_ascii=False, indent=2), delta_name, mask_name
+    except Exception as exc:
+        Path(delta_name).unlink(missing_ok=True)
+        Path(mask_name).unlink(missing_ok=True)
+        raise gr.Error(f"Falha na comparação: {exc}") from exc
 
 
 with gr.Blocks(title="AURORA GEOINTELLIGENCE COMMAND CENTER", theme=gr.themes.Soft(primary_hue="emerald", secondary_hue="cyan"), analytics_enabled=False, css="""
@@ -64,6 +97,28 @@ footer {display:none !important}
             download = gr.File(label="Baixar pacote de resultados (JSON + PNG)")
             report = gr.Code(label="Relatório rastreável (JSON)", language="json", lines=18)
     run.click(analyze, inputs=[upload, clusters, index_type, band_a, band_b], outputs=[original, overlay, index_view, download, report])
+
+    gr.Markdown("## Evidências ambientais e análise multitemporal")
+    gr.Markdown("Inspeção e comparação numérica de GeoTIFFs alinhados. A diferença de bandas não equivale, por si só, à classificação de desmatamento ou degradação.")
+    with gr.Row():
+        with gr.Column():
+            quality_input = gr.File(label="GeoTIFF para inspeção de qualidade", file_types=[".tif", ".tiff"], type="filepath")
+            quality_button = gr.Button("Inspecionar raster")
+            quality_report = gr.Code(label="Relatório de qualidade e proveniência", language="json", lines=16)
+            quality_button.click(inspect_environment, inputs=quality_input, outputs=quality_report)
+        with gr.Column():
+            before_input = gr.File(label="Cena anterior (GeoTIFF)", file_types=[".tif", ".tiff"], type="filepath")
+            after_input = gr.File(label="Cena posterior (GeoTIFF)", file_types=[".tif", ".tiff"], type="filepath")
+            change_threshold = gr.Number(value=0.1, minimum=0.000001, label="Limiar absoluto da diferença da banda 1")
+            change_button = gr.Button("Comparar cenas", variant="primary")
+            change_report = gr.Code(label="Relatório de mudança e limitações", language="json", lines=16)
+            delta_download = gr.File(label="Raster de diferença")
+            mask_download = gr.File(label="Máscara binária de alteração")
+            change_button.click(
+                compare_environment,
+                inputs=[before_input, after_input, change_threshold],
+                outputs=[change_report, delta_download, mask_download],
+            )
     gr.Markdown("**Desenvolvido no Brasil pela Impulso Digital Soluções em I.A. Ltda.** · Plataforma de pesquisa geoespacial; não é ferramenta de decisão ambiental validada.")
 
 if __name__ == "__main__":
