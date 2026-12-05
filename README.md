@@ -160,8 +160,8 @@ O fluxo `run_sentinel2_ndvi_change` calcula NDVI em duas datas com processamento
 
 ## Catálogo Sentinel-2 e validação MapBiomas
 
-- Descoberta de cenas Sentinel-2 L2A pelo catálogo STAC público Earth Search, com filtro por área WGS84, datas e cobertura de nuvens. O retorno contém metadados e links dos assets, não baixa nem empilha automaticamente os pixels.
+- Descoberta de cenas Sentinel-2 L2A pelo catálogo STAC público Earth Search, com filtro por área WGS84, datas e cobertura de nuvens. A interface aceita os links públicos dos assets B04/B08/SCL e monta um stack GeoTIFF multibanda por janelas, alinhando B08 por bilinear e SCL por vizinho mais próximo.
 - Avaliação de uma máscara binária de alteração contra dois mapas anuais MapBiomas, com matriz de confusão, precisão, revocação, F1, IoU e acurácia global. Os códigos das classes florestais devem ser conferidos na legenda da coleção usada.
 - Pré-visualização cartográfica PNG do delta NDVI, mantendo o GeoTIFF georreferenciado como produto principal.
 
-A comparação MapBiomas exige rasters na mesma grade, CRS e transform. A transição floresta → não floresta é uma definição operacional baseada nos códigos fornecidos, não uma confirmação automática da causa ou data do desmatamento. A consulta STAC é descoberta de catálogo, não aquisição automática de pixels. Consulte [protocolo ambiental](docs/ENVIRONMENTAL-DECISION-SUPPORT.md) e [fonte oficial MapBiomas](https://brasil.mapbiomas.org/downloads/).
+A comparação MapBiomas exige rasters na mesma grade, CRS e transform. A transição floresta → não floresta é uma definição operacional baseada nos códigos fornecidos, não uma confirmação automática da causa ou data do desmatamento. A consulta STAC é descoberta de catálogo; a montagem dos pixels ocorre quando o operador fornece os links dos três assets da cena. Consulte [protocolo ambiental](docs/ENVIRONMENTAL-DECISION-SUPPORT.md) e [fonte oficial MapBiomas](https://brasil.mapbiomas.org/downloads/).
