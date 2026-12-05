@@ -12,11 +12,13 @@ MAX_UPLOAD_MB = max(1, int(os.getenv("AURORA_MAX_UPLOAD_MB", "100")))
 sys.path.insert(0, str(ROOT / "src"))
 
 import gradio as gr
+import matplotlib.pyplot as plt
+import rasterio
 from aurora_geointelligence.core import run_analysis
 from aurora_geointelligence.environmental_evidence import (
     inspect_raster, run_change_detection, run_sentinel2_ndvi_change,
 )
-from aurora_geointelligence.data_catalog import mapbiomas_catalog_info, search_sentinel2_l2a
+from aurora_geointelligence.data_catalog import search_sentinel2_l2a
 from aurora_geointelligence.environmental_validation import evaluate_change_against_reference
 
 
@@ -68,6 +70,37 @@ def compare_environment(before, after, threshold):
         raise gr.Error(f"Falha na comparação: {exc}") from exc
 
 
+def create_delta_preview(raster_path):
+    fd, preview_path = tempfile.mkstemp(prefix="aurora_delta_preview_", suffix=".png")
+    os.close(fd)
+    try:
+        with rasterio.open(raster_path) as dataset:
+            height = min(dataset.height, 1200)
+            width = min(dataset.width, 1200)
+            data = dataset.read(
+                1, out_shape=(height, width), masked=True,
+                resampling=rasterio.enums.Resampling.nearest,
+            )
+            bounds = dataset.bounds
+            crs_label = dataset.crs.to_string() if dataset.crs else "CRS não informado"
+        fig, ax = plt.subplots(figsize=(10, 7), constrained_layout=True)
+        image = ax.imshow(
+            data, extent=(bounds.left, bounds.right, bounds.bottom, bounds.top),
+            origin="upper", cmap="RdYlGn",
+        )
+        ax.set_title("Aurora GeoIntelligence | Diferença temporal de NDVI")
+        ax.set_xlabel("Coordenada X")
+        ax.set_ylabel("Coordenada Y")
+        fig.colorbar(image, ax=ax, label="NDVI posterior - anterior")
+        fig.text(0.01, 0.01, crs_label, fontsize=8)
+        fig.savefig(preview_path, dpi=130)
+        plt.close(fig)
+        return preview_path
+    except Exception:
+        Path(preview_path).unlink(missing_ok=True)
+        raise
+
+
 def run_amazon_monitoring(before, after, red_band, nir_band, scl_band, threshold):
     if not before or not after:
         raise gr.Error("Envie as duas cenas Sentinel-2 L2A preparadas.")
@@ -85,7 +118,8 @@ def run_amazon_monitoring(before, after, red_band, nir_band, scl_band, threshold
             scl_band=int(scl_band) if scl_band else None,
             ndvi_drop_threshold=float(threshold),
         )
-        return json.dumps(report, ensure_ascii=False, indent=2), *outputs
+        preview = create_delta_preview(outputs[2])
+        return json.dumps(report, ensure_ascii=False, indent=2), *outputs, preview
     except Exception as exc:
         for path in outputs:
             Path(path).unlink(missing_ok=True)
@@ -196,10 +230,11 @@ footer {display:none !important}
             s2_ndvi_after = gr.File(label="NDVI posterior")
             s2_delta = gr.File(label="Diferença NDVI")
             s2_mask = gr.File(label="Máscara de queda NDVI")
+            s2_map = gr.Image(label="Pré-visualização cartográfica da diferença NDVI", type="filepath")
     s2_run.click(
         run_amazon_monitoring,
         inputs=[s2_before, s2_after, s2_red_band, s2_nir_band, s2_scl_band, s2_threshold],
-        outputs=[s2_report, s2_ndvi_before, s2_ndvi_after, s2_delta, s2_mask],
+        outputs=[s2_report, s2_ndvi_before, s2_ndvi_after, s2_delta, s2_mask, s2_map],
     )
 
 
