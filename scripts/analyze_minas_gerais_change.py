@@ -54,6 +54,8 @@ def analyze(year_a,year_b,path_a,path_b,out_dir):
                 valid=~(np.ma.getmaskarray(am)|np.ma.getmaskarray(bm))
                 if np.issubdtype(av.dtype,np.number): valid &= np.isfinite(av)
                 if np.issubdtype(bv.dtype,np.number): valid &= np.isfinite(bv)
+                # MapBiomas class 0 is unclassified/no data even when GeoTIFF metadata omits NoData.
+                valid &= (av != 0) & (bv != 0)
                 nodata_pixels+=int(valid.size-valid.sum()); row0=int(window.row_off)
                 for r in range(valid.shape[0]):
                     mask=valid[r]
