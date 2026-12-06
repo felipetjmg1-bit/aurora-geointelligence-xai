@@ -17,6 +17,7 @@ from pathlib import Path
 
 import numpy as np
 import rasterio
+from pyproj import CRS as PyprojCRS
 from rasterio.windows import Window
 
 FIELDS = [
@@ -68,7 +69,7 @@ def prepare_sample(
             raise ValueError("O raster de predição precisa declarar CRS.")
         if src.crs.is_geographic:
             raise ValueError("Use uma grade projetada em metros para amostragem espacial.")
-        axes = src.crs.axis_info[:2]
+        axes = PyprojCRS.from_user_input(src.crs).axis_info[:2]
         if len(axes) < 2 or any(
             not math.isclose(float(axis.unit_conversion_factor or 0), 1.0, rel_tol=1e-6)
             for axis in axes
