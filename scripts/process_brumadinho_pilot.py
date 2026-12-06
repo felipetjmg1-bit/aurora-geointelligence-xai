@@ -26,7 +26,7 @@ import numpy as np
 import rasterio
 from rasterio.mask import mask
 from rasterio.warp import Resampling, calculate_default_transform, reproject, transform_geom
-from rasterio.features import geometry_mask
+from rasterio.features import geometry_mask, geometry_window
 
 IBGE_CODE = "3109006"
 IBGE_URL = (
@@ -125,22 +125,75 @@ def doy_gap(a, b):
     return abs(da.timetuple().tm_yday - db.timetuple().tm_yday)
 
 
-def choose_pairs(items_by_year):
+def score_scene_scl(scene, geometry):
+    """Estimate valid SCL fraction inside the municipality before choosing a scene."""
+    env = {
+        "GDAL_DISABLE_READDIR_ON_OPEN": "EMPTY_DIR",
+        "CPL_VSIL_CURL_ALLOWED_EXTENSIONS": ".tif",
+        "GDAL_HTTP_MULTIRANGE": "YES",
+        "GDAL_HTTP_MERGE_CONSECUTIVE_RANGES": "YES",
+        "GDAL_HTTP_MAX_RETRY": "3",
+        "GDAL_HTTP_RETRY_DELAY": "2",
+    }
+    with rasterio.Env(**env):
+        with rasterio.open(scene["red"]) as red_src, rasterio.open(scene["scl"]) as scl_src:
+            geom_proj = transform_geom("EPSG:4674", red_src.crs, geometry, precision=6)
+            window = geometry_window(red_src, [geom_proj])
+            transform = red_src.window_transform(window)
+            height, width = int(window.height), int(window.width)
+            inside = geometry_mask([geom_proj], out_shape=(height, width), transform=transform, invert=True)
+            scl = np.zeros((height, width), dtype=np.uint8)
+            reproject(
+                source=rasterio.band(scl_src, 1), destination=scl,
+                src_transform=scl_src.transform, src_crs=scl_src.crs,
+                dst_transform=transform, dst_crs=red_src.crs,
+                src_nodata=scl_src.nodata if scl_src.nodata is not None else 0,
+                dst_nodata=0, resampling=Resampling.nearest,
+            )
+            denominator = int(inside.sum())
+            valid = int((inside & np.isin(scl, [4, 5])).sum())
+            return valid / denominator if denominator else 0.0
+
+
+def choose_pairs(items_by_year, geometry):
     scenes = {year: [scene_info(x) for x in items] for year, items in items_by_year.items()}
     pairs = []
     tiles = sorted({s["tile"] for group in scenes.values() for s in group if s["tile"]})
     for tile in tiles:
-        before = [s for s in scenes["2024"] if s["tile"] == tile and s["red"] and s["nir"] and s["scl"]]
-        after = [s for s in scenes["2025"] if s["tile"] == tile and s["red"] and s["nir"] and s["scl"]]
-        candidates = [(doy_gap(a, b), a["cloud_cover_percent"] + b["cloud_cover_percent"], a, b)
-                      for a in before for b in after
-                      if a["cloud_cover_percent"] is not None and b["cloud_cover_percent"] is not None
-                      and 0 <= a["cloud_cover_percent"] <= MAX_CLOUD_PERCENT
-                      and 0 <= b["cloud_cover_percent"] <= MAX_CLOUD_PERCENT]
+        by_year = {}
+        for year in ("2024", "2025"):
+            candidates = [
+                s for s in scenes[year]
+                if s["tile"] == tile and s["red"] and s["nir"] and s["scl"]
+                and s["cloud_cover_percent"] is not None
+                and 0 <= s["cloud_cover_percent"] <= MAX_CLOUD_PERCENT
+            ]
+            # Preflight up to the 8 lowest-cloud candidates, then choose based on
+            # actual SCL-valid coverage inside the municipal polygon.
+            candidates.sort(key=lambda s: (s["cloud_cover_percent"], s["datetime"] or ""))
+            candidates = candidates[:8]
+            for scene in candidates:
+                scene["scl_valid_fraction_in_municipality"] = score_scene_scl(scene, geometry)
+            by_year[year] = candidates
+        before, after = by_year["2024"], by_year["2025"]
+        candidates = []
+        for a in before:
+            for b in after:
+                gap = doy_gap(a, b)
+                cloud_sum = a["cloud_cover_percent"] + b["cloud_cover_percent"]
+                coverage = min(a["scl_valid_fraction_in_municipality"], b["scl_valid_fraction_in_municipality"])
+                candidates.append((coverage, gap, cloud_sum, a, b))
         if candidates:
-            gap, cloud_sum, a, b = min(candidates, key=lambda x: (x[0], x[1]))
-            pairs.append({"tile": tile, "seasonal_day_gap": gap, "cloud_sum_percent": cloud_sum,
-                          "2024": a, "2025": b})
+            # Prefer usable spatial coverage, then seasonal proximity, then lower clouds.
+            coverage, gap, cloud_sum, a, b = max(
+                candidates, key=lambda x: (x[0], -x[1], -x[2])
+            )
+            pairs.append({
+                "tile": tile, "seasonal_day_gap": gap, "cloud_sum_percent": cloud_sum,
+                "minimum_scl_valid_fraction_in_municipality": coverage,
+                "selection_method": "SCL preflight coverage first, seasonal day gap second, scene cloud cover third",
+                "2024": a, "2025": b,
+            })
     return pairs, scenes
 
 
@@ -389,7 +442,7 @@ def main():
     boundary_doc = get_json(IBGE_URL)
     geometry = geojson_geometry(boundary_doc)
     items = {year: search_scenes(geometry, interval) for year, interval in PERIODS.items()}
-    pairs, scenes = choose_pairs(items)
+    pairs, scenes = choose_pairs(items, geometry)
     (OUT / "sentinel2_candidates.json").write_text(json.dumps({
         "collection": COLLECTION, "max_cloud_cover_percent": MAX_CLOUD_PERCENT,
         "periods": {year: len(items[year]) for year in items},
