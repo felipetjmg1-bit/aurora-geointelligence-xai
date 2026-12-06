@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Download and process small-window Sentinel-2 COGs for Brumadinho.
+"""Download and process small-window Sentinel-2 COGs for Brumadinho (QA revision 2).
 
 Reads only the municipal footprint from public COGs. Attempts a small WCS
 request for the official IDE-Sisema MapBiomas 2024/2025 coverages. All outputs
