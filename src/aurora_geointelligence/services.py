@@ -14,7 +14,9 @@ from .security import (cleanup_expired_temp_files, governance_notice, sanitize_r
     validate_public_https_url, validate_upload)
 from .sentinel2_ingest import build_sentinel2_stack
 
-def _report_json(report: dict[str, Any], *, redact_metadata: bool = False) -> str:
+def _report_json(report: dict[str, Any], *, redact_metadata: bool | None = None) -> str:
+    if redact_metadata is None:
+        redact_metadata = os.getenv("AURORA_REDACT_REPORT_METADATA", "0").strip().lower() in {"1", "true", "yes", "on"}
     output = sanitize_report_metadata(report, enabled=redact_metadata)
     output["governance_notice"] = governance_notice()
     return json.dumps(output, ensure_ascii=False, indent=2)
