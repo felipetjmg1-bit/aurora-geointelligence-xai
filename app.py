@@ -132,11 +132,13 @@ footer {display:none !important}
     gr.Markdown("""
     <div id="aurora-header">
       <h1>AURORA GEOINTELLIGENCE COMMAND CENTER</h1>
-      <p>Sovereign Multimodal Earth Intelligence · MVP de pesquisa da Impulso Digital Soluções em I.A. Ltda.</p>
+      <p>Sovereign Multimodal Earth Intelligence · Impulso Digital Soluções em IA</p>
     </div>
     """)
     gr.Markdown("""
     **Transparência científica:** a segmentação padrão agrupa cores com MiniBatchKMeans e não atribui classes semânticas. O sistema não declara acurácia porque não há rótulos de referência. Índices espectrais só são calculados quando as bandas são selecionadas pelo pesquisador.
+
+    **Governança e privacidade:** envie somente dados autorizados. A aplicação local não oferece autenticação multiusuário nem garante conformidade LGPD. Configure AURORA_REDACT_REPORT_METADATA=1 para redigir metadados identificadores nos relatórios.
     """)
     with gr.Row():
         with gr.Column(scale=1):
