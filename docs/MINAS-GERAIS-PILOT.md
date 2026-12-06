@@ -57,3 +57,12 @@ Esses valores são diferenças entre mapas anuais. Não equivalem a desmatamento
 O piloto só poderá ser chamado de validado em um escopo definido depois de: (a) referência independente documentada; (b) protocolo e limiares congelados antes do teste; (c) avaliação espacialmente independente; (d) métricas com incerteza; (e) revisão técnica externa; e (f) publicação de dados, versões, hashes, licenças e limitações.
 
 Até lá, o Aurora deve ser apresentado como ferramenta de triagem e apoio à interpretação humana. Não usar suas saídas isoladamente para fiscalização, sanção, licenciamento, autuação ou afirmações públicas de causalidade.
+
+
+## Preparação da validação independente
+
+O repositório agora inclui `scripts/independent_validation.py` e o protocolo [INDEPENDENT-REFERENCE-LABELING.md](INDEPENDENT-REFERENCE-LABELING.md). A ferramenta gera uma amostra probabilística espacial sem rótulos e, após interpretação independente, calcula métricas ponderadas por área e intervalos de confiança.
+
+**Não executar a avaliação com o próprio MapBiomas como verdade de referência.** Para validar o MapBiomas, os pontos precisam ser interpretados por fonte independente; para validar um algoritmo Aurora, é necessário primeiro definir e congelar uma máscara binária própria. O delta NDVI atual é descritivo e não define, por si só, um evento binário de desmatamento.
+
+**Pendência não automatizável:** aquisição/licenciamento de imagens de referência adequadas ou dados de campo e interpretação por especialistas. Até essa etapa, não existem métricas científicas independentes do piloto.
