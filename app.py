@@ -119,16 +119,18 @@ def validate_mapbiomas(predicted, reference_before, reference_after, forest_code
             predicted, reference_before, reference_after, forest_codes
         )
     except Exception as exc:
-        raise gr.Error(f"Falha na validação de referência: {exc}") from exc
+        raise gr.Error(f"Falha na comparação com a referência cartográfica: {exc}") from exc
 
 
-with gr.Blocks(title="AURORA GEOINTELLIGENCE COMMAND CENTER", theme=gr.themes.Soft(primary_hue="emerald", secondary_hue="cyan"), analytics_enabled=False, css="""
+AURORA_CSS = """
 .gradio-container {max-width: 1280px !important; margin: auto; background: #07111f; color: #e9f3fb}
 #aurora-header {background: linear-gradient(115deg,#0b1c2b,#0c3440); border: 1px solid #17485a; border-radius: 18px; padding: 24px}
 #aurora-header h1 {color:#f5fbff; margin-bottom: 6px}
 #aurora-header p {color:#b4d4df; margin: 0}
 footer {display:none !important}
-""") as demo:
+"""
+
+with gr.Blocks(title="AURORA GEOINTELLIGENCE COMMAND CENTER", analytics_enabled=False) as demo:
     gr.Markdown("""
     <div id="aurora-header">
       <h1>AURORA GEOINTELLIGENCE COMMAND CENTER</h1>
@@ -260,10 +262,10 @@ footer {display:none !important}
         outputs=[assemble_report, assembled_stack],
     )
 
-    gr.Markdown("## Validação independente com MapBiomas")
+    gr.Markdown("## Comparação de concordância com MapBiomas")
     gr.Markdown(
-        "Compare a máscara binária do Aurora com dois mapas anuais MapBiomas. "
-        "A transição de referência é definida como floresta no ano inicial e não floresta no ano final. "
+        "Compare uma máscara binária com dois mapas anuais MapBiomas como referência cartográfica. "
+        "A transição é definida como floresta no ano inicial e não floresta no ano final. Esta comparação mede concordância com MapBiomas, não validação independente nem verdade de campo. "
         "Confira os códigos da legenda e a coleção antes de executar."
     )
     with gr.Row():
@@ -272,9 +274,9 @@ footer {display:none !important}
             mapbiomas_before = gr.File(label="MapBiomas: ano inicial (GeoTIFF)", file_types=[".tif", ".tiff"], type="filepath")
             mapbiomas_after = gr.File(label="MapBiomas: ano final (GeoTIFF)", file_types=[".tif", ".tiff"], type="filepath")
             forest_codes = gr.Textbox(value="", placeholder="Ex.: códigos conferidos na legenda", label="Códigos das classes florestais, separados por vírgula")
-            validate_button = gr.Button("Calcular métricas de validação", variant="primary")
+            validate_button = gr.Button("Calcular métricas de concordância", variant="primary")
         with gr.Column():
-            validation_report = gr.Code(label="Matriz de confusão e métricas", language="json", lines=22)
+            validation_report = gr.Code(label="Matriz de confusão e métricas de concordância", language="json", lines=22)
     validate_button.click(
         validate_mapbiomas,
         inputs=[predicted_mask, mapbiomas_before, mapbiomas_after, forest_codes],
@@ -289,4 +291,4 @@ footer {display:none !important}
     gr.Markdown("**Desenvolvido no Brasil pela Impulso Digital Soluções em I.A. Ltda.** · Plataforma de pesquisa geoespacial; não é ferramenta de decisão ambiental validada.")
 
 if __name__ == "__main__":
-    demo.queue(default_concurrency_limit=2).launch(server_name="0.0.0.0", server_port=int(os.getenv("PORT", "7860")), max_file_size=f"{MAX_UPLOAD_MB}mb")
+    demo.queue(default_concurrency_limit=2).launch(server_name="0.0.0.0", server_port=int(os.getenv("PORT", "7860")), max_file_size=f"{MAX_UPLOAD_MB}mb", theme=gr.themes.Soft(primary_hue="emerald", secondary_hue="cyan"), css=AURORA_CSS)
