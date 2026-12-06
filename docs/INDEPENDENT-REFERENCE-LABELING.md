@@ -59,7 +59,7 @@ Preencha:
 - `reference_label`: 1 = evento presente; 0 = evento ausente; U = incerto/não interpretável;
 - `reference_confidence`: high ou medium para rótulos utilizáveis; low deve ser marcado U;
 - `reference_source`: fonte, produto, cena/identificador e licença;
-- `reference_date`: data(s) da evidência;
+- `reference_date_before` e `reference_date_after`: datas ISO (YYYY-MM-DD) da evidência antes/depois; a data posterior deve ser maior;
 - `interpreter`: código/nome do intérprete;
 - `notes`: justificativa, ambiguidade, mistura de classes, nuvem/sombra ou outro problema.
 
