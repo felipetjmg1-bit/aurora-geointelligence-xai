@@ -12,11 +12,11 @@ class TestInpeCbersDiscovery(unittest.TestCase):
         rows = [
             {"id": "CB4A-WPM-PCA-FUSED-1", "title": "CBERS-4A/WPM fusion"},
             {"id": "CB4A-WFI-L4-SR-1", "title": "CBERS-4A/WFI"},
-            {"id": "CBERS-4A-WPM-L4-DN", "title": "WPM digital number"},
+            {"id": "CB4A-WPM-L4-DN-1", "title": "CBERS-4A/WPM Level-4-DN"},\n            {"id": "CBERS-4A-WPM-L2-DN", "title": "WPM Level-2-DN"},
         ]
         self.assertEqual(
             [x["id"] for x in candidate_collections(rows)],
-            ["CB4A-WPM-PCA-FUSED-1"],
+            ["CB4A-WPM-L4-DN-1", "CB4A-WPM-PCA-FUSED-1"],
         )
 
     def test_accepts_ibge_feature_collection(self):
