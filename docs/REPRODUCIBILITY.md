@@ -4,6 +4,8 @@ O projeto suporta Python 3.11 e mantém o fluxo principal CPU-first. O arquivo r
 
 ## Gerar requirements.lock dentro do Docker
 
+O workflow [resolve-lockfile.yml](../.github/workflows/resolve-lockfile.yml) executa a resolução em Python 3.11, instala o resultado com `--require-hashes`, executa `pip check` e publica `requirements.lock` como artefato do GitHub Actions. O artefato é temporário (14 dias); após revisão, o arquivo deve ser adicionado ao repositório para que o Dockerfile passe a usá-lo.
+
 Na raiz do repositório:
 
 ```bash
