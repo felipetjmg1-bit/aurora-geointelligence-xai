@@ -1,0 +1,47 @@
+name: Resolve Python 3.11 dependency lock
+
+on:
+  pull_request:
+    branches: ["main"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: aurora-lock-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  resolve:
+    name: Resolve hashed requirements lock
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install pip-tools
+        run: python -m pip install --upgrade pip pip-tools
+      - name: Resolve pinned dependencies with hashes
+        run: |
+          pip-compile \
+            --resolver=backtracking \
+            --generate-hashes \
+            --strip-extras \
+            --output-file=requirements.lock \
+            requirements.txt
+      - name: Verify lock installation
+        run: |
+          python -m pip install --require-hashes -r requirements.lock
+          python -m pip check
+      - name: Upload generated lockfile
+        uses: actions/upload-artifact@v4
+        with:
+          name: aurora-python311-requirements-lock
+          path: requirements.lock
+          if-no-files-found: error
+          retention-days: 14
