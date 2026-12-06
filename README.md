@@ -10,6 +10,8 @@ python_version: "3.11"
 
 # Aurora GeoIntelligence XAI
 
+[![CI Passing](https://github.com/felipetjmg1-bit/aurora-geointelligence-xai/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/felipetjmg1-bit/aurora-geointelligence-xai/actions/workflows/ci.yml)
+
 
 <p align="center">
   <img src="PROJECT-OVERVIEW.svg" alt="Diagrama de funcionalidades de Aurora GeoIntelligence XAI" width="100%">
@@ -72,6 +74,19 @@ Abra o endereço local informado pelo Gradio (por padrão, porta 7860). A aplica
 4. Baixe o pacote e examine `analysis_report.json` e as imagens derivadas.
 
 Exemplo de configuração espectral: para NDVI, informe A=NIR e B=vermelho; para NDWI, A=verde e B=SWIR. A aplicação não identifica essas bandas automaticamente.
+
+## Arquitetura & Qualidade de Código
+
+A arquitetura separa interface, orquestração, núcleo numérico e validação geoespacial. O fluxo obrigatório é CPU-first e não depende de GPU, PyTorch, TensorFlow ou serviços pagos.
+
+- **Núcleo:** NumPy, Rasterio/GDAL e scikit-learn clássico.
+- **Processamento:** GeoTIFF por janelas, amostragem determinística e preservação de georreferenciamento nas saídas compatíveis.
+- **Rastreabilidade:** relatórios JSON com parâmetros, metadados disponíveis e hashes SHA-256.
+- **Testes:** pytest com imagens e rasters sintéticos, sem chaves de API ou dados externos.
+- **Qualidade:** Ruff, compilação sintática, matriz Python no GitHub Actions e relatório de cobertura publicado como artefato.
+- **Segurança de dependências:** auditoria automatizada com pip-audit; alertas de vulnerabilidade devem ser triados e corrigidos antes de releases.
+
+O CI valida Python 3.10 e 3.11 em runners Ubuntu. A execução em CI comprova compatibilidade técnica dos testes, não acurácia científica em dados ambientais reais.
 
 ## Estrutura
 
