@@ -25,7 +25,7 @@ jobs:
         with:
           python-version: "3.11"
       - name: Install pip-tools
-        run: python -m pip install --upgrade pip pip-tools
+        run: python -m pip install --no-cache-dir pip==26.3 pip-tools==7.7.0
       - name: Resolve pinned dependencies with hashes
         run: |
           pip-compile \
