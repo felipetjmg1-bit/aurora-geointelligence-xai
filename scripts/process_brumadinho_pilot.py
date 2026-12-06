@@ -438,6 +438,73 @@ def compare_mapbiomas(downloads, geometry):
     }
 
 
+def compare_ndvi_by_mapbiomas_transition(ndvi_comparisons, mapbiomas_comparison):
+    """Exploratory descriptive stratification: mean 10 m NDVI delta per 30 m MapBiomas transition."""
+    transition_path = mapbiomas_comparison.get("transition_raster")
+    if mapbiomas_comparison.get("status") != "computed" or not transition_path:
+        return {"status": "not_computed", "reason": "MapBiomas transition raster unavailable."}
+    rows = []
+    per_tile = []
+    with rasterio.open(transition_path) as reference:
+        trans = reference.read(1)
+        profile = reference.profile
+        for comparison in ndvi_comparisons:
+            if comparison.get("status") != "computed":
+                continue
+            with rasterio.open(comparison["delta_raster"]) as src:
+                delta30 = np.full(trans.shape, -9999.0, dtype=np.float32)
+                reproject(
+                    source=rasterio.band(src, 1), destination=delta30,
+                    src_transform=src.transform, src_crs=src.crs,
+                    dst_transform=reference.transform, dst_crs=reference.crs,
+                    src_nodata=src.nodata if src.nodata is not None else -9999,
+                    dst_nodata=-9999, resampling=Resampling.average,
+                )
+            valid = (trans > 0) & (delta30 != -9999) & np.isfinite(delta30)
+            tile_rows = []
+            for code in np.unique(trans[valid]):
+                mask_group = valid & (trans == code)
+                vals = delta30[mask_group]
+                if not vals.size:
+                    continue
+                from_class, to_class = int(code // 1000), int(code % 1000)
+                row = {
+                    "tile": comparison["tile"],
+                    "from_class": from_class, "to_class": to_class,
+                    "pixel_count_30m": int(vals.size),
+                    "area_ha_approx": float(vals.size * 0.09),
+                    "ndvi_delta_mean": float(vals.mean()),
+                    "ndvi_delta_median": float(np.median(vals)),
+                    "ndvi_delta_p10": float(np.percentile(vals, 10)),
+                    "ndvi_delta_p90": float(np.percentile(vals, 90)),
+                    "fraction_negative_ndvi_delta": float((vals < 0).mean()),
+                    "fraction_positive_ndvi_delta": float((vals > 0).mean()),
+                }
+                rows.append(row)
+                tile_rows.append(row)
+            per_tile.append({
+                "tile": comparison["tile"],
+                "overlap_valid_30m_pixels": int(valid.sum()),
+                "transition_groups": len(tile_rows),
+                "statistics": tile_rows,
+            })
+    csv_path = OUT / "sentinel_ndvi_by_mapbiomas_transition.csv"
+    if rows:
+        with csv_path.open("w", newline="", encoding="utf-8") as stream:
+            writer = csv.DictWriter(stream, fieldnames=list(rows[0].keys()))
+            writer.writeheader()
+            writer.writerows(rows)
+    return {
+        "status": "computed" if rows else "no_common_valid_pixels",
+        "method": "average aggregation of 10 m Sentinel-2 NDVI delta to the 30 m MapBiomas transition grid; descriptive statistics only",
+        "transition_groups_total": len(rows),
+        "csv": str(csv_path) if rows else None,
+        "csv_sha256": sha256(csv_path) if rows else None,
+        "per_tile": per_tile,
+        "warning": "Exploratory association only. No threshold was tuned, no confusion matrix or accuracy metric was calculated, and MapBiomas is not field truth.",
+    }
+
+
 def main():
     boundary_doc = get_json(IBGE_URL)
     geometry = geojson_geometry(boundary_doc)
@@ -489,6 +556,7 @@ def main():
 
     mapbiomas = discover_mapbiomas(geometry)
     mapbiomas_comparison = compare_mapbiomas(mapbiomas.get("downloads", []), geometry)
+    ndvi_mapbiomas_comparison = compare_ndvi_by_mapbiomas_transition(comparisons, mapbiomas_comparison)
     report = {
         "study_area": "Brumadinho, Minas Gerais, Brazil",
         "ibge_code": IBGE_CODE, "boundary_source": IBGE_URL,
@@ -497,11 +565,12 @@ def main():
         "sentinel_scene_reports": reports, "ndvi_comparisons": comparisons,
         "mapbiomas_wcs": mapbiomas,
         "mapbiomas_transition_analysis": mapbiomas_comparison,
+        "sentinel_ndvi_by_mapbiomas_transition": ndvi_mapbiomas_comparison,
         "limitations": [
             "NDVI differences are screening signals, not proof of deforestation, degradation, mining expansion, or causality.",
             "Scene-level cloud cover is not AOI-level cloud fraction; SCL filtering is applied and its class counts are reported.",
             "MapBiomas WCS annual layers were reprojected with nearest-neighbour to a common 30 m UTM grid and compared inside the municipal polygon; class transitions remain map-to-map differences, not field truth.",
-            "MapBiomas is a thematic reference product, not field truth. No accuracy metric is claimed by this processing stage.",
+            "MapBiomas is a thematic reference product, not field truth. NDVI-by-transition statistics are exploratory only; no accuracy metric is claimed by this processing stage.",
             "The municipal boundary is a large AOI; each COG is read by the geometry window rather than downloaded as a complete tile.",
         ],
     }
