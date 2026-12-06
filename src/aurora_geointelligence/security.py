@@ -14,7 +14,7 @@ SENSITIVE_METADATA_KEYS = {
     "email", "e-mail", "phone", "telefone", "cpf", "cnpj", "name", "nome",
     "address", "endereco", "user", "username", "author", "owner", "contact",
     "contact_person", "personal_id", "serial_number", "device_id", "gps",
-    "latitude", "longitude", "filepath", "file_path", "path", "home",
+    "latitude", "longitude", "filepath", "file_path", "path", "home", "file_name", "filename", "href", "url", "uri", "asset_hrefs",
 }
 
 def max_upload_bytes() -> int:
