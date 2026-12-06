@@ -119,6 +119,18 @@ Apache-2.0. Consulte [LICENSE](LICENSE).
 Impulso Digital Soluções em IA · [GitHub](https://github.com/felipetjmg1-bit)
 
 
+## Amostragem e validação independente
+
+O repositório inclui `scripts/independent_validation.py` para preparar uma amostra probabilística estratificada por classe prevista, distribuída em blocos espaciais, e calcular métricas ponderadas por área após a interpretação independente. O comando `prepare` gera apenas pontos sem rótulos; o comando `evaluate` exige rótulos, fonte, data e intérprete. O script não fabrica referência nem usa MapBiomas como verdade de campo.
+
+```bash
+python scripts/independent_validation.py prepare prediction_mask.tif validation_sample.csv --block-size 256 --max-blocks-per-class 200 --seed 20261206
+# Preencha o CSV com interpretação independente e proveniência completa.
+python scripts/independent_validation.py evaluate validation_sample.csv validation_report.json --bootstrap-repeats 2000 --seed 20261206
+```
+
+O relatório fornece matriz de confusão ponderada por área, precisão, revocação, F1, IoU, acurácia global/balanceada e intervalos percentis de 95% por bootstrap estratificado de blocos. Consulte [protocolo de referência independente](docs/INDEPENDENT-REFERENCE-LABELING.md). A ferramenta de amostragem e avaliação está implementada; a validação científica de Brumadinho permanece pendente até existirem rótulos independentes auditáveis.
+
 ## Validação e desenvolvimento
 
 - [Protocolo de avaliação científica e holdout espacial](docs/SCIENTIFIC-VALIDATION.md)
