@@ -67,6 +67,10 @@ Desenho de comparação inicial:
 
 A disponibilidade do produto e da legenda foi verificada nos metadados, mas os GeoTIFFs anuais ainda precisam ser baixados, ter seus hashes calculados e ser recortados antes de qualquer matriz de confusão ou métrica.
 
+## Resultados preliminares já processados
+
+O primeiro processamento real de Brumadinho obteve cenas Sentinel-2 L2A e as camadas MapBiomas 2024/2025 via WCS, calculou NDVI por tile e gerou matriz de transição MapBiomas. Consulte [BRUMADINHO-RESULTS-2024-2025.md](BRUMADINHO-RESULTS-2024-2025.md) para números, hashes, limitações e interpretação. O processamento e a seleção de cenas continuam em refinamento; não há declaração de validação científica independente.
+
 ## Desenho do estudo
 
 1. Definir e congelar um polígono de estudo pequeno e reproduzível, preferencialmente uma AOI de 5 a 25 km² para o primeiro ensaio.
