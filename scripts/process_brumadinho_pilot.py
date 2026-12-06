@@ -264,7 +264,7 @@ def process_scene(scene, geometry, year, tile):
                            BIGTIFF="IF_SAFER")
             with rasterio.open(out_path, "w", **profile) as dst:
                 dst.write(ndvi, 1)
-                dst.set_band_description(1, "NDVI from Sentinel-2 B08 and B04; SCL classes 4,5,7")
+                dst.set_band_description(1, "NDVI from Sentinel-2 B08 and B04; SCL classes 4,5")
                 dst.update_tags(
                     scene_id=scene["id"], acquisition_datetime=scene["datetime"],
                     mgrs_tile=tile, source_collection=COLLECTION,
