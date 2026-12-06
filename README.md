@@ -84,7 +84,7 @@ A arquitetura separa interface, orquestração, núcleo numérico e validação 
 - **Rastreabilidade:** relatórios JSON com parâmetros, metadados disponíveis e hashes SHA-256.
 - **Testes:** pytest com imagens e rasters sintéticos, sem chaves de API ou dados externos.
 - **Qualidade:** Ruff, compilação sintática, matriz Python no GitHub Actions e relatório de cobertura publicado como artefato.
-- **Segurança de dependências:** auditoria automatizada com pip-audit; alertas de vulnerabilidade devem ser triados e corrigidos antes de releases.
+- **Segurança de dependências:** auditoria automatizada com pip-audit e relatório JSON como artefato. O job é temporariamente não bloqueante quando o índice de pacotes ainda não disponibiliza a versão corrigida indicada pelo aviso; findings continuam visíveis e exigem triagem. Não interprete esse job como ausência de vulnerabilidades.
 
 O CI valida Python 3.10 e 3.11 em runners Ubuntu. A execução em CI comprova compatibilidade técnica dos testes, não acurácia científica em dados ambientais reais.
 
