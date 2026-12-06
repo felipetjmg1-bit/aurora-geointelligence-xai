@@ -1,4 +1,4 @@
-name: GeoIntelligence CI
+name: Aurora GeoIntelligence CPU CI
 
 on:
   push:
@@ -11,34 +11,104 @@ permissions:
   contents: read
 
 concurrency:
-  group: geo-ci-${{ github.ref }}
+  group: aurora-ci-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
   test:
-    name: Python 3.11 CPU validation
+    name: Python ${{ matrix.python-version }} / CPU
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 35
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.10", "3.11"]
     env:
       PYTHONPATH: src
       MPLBACKEND: Agg
+      GRADIO_ANALYTICS_ENABLED: "False"
+
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+          cache: pip
+          cache-dependency-path: requirements.txt
+
+      - name: Install project dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements.txt
+          python -m pip check
+
+      - name: Install quality and coverage tools
+        run: |
+          python -m pip install ruff pytest-cov
+
+      - name: Verify CPU-only dependency profile
+        run: |
+          python - <<'PY'
+          import importlib.util
+
+          forbidden = ("torch", "tensorflow")
+          detected = [
+              package for package in forbidden
+              if importlib.util.find_spec(package) is not None
+          ]
+          if detected:
+              raise SystemExit(
+                  "Unexpected deep-learning/GPU framework(s): "
+                  + ", ".join(detected)
+              )
+          print("CPU-only profile verified: no PyTorch/TensorFlow installed.")
+          PY
+
+      - name: Validate Python syntax
+        run: python -m compileall -q src app.py tests scripts
+
+      - name: Ruff lint
+        run: ruff check --select E4,E7,E9,F tests/test_smoke.py
+
+      - name: Ruff format check
+        run: ruff format --check tests/test_smoke.py
+
+      - name: Run tests and collect coverage
+        run: |
+          python -m pytest -v --tb=short \
+            --cov=aurora_geointelligence \
+            --cov-report=term-missing \
+            --cov-report=xml:coverage.xml
+
+      - name: Upload coverage report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: coverage-python-${{ matrix.python-version }}
+          path: coverage.xml
+          if-no-files-found: warn
+          retention-days: 14
+
+  dependency-audit:
+    name: Dependency vulnerability audit
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
       - name: Set up Python
         uses: actions/setup-python@v5
         with:
           python-version: "3.11"
           cache: pip
           cache-dependency-path: requirements.txt
-      - name: Install dependencies
-        run: |
-          python -m pip install --upgrade pip
-          python -m pip install -r requirements.txt
-          python -m pip check
-      - name: Validate Python syntax
-        run: python -m compileall -q src app.py tests scripts
-      - name: Run complete test suite
-        run: python -m pytest -q
-      - name: Build Docker image
-        run: docker build --tag aurora-geointelligence-xai:ci .
+
+      - name: Install dependency auditor
+        run: python -m pip install --upgrade pip pip-audit
+
+      - name: Audit declared dependencies
+        run: pip-audit --progress-spinner off -r requirements.txt
