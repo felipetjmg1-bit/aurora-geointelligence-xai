@@ -247,8 +247,15 @@ def evaluate_sample(
             raise ValueError(f"Rótulo inválido em {sample_id}; use 0, 1 ou U.")
         if row["reference_confidence"].strip().lower() not in ("high", "medium"):
             raise ValueError(f"Confiança precisa ser high ou medium em {sample_id}; casos low devem ser U.")
-        if not row["reference_source"].strip() or not row["reference_date"].strip() or not row["interpreter"].strip():
-            raise ValueError(f"Proveniência incompleta em {sample_id}: fonte, data e intérprete são obrigatórios.")
+        if (
+            not row["reference_source"].strip()
+            or not row["reference_date_before"].strip()
+            or not row["reference_date_after"].strip()
+            or not row["interpreter"].strip()
+        ):
+            raise ValueError(
+                f"Proveniência incompleta em {sample_id}: fonte, datas antes/depois e intérprete são obrigatórios."
+            )
         try:
             date_before = date.fromisoformat(row["reference_date_before"].strip())
             date_after = date.fromisoformat(row["reference_date_after"].strip())
