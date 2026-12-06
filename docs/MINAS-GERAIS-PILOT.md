@@ -34,9 +34,35 @@ Registrar para cada cena: ID, timestamp UTC, tile MGRS, cobertura de nuvens decl
 - Automação: `.github/workflows/brumadinho-data-discovery.yml`.
 - Períodos iniciais para comparação sazonal: maio a outubro de 2024 e maio a outubro de 2025.
 - Filtro inicial: cobertura de nuvens da cena inferior a 40%; é apenas triagem de cena, não mede nuvens sobre Brumadinho especificamente.
-- O workflow gera um artefato JSON com IDs STAC, datas, tile MGRS, cobertura de nuvens e links de assets B04, B08 e SCL, quando disponíveis.
+- Primeira execução da busca (06/12/2026): 108 itens STAC no período maio–outubro de 2024 e 113 itens no período maio–outubro de 2025, antes da limitação de exibição dos 50 melhores por período no manifesto.
+- A busca identificou cobertura por tiles MGRS T23KNT e T23KPT.
+- O workflow gera um artefato JSON com IDs STAC, datas, tile MGRS, cobertura de nuvens reportada pelo catálogo e links de assets B04, B08 e SCL, quando disponíveis.
+- A versão atual do script calcula pares candidatos 2024/2025 por mesmo tile e proximidade do dia do ano; é uma triagem automática, não uma escolha científica final.
 
-A descoberta é somente de metadados. A execução não baixa pixels, não calcula índices e não constitui resultado ambiental. Escolher cenas finais exige conferir cobertura efetiva da AOI, nuvens/sombras na própria área, co-registro e compatibilidade sazonal.
+A descoberta é somente de metadados. A execução não baixa pixels, não calcula índices e não constitui resultado ambiental. A cobertura de nuvens do item é um valor de cena inteira e pode não representar a fração de nuvens sobre Brumadinho. Escolher cenas finais exige conferir cobertura efetiva da AOI, nuvens/sombras na própria área, co-registro e compatibilidade sazonal.
+
+## Preparação da referência MapBiomas
+
+A referência municipal será obtida a partir do produto oficial da IDE-Sisema para Minas Gerais, MapBiomas Coleção 11, série anual 1985–2025, 30 m, em GeoTIFF e serviços OGC, licença CC BY 4.0. O produto estadual tem buffer de 1 km e sistema de referência declarado SIRGAS 2000 (EPSG:4674).
+
+- Metadados oficiais: https://idesisema.meioambiente.mg.gov.br/geonetwork/srv/api/records/bb27f72b-2a30-45c0-9b04-2d3a8a32f0ca
+- Visualizador e download das camadas anuais: https://visualizador.idesisema.meioambiente.mg.gov.br/
+- Produto nacional e legenda: https://brasil.mapbiomas.org/iniciativas-e-produtos/cobertura-e-uso-da-terra/cobertura-30m/cobertura/
+
+Classes a preservar no raster categórico, conforme a legenda registrada nos metadados estaduais:
+- 3: Formação Florestal.
+- 4: Formação Savânica.
+- 30: Mineração.
+- 15: Pastagem; 24: Área Urbanizada; 25: Outras Áreas não Vegetadas; 29: Afloramento Rochoso; demais classes devem permanecer distintas, sem agrupamento silencioso.
+
+Desenho de comparação inicial:
+1. Baixar as camadas MapBiomas 2024 e 2025 para MG e recortar pela malha municipal IBGE de Brumadinho.
+2. Preservar os códigos originais. Construir uma matriz de transição 2024→2025 para todas as classes.
+3. Reportar separadamente transições 3→30 e 4→30 (vegetação natural mapeada para mineração) e transições 3/4 para classes antrópicas, sem chamar toda mudança de desmatamento.
+4. Reprojetar/alinhar com cuidado: MapBiomas categórico a 30 m; Sentinel-2 B04/B08 a 10 m e SCL a 20 m. Usar nearest-neighbour para categorias; não comparar pixels desalinhados.
+5. Avaliar primeiro o sinal de alteração Sentinel-2 como indicador de triagem. A validação contra MapBiomas é concordância entre produtos, não verdade de campo nem prova de causalidade.
+
+A disponibilidade do produto e da legenda foi verificada nos metadados, mas os GeoTIFFs anuais ainda precisam ser baixados, ter seus hashes calculados e ser recortados antes de qualquer matriz de confusão ou métrica.
 
 ## Desenho do estudo
 
