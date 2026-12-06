@@ -38,6 +38,9 @@ Registrar para cada cena: ID, timestamp UTC, tile MGRS, cobertura de nuvens decl
 - A busca identificou cobertura por tiles MGRS T23KNT e T23KPT.
 - O workflow gera um artefato JSON com IDs STAC, datas, tile MGRS, cobertura de nuvens reportada pelo catálogo e links de assets B04, B08 e SCL, quando disponíveis.
 - A versão atual do script calcula pares candidatos 2024/2025 por mesmo tile e proximidade do dia do ano; é uma triagem automática, não uma escolha científica final.
+- A triagem refinada usa `eo:cloud_cover <= 5` para cada cena e pareia por proximidade sazonal no mesmo tile. **Correção de interpretação:** o campo STAC `eo:cloud_cover` já está em porcentagem; o valor `0.960824` representa aproximadamente **0,96%**, não 96%. A primeira leitura que multiplicou esse valor por 100 estava incorreta.
+- Script de processamento real: `scripts/process_brumadinho_pilot.py`. Ele lê janelas dos COGs B04/B08/SCL, recorta pela geometria municipal, calcula NDVI com escala/offset dos assets, mascara classes SCL 4 e 5, e gera deltas por tile.
+- Workflow de processamento: `.github/workflows/brumadinho-real-data-processing.yml`. Também tenta obter as coberturas MapBiomas 2024 e 2025 via WCS da IDE-Sisema; o relatório registra explicitamente se a consulta e o download foram bem-sucedidos.
 
 A descoberta é somente de metadados. A execução não baixa pixels, não calcula índices e não constitui resultado ambiental. A cobertura de nuvens do item é um valor de cena inteira e pode não representar a fração de nuvens sobre Brumadinho. Escolher cenas finais exige conferir cobertura efetiva da AOI, nuvens/sombras na própria área, co-registro e compatibilidade sazonal.
 
