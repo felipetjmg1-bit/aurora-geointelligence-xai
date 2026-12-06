@@ -190,12 +190,15 @@ def process_scene(scene, geometry, year, tile):
             red = red_arr[0].astype(np.float32) * red_scale + red_offset
             nir = nir_arr[0].astype(np.float32) * nir_scale + nir_offset
             # SCL valid classes for vegetation/bare-soil NDVI screening.
+            inside_municipality = geometry_mask(
+                [geom_proj], out_shape=red_arr.shape[1:], transform=red_transform, invert=True
+            )
             valid_scl = np.isin(scl_aligned, [4, 5])
             denominator = nir + red
             with np.errstate(divide="ignore", invalid="ignore"):
                 candidate_ndvi = (nir - red) / denominator
             valid = (
-                (red_arr[0] != 0) & (nir_arr[0] != 0) & valid_scl
+                inside_municipality & (red_arr[0] != 0) & (nir_arr[0] != 0) & valid_scl
                 & np.isfinite(candidate_ndvi) & (denominator > 0.02)
                 & (candidate_ndvi >= -1.0) & (candidate_ndvi <= 1.0)
             )
@@ -218,9 +221,10 @@ def process_scene(scene, geometry, year, tile):
                     processing_note="NDVI masked by SCL; municipal clip; no causal inference",
                 )
             valid_count = int(valid.sum())
-            total = int(valid.size)
+            total = int(inside_municipality.sum())
+            crop_window_total = int(valid.size)
             vals = ndvi[valid]
-            scl_counts = {str(k): int((scl_aligned == k).sum()) for k in range(12)}
+            scl_counts = {str(k): int(((scl_aligned == k) & inside_municipality).sum()) for k in range(12)}
             report = {
                 "scene_id": scene["id"], "datetime": scene["datetime"], "tile": tile,
                 "catalog_cloud_cover_percent": scene["cloud_cover_percent"],
@@ -229,8 +233,10 @@ def process_scene(scene, geometry, year, tile):
                 "shape": list(ndvi.shape), "red_scale": red_scale, "red_offset": red_offset,
                 "nir_scale": nir_scale, "nir_offset": nir_offset,
                 "scl_valid_classes": [4, 5], "scl_counts": scl_counts,
-                "valid_pixel_count": valid_count, "total_crop_pixel_count": total,
-                "valid_pixel_fraction": valid_count / total if total else 0,
+                "valid_pixel_count": valid_count,
+                "municipal_pixel_count": total,
+                "crop_window_pixel_count": crop_window_total,
+                "valid_pixel_fraction_in_municipality": valid_count / total if total else 0,
                 "quality_flag": "LOW_SCL_VALID_COVERAGE" if total and (valid_count / total) < 0.30 else "REVIEW_SCENE_MASK",
                 "ndvi_mean": float(vals.mean()) if valid_count else None,
                 "ndvi_median": float(np.median(vals)) if valid_count else None,
