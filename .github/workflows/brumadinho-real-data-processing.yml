@@ -29,6 +29,12 @@ jobs:
         run: >-
           python scripts/audit_brumadinho_evidence.py artifacts/brumadinho-pilot
           --output artifacts/brumadinho-pilot/evidence_audit.json
+      - name: Discover independent CBERS-4A/WPM reference scenes from INPE STAC
+        if: always()
+        continue-on-error: true
+        env:
+          INPE_BDC_TOKEN: ${{ secrets.INPE_BDC_TOKEN }}
+        run: python scripts/discover_brumadinho_cbers.py artifacts/brumadinho-pilot
       - name: Upload processing evidence
         uses: actions/upload-artifact@v4
         with:
