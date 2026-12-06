@@ -54,3 +54,33 @@ def test_cleanup_only_removes_old_aurora_files(tmp_path):
     assert cleanup_expired_temp_files(directory=tmp_path, max_age_seconds=500) == 1
     assert not stale.exists()
     assert fresh.exists() and unrelated.exists()
+
+def test_analysis_service_embeds_governance_and_redacted_report(tmp_path, monkeypatch):
+    import json
+    import zipfile
+    from PIL import Image
+    from aurora_geointelligence import services
+
+    source = tmp_path / "input.tif"
+    source.write_bytes(b"input")
+    archive = tmp_path / "core-output.zip"
+    with zipfile.ZipFile(archive, "w") as bundle:
+        bundle.writestr("analysis_report.json", "{}")
+        bundle.writestr("derived.txt", "kept")
+    report = {"input": {"file_name": "private-scene.tif", "email": "person@example.org"},
+              "validation": {"scientific_accuracy_claimed": False}}
+    monkeypatch.setattr(services, "validate_upload", lambda *a, **k: source)
+    monkeypatch.setattr(services.core, "run_analysis", lambda *a, **k:
+        (Image.new("RGB", (2, 2)), Image.new("RGB", (2, 2)), None, str(archive),
+         json.dumps(report)))
+    monkeypatch.setenv("AURORA_REDACT_REPORT_METADATA", "1")
+
+    _, _, _, output_zip, report_json = services.analyze_upload(source)
+    decoded = json.loads(report_json)
+    assert decoded["input"]["file_name"] == "[REDACTED]"
+    assert decoded["input"]["email"] == "[REDACTED]"
+    assert "LGPD" in decoded["governance_notice"]
+    with zipfile.ZipFile(output_zip) as bundle:
+        embedded = json.loads(bundle.read("analysis_report.json"))
+        assert embedded == decoded
+        assert bundle.read("derived.txt") == b"kept"
