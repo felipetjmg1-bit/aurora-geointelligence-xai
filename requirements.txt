@@ -1,10 +1,13 @@
-# Aurora GeoIntelligence XAI | Python 3.11 | CPU-first
+# Aurora GeoIntelligence XAI | Python 3.10/3.11 | CPU-first
 # Compatibility ranges; generate requirements.lock as documented in docs/REPRODUCIBILITY.md.
 
 # UI and visualization
 gradio>=6.32.0,<7.0
-matplotlib>=3.11.2,<4.0
-Pillow>=12.3.0,<13.0
+matplotlib>=3.11.2,<4.0; python_version >= '3.11'
+matplotlib>=3.10.0,<3.11; python_version < '3.11'
+Pillow>=13.0.0,<14.0; python_version >= '3.11'
+# Python 3.10 is temporarily limited to Pillow 12.3.0; pip-audit reports this compatibility risk.
+Pillow>=12.3.0,<13.0; python_version < '3.11'
 
 # Geospatial and numerical processing
 numpy>=1.26,<3.0
@@ -13,7 +16,8 @@ pyproj>=3.6,<4.0
 scipy>=1.10,<2.0
 
 # Classical machine learning (CPU)
-scikit-learn>=1.9.1,<2.0
+scikit-learn>=1.9.1,<2.0; python_version >= '3.11'
+scikit-learn>=1.7.2,<1.8; python_version < '3.11'
 
 # Tests
 pytest>=9.2.0,<10.0
