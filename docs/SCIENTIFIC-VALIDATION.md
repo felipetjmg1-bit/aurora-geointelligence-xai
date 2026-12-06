@@ -1,57 +1,64 @@
 # Protocolo de avaliação científica do Aurora GeoIntelligence
 
-## Estado da evidência
+## Estado real da evidência
 
-O projeto possui testes automatizados de software, benchmarks sintéticos de CPU/memória e rotinas de comparação com mapas de referência. Isso **não comprova, por si só, acurácia científica, generalização geográfica ou adequação para decisões ambientais**. Nenhuma métrica do ESA WorldCover ou MapBiomas deve ser atribuída ao Aurora.
+O projeto possui testes automatizados de software, benchmarks sintéticos de CPU/memória, processamento de dados reais Sentinel-2/MapBiomas em Brumadinho e infraestrutura para amostragem e avaliação independente. Isso não comprova, por si só, acurácia científica, generalização geográfica ou adequação para decisões ambientais.
 
-## Avaliação espacial de sinal binário
+**Status atual:** evidência de engenharia e processamento geoespacial reproduzível. A rotina de amostragem independente foi implementada, mas ainda não existem rótulos de referência independentes interpretados para o piloto de Brumadinho. Não há métricas de acurácia do Aurora a declarar.
 
-A função `evaluate_change_spatial_holdout` em `src/aurora_geointelligence/environmental_validation.py` oferece um protocolo reproduzível para avaliar uma máscara binária já congelada:
+## Distinções obrigatórias
 
-1. Produzir a máscara e congelar algoritmo, pesos, bandas, limiares e parâmetros antes de abrir a área de teste.
-2. Preparar três GeoTIFFs de uma banda: máscara prevista, referência do ano inicial e referência do ano final.
-3. Garantir mesma dimensão, CRS e transformação afim; a função recusa grades divergentes e não reprojeta dados.
-4. Usar blocos espaciais como unidades de amostragem, com seleção determinística por `random_state`.
-5. Excluir uma faixa de blocos vizinhos ao redor da área de teste, quando `buffer_blocks > 0`, para reduzir dependência espacial imediata.
-6. Calcular matriz de confusão, precisão, revocação, F1, IoU e acurácia somente nos blocos retidos.
-7. Estimar intervalos percentis de 95% por bootstrap de blocos, preservando os blocos como unidades de reamostragem.
+- **Teste de software:** verifica que funções e interfaces se comportam conforme especificado.
+- **Processamento real:** comprova que o pipeline leu e transformou dados reais com parâmetros rastreáveis.
+- **Comparação com MapBiomas:** caracteriza concordância/transições entre produtos cartográficos; MapBiomas não é verdade de campo independente para avaliar o próprio MapBiomas.
+- **Validação independente:** compara uma predição congelada com rótulos interpretados a partir de evidência independente, temporalmente adequada e auditável.
+- **Generalização:** exige avaliação externa em períodos e áreas não usados no desenvolvimento.
 
-Exemplo:
+## Ferramenta de amostragem independente
 
-```python
-from aurora_geointelligence.environmental_validation import evaluate_change_spatial_holdout
+O script `scripts/independent_validation.py` possui dois comandos:
 
-report = evaluate_change_spatial_holdout(
-    "aurora_change_mask.tif",
-    "mapbiomas_before_aligned.tif",
-    "mapbiomas_after_aligned.tif",
-    forest_class_codes=(3,),
-    block_size=512,
-    test_fraction=0.25,
-    random_state=42,
-    buffer_blocks=1,
-    bootstrap_repeats=1000,
-)
-```
+1. `prepare`: cria amostra espacial probabilística estratificada pela classe prevista, com pontos distribuídos por blocos, pesos de expansão, seed, hash SHA-256 e sidecar de desenho. Não cria rótulos.
+2. `evaluate`: depois da interpretação independente, calcula matriz de confusão ponderada por área, precisão do usuário, revocação/produtor, F1, IoU, acurácia global e balanceada, além de intervalos de 95% por bootstrap estratificado de blocos.
 
-A classe `3` é apenas um exemplo. Consulte a legenda oficial da coleção e produto MapBiomas efetivamente utilizados. A transição floresta/não floresta é uma definição operacional de referência, não observação direta da data ou causa da mudança.
+Consulte [INDEPENDENT-REFERENCE-LABELING.md](INDEPENDENT-REFERENCE-LABELING.md) para definição do alvo, congelamento da predição, fontes de referência, preenchimento do CSV, interpretação dupla, execução e critérios de publicação.
 
-## Condições para uma avaliação independente defensável
+## Avaliação espacial existente
 
-- Referência independente, com proveniência, licença, data, escala e protocolo de interpretação documentados.
-- Congelamento prévio do modelo e dos limiares, sem ajuste nos blocos de teste.
-- Amostragem representativa por bioma, estação, sensor, classe e intensidade de mudança.
-- Separação espacial e, quando aplicável, temporal; distância de buffer definida conforme a escala de autocorrelação.
-- Intervalos de confiança por unidade espacial, além de métricas por classe, prevalência, cobertura válida e pixels ignorados.
-- Comparação com baselines transparentes e produtos oficiais, com análise de erros de comissão e omissão.
-- Revisão por especialistas independentes e, em aplicações críticas, verificação de campo.
+A função `evaluate_change_spatial_holdout` em `src/aurora_geointelligence/environmental_validation.py` permite uma avaliação raster a raster com holdout espacial determinístico e bootstrap por blocos. Ela exige três GeoTIFFs alinhados e uma máscara binária congelada.
 
-O bootstrap implementado estima a variabilidade entre os blocos de teste observados. Ele não corrige erro sistemático da referência, viés de amostragem, dependência espacial de longo alcance ou mudança de domínio entre regiões e sensores.
+Esta função é uma rotina de avaliação, não prova de independência. Se os rasters de referência forem MapBiomas, o resultado mede concordância com MapBiomas e deve ser descrito assim. Não usar a expressão “verdade de campo” nem “validação independente” nesse cenário.
 
-## Requisitos de dados para publicação
+## Requisitos de referência
 
-Cada execução científica deve arquivar: hashes SHA-256 dos três rasters; identificador e versão do produto de referência; licença e citação; sensor e datas; bandas e escalas/offsets; CRS e resolução; legenda; máscaras NoData/nuvens; tamanho de bloco e buffer; parâmetros congelados; seed; versão do código e dependências; hardware; matriz de confusão; métricas e intervalos de confiança.
+- Evidência de resolução e data adequadas ao objeto e ao período avaliado: ortofoto, imagem orbital de alta resolução licenciada ou observação de campo.
+- Proveniência completa: fornecedor, identificador da cena, data, resolução, licença, intérprete e método.
+- Interpretação independente do produto testado, preferencialmente por dois analistas com adjudicação de divergências.
+- Rótulos incertos registrados como U e não convertidos arbitrariamente em 0 ou 1.
+- Amostra probabilística, pesos de inclusão e análise compatível com o desenho.
+- Congelamento prévio da predição, parâmetros e limiar; qualquer ajuste exige um novo conjunto de teste.
+- Intervalos de confiança, prevalência, amostras excluídas, erros de comissão e omissão, co-registro e incerteza documentados.
 
-## Linguagem permitida
+## O que falta especificamente em Brumadinho
 
-Até que exista um estudo com dados reais, independentes, representativos e revisados externamente, descreva o Aurora como **plataforma de análise geoespacial com validação técnica em desenvolvimento**. Não anuncie “acurácia comprovada cientificamente”, “detecção validada de desmatamento” ou aptidão para decisões ambientais automáticas.
+1. Definir qual produto será validado: uma máscara binária do Aurora ou o mapa de transições MapBiomas como produto externo de comparação.
+2. Para uma máscara Aurora, estabelecer o evento-alvo, algoritmo e limiar antes de consultar as referências. O atual delta NDVI descritivo não é uma máscara de desmatamento validada.
+3. Obter imagem de referência independente com licença e datas adequadas ou observações de campo.
+4. Gerar a amostra a partir do raster de predição congelado com o script novo.
+5. Interpretar e adjudicar cada ponto; registrar a evidência e confiança.
+6. Executar a avaliação, revisar a incerteza e obter revisão técnica externa.
+7. Repetir em outra janela temporal e outra área para avaliar generalização.
+
+O Aurora ainda não possui uma máscara de detecção binária própria e um conjunto de referência independente rotulado para este piloto. Portanto, não é possível calcular métricas científicas reais agora sem inventar dados ou mudar a pergunta de pesquisa.
+
+## Referências de boas práticas
+
+- CEOS WGCV Land Product Validation, *Land Cover and Change Map Accuracy Assessment and Area Estimation Good Practices Protocol*, v1.1 (2025): https://lpvs.gsfc.nasa.gov/PDF/CEOS_WGCV_LPV_Land_Cover_protocol_Sept2025_V1.pdf
+- Olofsson et al. (2014), *Good practices for estimating area and assessing accuracy of land change*, Remote Sensing of Environment 148, 42–57. DOI: 10.1016/j.rse.2014.02.015.
+- MapBiomas, estratégia de validação e análise de acurácia: https://brasil.mapbiomas.org/iniciativas-e-produtos/metodologia-mapbiomas/analise-de-acuracia/
+
+## Linguagem pública permitida
+
+Descrever como “plataforma CPU-first de análise geoespacial e produção de evidências rastreáveis, com processamento real de Sentinel-2 e MapBiomas no piloto de Brumadinho; protocolo de validação independente implementado, com interpretação de amostras e validação externa pendentes”.
+
+Não anunciar “acurácia comprovada cientificamente”, “detecção validada de desmatamento” ou aptidão para decisões ambientais automáticas até a conclusão e revisão do estudo.
