@@ -10,11 +10,13 @@ WORKDIR /app
 
 RUN groupadd --system aurora && useradd --system --gid aurora --create-home aurora
 
-COPY requirements.txt ./
-RUN python -m pip install --no-cache-dir --upgrade pip \
-    && python -m pip install --no-cache-dir -r requirements.txt
-
 COPY --chown=aurora:aurora . .
+RUN python -m pip install --no-cache-dir --upgrade pip \
+    && if [ -f requirements.lock ]; then \
+         python -m pip install --no-cache-dir --require-hashes -r requirements.lock; \
+       else \
+         python -m pip install --no-cache-dir -r requirements.txt; \
+       fi
 
 USER aurora
 

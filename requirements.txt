@@ -1,9 +1,19 @@
+# Aurora GeoIntelligence XAI | Python 3.11 | CPU-first
+# Compatibility ranges; generate requirements.lock as documented in docs/REPRODUCIBILITY.md.
+
+# UI and visualization
 gradio>=6.32.0,<7.0
-numpy>=1.26,<3.0
-Pillow>=12.3.0,<13.0
-scikit-learn>=1.9.1,<2.0
-rasterio>=1.4.4,<2.0
 matplotlib>=3.11.2,<4.0
-pytest>=9.2.0,<10.0
+Pillow>=12.3.0,<13.0
+
+# Geospatial and numerical processing
+numpy>=1.26,<3.0
+rasterio>=1.4.4,<2.0
+pyproj>=3.6,<4.0
 scipy>=1.10,<2.0
-pyproj>=3.6,<4
+
+# Classical machine learning (CPU)
+scikit-learn>=1.9.1,<2.0
+
+# Tests
+pytest>=9.2.0,<10.0

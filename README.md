@@ -16,7 +16,7 @@ python_version: "3.11"
 </p>
 
 
-**Plataforma de inteligência geoespacial em evolução contínua.** Aplicação Python com interface Gradio para inspeção de imagens e análise geoespacial em CPU, com processamento de GeoTIFF por janelas, agrupamento visual reproduzível e exportação de resultados rastreáveis. O escopo e os limites técnicos desta versão estão documentados abaixo.
+**Plataforma CPU-first de inspeção e evidências geoespaciais.** O Aurora combina processamento GeoTIFF por janelas, índices espectrais opcionais, análise multitemporal Sentinel-2, validação espacial contra referências e relatórios rastreáveis. Os resultados são evidências numéricas para revisão humana, não decisões ambientais autônomas.
 
 ## Problema e objetivo
 
@@ -24,8 +24,9 @@ O projeto oferece um fluxo local e reproduzível para explorar imagens PNG, JPEG
 
 ## O que está implementado
 
-- Interface Gradio em `app.py`.
-- Núcleo de processamento em `src/aurora_geointelligence/core.py`.
+- Interface Gradio em `app.py`, limitada à apresentação e aos callbacks.
+- Orquestração e validação de entradas em `src/aurora_geointelligence/services.py` e `security.py`.
+- Núcleo numérico em `core.py`, `streaming_analysis.py`, `environmental_evidence.py` e `environmental_validation.py`.
 - Leitura de PNG/JPEG pelo fluxo em memória e GeoTIFF pelo pipeline de duas passagens com I/O por janelas.
 - Amostragem limitada e determinística para ajuste do `MiniBatchKMeans`, seguida de inferência sobre todos os pixels válidos por janela.
 - Exportação de máscara GeoTIFF derivada preservando CRS/transform do original.
@@ -33,9 +34,9 @@ O projeto oferece um fluxo local e reproduzível para explorar imagens PNG, JPEG
 - Cálculo opcional de índice espectral por janela e exportação GeoTIFF quando solicitado.
 - Cálculo opcional de NDVI/MNDWI somente quando a pessoa usuária seleciona explicitamente as bandas.
 - Relatório JSON e pacote de resultados com imagens derivadas.
-- Testes existentes em `tests/test_core.py`.
+- Suíte `pytest` com cenas GeoTIFF sintéticas para análise, alinhamento temporal, NDVI/SCL, validação MapBiomas, holdout espacial, segurança de uploads/URLs e integração dos serviços.
 
-**CPU-first:** as dependências e o código desta versão não usam PyTorch nem exigem GPU.
+**CPU-first:** o fluxo obrigatório usa NumPy, Rasterio e scikit-learn clássico; não adiciona PyTorch, TensorFlow nem exige GPU. Adaptadores de foundation models permanecem opcionais e não carregam checkpoints automaticamente.
 
 ## Como executar
 
@@ -75,8 +76,8 @@ Exemplo de configuração espectral: para NDVI, informe A=NIR e B=vermelho; para
 ## Estrutura
 
 - `app.py`: interface Gradio.
-- `src/aurora_geointelligence/`: núcleo de análise.
-- `tests/`: testes automatizados existentes.
+- `src/aurora_geointelligence/`: núcleo numérico, validação e camada de serviços/segurança.
+- `tests/`: testes unitários e de integração com dados sintéticos.
 - `docs/`: arquitetura, governança de dados, segurança, limitações e protocolo de validação.
 - `examples/`: material de demonstração.
 - `assets/`: diagramas e imagens do projeto.
@@ -103,9 +104,11 @@ Por padrão, são gerados GeoTIFFs sintéticos de 512², 1024², 2048² e 4096²
 
 **Execução CI registrada em 05/12/2026:** 512²: 0,249 s / 233,59 MB; 1024²: 0,267 s / 251,79 MB; 2048²: 0,637 s / 285,66 MB; 4096²: 2,032 s / 444,39 MB. Ambiente: Python 3.11.18 em runner Linux hospedado pelo GitHub. Os dados são sintéticos e os valores de RSS incluem runtime e bibliotecas nativas. Estes números demonstram execução reproduzível do pipeline, não desempenho garantido em cenas reais ou em qualquer hardware. O registro completo, com hashes e tamanhos dos arquivos, está em [benchmark-results/ci-2026-12-05.json](benchmark-results/ci-2026-12-05.json).
 
-## Dependências e validação
+## Dependências, lockfile e validação
 
-As dependências estão declaradas em `requirements.txt` com faixas de versão, não em lockfile integralmente fixado. Não alteramos essas versões nesta PR para evitar incompatibilidades não testadas. Execute `pytest -q` localmente para validar o ambiente após instalar as dependências.
+As faixas compatíveis de Python 3.11 estão em `requirements.txt`. Gere `requirements.lock` com hashes em Python 3.11 usando o workflow [Resolve Python 3.11 dependency lock](.github/workflows/resolve-lockfile.yml) ou o procedimento em [docs/REPRODUCIBILITY.md](docs/REPRODUCIBILITY.md). O Dockerfile prioriza esse lockfile quando ele estiver presente; enquanto não for gerado e versionado, usa `requirements.txt`. Não declaramos um lockfile gerado ou validado antes de executar a resolução e a suíte no ambiente-alvo.
+
+A camada `services.py` coordena os módulos já existentes; `security.py` valida extensões, tamanho, URLs HTTPS/hosts e oferece redação opcional de metadados. Configure `AURORA_MAX_UPLOAD_MB` para limitar uploads e `AURORA_REDACT_REPORT_METADATA=1` para redigir campos identificadores nos relatórios. A validação DNS reduz SSRF, mas não substitui firewall/egress policy, autenticação ou revisão de segurança.
 
 ## Licença
 
