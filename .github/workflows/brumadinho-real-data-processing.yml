@@ -6,6 +6,7 @@ on:
     branches: [main]
     paths:
       - "scripts/process_brumadinho_pilot.py"
+      - "scripts/audit_brumadinho_evidence.py"
       - ".github/workflows/brumadinho-real-data-processing.yml"
 
 permissions:
@@ -24,6 +25,10 @@ jobs:
         run: python -m pip install --disable-pip-version-check "numpy<3" "rasterio>=1.4,<2"
       - name: Download and process Brumadinho Sentinel-2 windows and MapBiomas WCS
         run: python scripts/process_brumadinho_pilot.py artifacts/brumadinho-pilot
+      - name: Audit processing evidence and raster alignment
+        run: >-
+          python scripts/audit_brumadinho_evidence.py artifacts/brumadinho-pilot
+          --output artifacts/brumadinho-pilot/evidence_audit.json
       - name: Upload processing evidence
         uses: actions/upload-artifact@v4
         with:
