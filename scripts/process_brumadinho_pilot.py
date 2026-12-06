@@ -231,6 +231,7 @@ def process_scene(scene, geometry, year, tile):
                 "scl_valid_classes": [4, 5], "scl_counts": scl_counts,
                 "valid_pixel_count": valid_count, "total_crop_pixel_count": total,
                 "valid_pixel_fraction": valid_count / total if total else 0,
+                "quality_flag": "LOW_SCL_VALID_COVERAGE" if total and (valid_count / total) < 0.30 else "REVIEW_SCENE_MASK",
                 "ndvi_mean": float(vals.mean()) if valid_count else None,
                 "ndvi_median": float(np.median(vals)) if valid_count else None,
                 "ndvi_p10": float(np.percentile(vals, 10)) if valid_count else None,
@@ -336,6 +337,11 @@ def compare_mapbiomas(downloads, geometry):
             "pixel_count": int(count), "area_ha_approx": float(count * 0.09),
         })
     transitions.sort(key=lambda x: x["pixel_count"], reverse=True)
+    transition_csv = OUT / "mapbiomas_transitions_2024_2025.csv"
+    with transition_csv.open("w", newline="", encoding="utf-8") as stream:
+        writer = csv.DictWriter(stream, fieldnames=["from_class", "to_class", "pixel_count", "area_ha_approx"])
+        writer.writeheader()
+        writer.writerows(transitions)
     special = {
         "forest_formation_3_to_mining_30": sum(x["pixel_count"] for x in transitions if x["from_class"] == 3 and x["to_class"] == 30),
         "savanna_formation_4_to_mining_30": sum(x["pixel_count"] for x in transitions if x["from_class"] == 4 and x["to_class"] == 30),
@@ -360,6 +366,8 @@ def compare_mapbiomas(downloads, geometry):
         "area_ha_approx": float(valid.sum() * 0.09),
         "pixel_area_ha_approx": 0.09,
         "transition_count": len(transitions),
+        "transitions_csv": str(transition_csv),
+        "transitions_csv_sha256": sha256(transition_csv),
         "transitions": transitions,
         "priority_transitions": {
             key: {"pixels": int(value), "area_ha_approx": float(value * 0.09)}
