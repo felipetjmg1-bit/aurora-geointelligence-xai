@@ -22,7 +22,7 @@ from rasterio.windows import Window
 
 FIELDS = [
     "sample_id", "prediction", "reference_label", "reference_confidence",
-    "reference_source", "reference_date", "interpreter", "notes",
+    "reference_source", "reference_date_before", "reference_date_after", "interpreter", "notes",
     "pixel_row", "pixel_col", "x", "y", "crs", "block_id",
     "stratum_population_pixels", "stratum_blocks", "sampled_blocks",
     "design_weight",
@@ -127,7 +127,8 @@ def prepare_sample(
                 "reference_label": "",
                 "reference_confidence": "",
                 "reference_source": "",
-                "reference_date": "",
+                "reference_date_before": "",
+                "reference_date_after": "",
                 "interpreter": "",
                 "notes": "",
                 "pixel_row": row,
@@ -249,9 +250,12 @@ def evaluate_sample(
         if not row["reference_source"].strip() or not row["reference_date"].strip() or not row["interpreter"].strip():
             raise ValueError(f"Proveniência incompleta em {sample_id}: fonte, data e intérprete são obrigatórios.")
         try:
-            date.fromisoformat(row["reference_date"].strip())
+            date_before = date.fromisoformat(row["reference_date_before"].strip())
+            date_after = date.fromisoformat(row["reference_date_after"].strip())
         except ValueError as exc:
-            raise ValueError(f"reference_date deve usar YYYY-MM-DD em {sample_id}.") from exc
+            raise ValueError(f"As datas de referência devem usar YYYY-MM-DD em {sample_id}.") from exc
+        if date_after <= date_before:
+            raise ValueError(f"A data de referência posterior deve ser posterior à anterior em {sample_id}.")
         if not row["block_id"].strip():
             raise ValueError(f"block_id vazio em {sample_id}.")
         prediction = int(row["prediction"])
@@ -340,6 +344,12 @@ def evaluate_sample(
         "sampled_records": len(records),
         "evaluated_records": len(valid),
         "excluded_uncertain_or_unlabeled": uncertain,
+        "reference_sources": sorted({row["reference_source"].strip() for row in records if row["reference_source"].strip()}),
+        "reference_date_pairs": sorted({
+            (row["reference_date_before"].strip(), row["reference_date_after"].strip())
+            for row in records
+            if row["reference_date_before"].strip() and row["reference_date_after"].strip()
+        }),
         "sampled_spatial_blocks_by_prediction_stratum": sampled_blocks,
         "weighted_confusion_matrix_area_expansion": counts,
         "metrics": metrics,
