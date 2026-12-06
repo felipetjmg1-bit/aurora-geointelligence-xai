@@ -9,7 +9,7 @@ O workflow [resolve-lockfile.yml](../.github/workflows/resolve-lockfile.yml) exe
 Na raiz do repositório:
 
 ```bash
-docker run --rm -v "$PWD:/workspace" -w /workspace python:3.11-slim sh -lc "python -m pip install --no-cache-dir --upgrade pip pip-tools && pip-compile --resolver=backtracking --generate-hashes --output-file=requirements.lock requirements.txt"
+docker run --rm -v "$PWD:/workspace" -w /workspace python:3.11-slim sh -lc "python -m pip install --no-cache-dir pip==26.3 pip-tools==7.7.0 && pip-compile --resolver=backtracking --generate-hashes --output-file=requirements.lock requirements.txt"
 ```
 
 O comando resolve as dependências no Python 3.11 do container e grava requirements.lock no diretório do projeto. Revise e versione o arquivo junto com requirements.txt.
