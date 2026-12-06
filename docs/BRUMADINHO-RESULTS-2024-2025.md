@@ -46,6 +46,25 @@ A comparação foi realizada sobre 710.324 pixels categóricos válidos dentro d
 
 Esses números descrevem mudanças entre dois mapas temáticos anuais do MapBiomas. Não são confirmação de desmatamento em campo, não demonstram causalidade e podem refletir revisões de classificação, incertezas de borda ou mudanças reais que exigem verificação independente. A camada de transições e o CSV completo estão no artefato do workflow.
 
+## Análise exploratória cruzada: NDVI × transição MapBiomas
+
+**Execução de referência:** [GitHub Actions run 47644352720](https://github.com/felipetjmg1-bit/aurora-geointelligence-xai/actions/runs/47644352720), concluído com sucesso em 06/12/2026. O artefato contém `sentinel_ndvi_by_mapbiomas_transition.csv` e o campo correspondente em `processing_report.json`.
+
+O procedimento agregou a diferença NDVI Sentinel-2 de 10 m para a grade categórica de 30 m do raster de transições MapBiomas por reamostragem média, e calculou estatísticas descritivas por classe de origem/destino e por tile. Foram gerados 125 grupos tile × transição: 85 no T23KNT e 40 no T23KPT.
+
+| Transição MapBiomas | Tile | Pixels de 30 m com NDVI válido | Média ΔNDVI | Mediana | P10–P90 | Fração com ΔNDVI negativo |
+|---|---|---:|---:|---:|---:|---:|
+| Formação Florestal (3) → Mineração (30) | T23KNT | 585 | +0,1108 | +0,1399 | −0,1274 a +0,2660 | 12,14% |
+| Formação Florestal (3) → Mineração (30) | T23KPT | 14 | +0,0444 | +0,0375 | +0,0229 a +0,0729 | 0,00% |
+| Formação Savânica (4) → Mineração (30) | T23KNT | 114 | +0,0757 | +0,1004 | +0,0079 a +0,1845 | 9,65% |
+| Formação Savânica (4) → Mineração (30) | T23KPT | 18 | +0,1093 | +0,1121 | +0,0901 a +0,1311 | 0,00% |
+
+**Leitura correta:** os valores de NDVI são descritivos e não confirmam nem refutam a transição temática. Em particular, uma média positiva não significa recuperação ambiental em área mapeada como mineração. A diferença pode refletir datas não idênticas, fenologia, precipitação, mistura de pixels, resolução, máscaras, co-registro e incerteza dos produtos.
+
+**Não somar áreas ou pixels entre tiles.** Os tiles Sentinel-2 podem se sobrepor espacialmente; as linhas são mantidas separadas justamente para evitar dupla contagem. Os 14 pixels do grupo T23KPT para 3→30 e os 18 pixels para 4→30 são amostras pequenas e não sustentam inferência robusta.
+
+O cruzamento não é matriz de confusão, não usa limiar de detecção congelado, não estima precisão/recall/F1/IoU e não é validação independente. MapBiomas é referência temática anual, não verdade de campo. A finalidade desta etapa é caracterizar o comportamento do sinal espectral em transições cartográficas para orientar inspeção humana.
+
 ## Limitações e próximos critérios
 
 1. A cobertura SCL passou por triagem espacial, mas cada cena ainda precisa de inspeção visual de nuvens, sombras, haze, saturação, água, fogo e bordas.
