@@ -36,8 +36,8 @@ def test_cpu_pipeline_generates_traceable_report(tmp_path):
     source = tmp_path / "aurora-smoke.png"
     Image.fromarray(pixels).save(source)
 
-    original, overlay, index_image, archive_path, report_json = (
-        core.run_analysis(str(source), n_clusters=4)
+    original, overlay, index_image, archive_path, report_json = core.run_analysis(
+        str(source), n_clusters=4
     )
 
     try:
@@ -55,9 +55,7 @@ def test_cpu_pipeline_generates_traceable_report(tmp_path):
                 "overlay.png",
             }.issubset(names)
 
-            bundled_report = json.loads(
-                archive.read("analysis_report.json")
-            )
+            bundled_report = json.loads(archive.read("analysis_report.json"))
             assert bundled_report["analysis"]["effective_clusters"] == 4
     finally:
         Path(archive_path).unlink(missing_ok=True)
