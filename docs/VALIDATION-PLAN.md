@@ -49,3 +49,16 @@ The GitHub Actions workflow `.github/workflows/geotiff-benchmark.yml` publishes 
 ## Evidence record
 
 The main CI workflow is `.github/workflows/ci.yml`. Inspect its latest run for the commit under review before claiming the revision passes. A successful test/build run is engineering evidence, not independent scientific validation.
+
+
+## Independent reference sample implementation
+
+The repository now provides `scripts/independent_validation.py`:
+
+- `prepare` creates a spatially distributed, prediction-stratified probability sample with reproducible seed, source-raster SHA-256, block identifiers and area-expansion weights.
+- `evaluate` requires independent reference labels, confidence, source, acquisition date and interpreter; it produces an area-weighted confusion matrix, class metrics and stratified spatial-block bootstrap intervals.
+- Uncertain/unlabeled samples are counted and excluded from the primary estimator; low-confidence labels must be marked `U`.
+
+This is an implementation of the evaluation workflow, not a validation result. Brumadinho still requires (1) a frozen binary prediction product and target definition, (2) licensed/date-appropriate independent reference imagery or field observations, and (3) expert interpretation/adjudication. MapBiomas cannot be used as independent truth to validate its own transition map.
+
+See [independent reference labeling protocol](INDEPENDENT-REFERENCE-LABELING.md).
