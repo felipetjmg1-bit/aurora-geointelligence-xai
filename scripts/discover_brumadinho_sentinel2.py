@@ -27,6 +27,7 @@ PERIODS = {
     "2025_dry_season": "2025-05-01T00:00:00Z/2025-10-31T23:59:59Z",
 }
 MAX_CLOUD = 40.0
+MAX_PAIR_CLOUD = 5.0
 TIMEOUT = 60
 
 
@@ -150,12 +151,16 @@ def main() -> int:
         candidates = []
         for a in before_tile:
             da = datetime.fromisoformat(a["datetime"].replace("Z", "+00:00"))
+            cloud_a = a["cloud_cover_scene_percent_as_reported"]
+            if cloud_a is None or not 0 <= cloud_a <= MAX_PAIR_CLOUD:
+                continue
             for b in after_tile:
                 db = datetime.fromisoformat(b["datetime"].replace("Z", "+00:00"))
-                day_gap = abs(da.timetuple().tm_yday - db.timetuple().tm_yday)
-                cloud_a = a["cloud_cover_scene_percent_as_reported"]
                 cloud_b = b["cloud_cover_scene_percent_as_reported"]
-                cloud_sum = (cloud_a if cloud_a is not None else 100.0) + (cloud_b if cloud_b is not None else 100.0)
+                if cloud_b is None or not 0 <= cloud_b <= MAX_PAIR_CLOUD:
+                    continue
+                day_gap = abs(da.timetuple().tm_yday - db.timetuple().tm_yday)
+                cloud_sum = cloud_a + cloud_b
                 candidates.append((day_gap, cloud_sum, a, b))
         if candidates:
             day_gap, cloud_sum, a, b = min(candidates, key=lambda x: (x[0], x[1]))
@@ -164,7 +169,7 @@ def main() -> int:
                 "seasonal_day_of_year_gap": day_gap,
                 "2024_candidate": a,
                 "2025_candidate": b,
-                "selection_note": "closest seasonal day first, then lowest sum of catalog cloud-cover values; inspect AOI pixels before acceptance",
+                "selection_note": "only scenes with eo:cloud_cover between 0 and 5 percent; closest seasonal day first, then lowest cloud-cover sum; inspect AOI pixels before acceptance",
             })
     result["candidate_same_tile_pairs"] = pairs
     output = Path(sys.argv[1] if len(sys.argv) > 1 else "brumadinho-sentinel2-scenes.json")
