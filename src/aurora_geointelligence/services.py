@@ -3,6 +3,7 @@ from __future__ import annotations
 import json
 import os
 import tempfile
+import zipfile
 from pathlib import Path
 from typing import Any
 
@@ -14,9 +15,12 @@ from .security import (cleanup_expired_temp_files, governance_notice, sanitize_r
     validate_public_https_url, validate_upload)
 from .sentinel2_ingest import build_sentinel2_stack
 
+def _redaction_enabled() -> bool:
+    return os.getenv("AURORA_REDACT_REPORT_METADATA", "0").strip().lower() in {"1", "true", "yes", "on"}
+
 def _report_json(report: dict[str, Any], *, redact_metadata: bool | None = None) -> str:
     if redact_metadata is None:
-        redact_metadata = os.getenv("AURORA_REDACT_REPORT_METADATA", "0").strip().lower() in {"1", "true", "yes", "on"}
+        redact_metadata = _redaction_enabled()
     output = sanitize_report_metadata(report, enabled=redact_metadata)
     output["governance_notice"] = governance_notice()
     return json.dumps(output, ensure_ascii=False, indent=2)
@@ -30,8 +34,29 @@ def _temporary_path(prefix: str, suffix: str) -> str:
 def analyze_upload(path, n_clusters=5, index_type=None, band_a=None, band_b=None):
     cleanup_expired_temp_files()
     source = validate_upload(path)
-    return core.run_analysis(str(source), int(n_clusters), index_type or None,
-        int(band_a) if band_a is not None else None, int(band_b) if band_b is not None else None)
+    original, overlay, index_image, archive_path, report_json = core.run_analysis(
+        str(source), int(n_clusters), index_type or None,
+        int(band_a) if band_a is not None else None,
+        int(band_b) if band_b is not None else None,
+    )
+    report = json.loads(report_json)
+    final_report_json = _report_json(report)
+    # Keep the report shown in Gradio identical to the report inside the ZIP.
+    fd, final_archive = tempfile.mkstemp(prefix="aurora-analysis-package-", suffix=".zip")
+    os.close(fd)
+    try:
+        with zipfile.ZipFile(archive_path, "r") as source_zip, zipfile.ZipFile(
+            final_archive, "w", compression=zipfile.ZIP_DEFLATED
+        ) as target_zip:
+            for item in source_zip.infolist():
+                if item.filename != "analysis_report.json":
+                    target_zip.writestr(item, source_zip.read(item.filename))
+            target_zip.writestr("analysis_report.json", final_report_json)
+        Path(archive_path).unlink(missing_ok=True)
+    except Exception:
+        Path(final_archive).unlink(missing_ok=True)
+        raise
+    return original, overlay, index_image, final_archive, final_report_json
 
 def inspect_environment(path, *, redact_metadata=False):
     cleanup_expired_temp_files()
