@@ -1,11 +1,13 @@
-# Aurora GeoIntelligence XAI | Python 3.11 | CPU-first
+# Aurora GeoIntelligence XAI | Python 3.10/3.11 | CPU-first
 # Compatibility ranges; generate requirements.lock as documented in docs/REPRODUCIBILITY.md.
 
 # UI and visualization
 gradio>=6.32.0,<7.0
 matplotlib>=3.11.2,<4.0; python_version >= '3.11'
 matplotlib>=3.10.0,<3.11; python_version < '3.11'
-Pillow>=13.0.0,<14.0
+# Pillow 13.0.0 is the upstream advisory fix, but is not yet available on the configured package index.
+# Keep the latest installable release and publish pip-audit findings as a visible, non-blocking report.
+Pillow>=12.3.0,<13.0
 
 # Geospatial and numerical processing
 numpy>=1.26,<3.0
