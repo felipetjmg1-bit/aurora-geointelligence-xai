@@ -25,6 +25,19 @@ A descoberta de cenas usa o catálogo STAC público Element84 Earth Search, cole
 
 Registrar para cada cena: ID, timestamp UTC, tile MGRS, cobertura de nuvens declarada, baseline de processamento, links dos assets, hashes dos arquivos efetivamente obtidos, escala/offset e máscara SCL inspecionada.
 
+## Área piloto inicial: Brumadinho
+
+- Município IBGE: 3109006.
+- Limite municipal: malha municipal oficial do IBGE via API de Malhas, GeoJSON, qualidade intermediária.
+- Área territorial de referência: 640,63 km² (IBGE, referência 2025).
+- Script de descoberta: `scripts/discover_brumadinho_sentinel2.py`.
+- Automação: `.github/workflows/brumadinho-data-discovery.yml`.
+- Períodos iniciais para comparação sazonal: maio a outubro de 2024 e maio a outubro de 2025.
+- Filtro inicial: cobertura de nuvens da cena inferior a 40%; é apenas triagem de cena, não mede nuvens sobre Brumadinho especificamente.
+- O workflow gera um artefato JSON com IDs STAC, datas, tile MGRS, cobertura de nuvens e links de assets B04, B08 e SCL, quando disponíveis.
+
+A descoberta é somente de metadados. A execução não baixa pixels, não calcula índices e não constitui resultado ambiental. Escolher cenas finais exige conferir cobertura efetiva da AOI, nuvens/sombras na própria área, co-registro e compatibilidade sazonal.
+
 ## Desenho do estudo
 
 1. Definir e congelar um polígono de estudo pequeno e reproduzível, preferencialmente uma AOI de 5 a 25 km² para o primeiro ensaio.
