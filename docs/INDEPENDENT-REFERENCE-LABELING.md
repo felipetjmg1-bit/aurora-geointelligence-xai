@@ -115,3 +115,11 @@ O catálogo do INPE disponibiliza a coleção STAC pública `CB4A-WPM-L4-DN-1` (
 - Coleção STAC L2 (não ortorretificada como L4): https://data.inpe.br/bdc/stac/v1/collections/CB4A-WPM-L2-DN-1
 
 **Não foi confirmada ainda a disponibilidade de cenas CBERS-4A/WPM sobre todos os pontos amostrais de Brumadinho em datas específicas de 2024 e 2025.** Antes da interpretação, consultar o STAC por interseção espacial e intervalo temporal, verificar cobertura, nuvens, qualidade geométrica, licença e datas. Não substituir lacunas temporais por imagens de datas muito distantes sem registrar a limitação. A banda PAN de 2 m pode apoiar interpretação de feições; as bandas multiespectrais são 8 m e não devem ser descritas como 2 m.
+
+## Integridade do desenho amostral (fingerprint)
+
+A partir do schema 1.1.0, o sidecar `.design.json` registra `sample_design_sha256`, calculado sobre os campos imutáveis da seleção: ID, classe prevista, linha/coluna, coordenadas, CRS, bloco, população por bloco, número de blocos e peso de expansão.
+
+O comando `evaluate` recalcula esse fingerprint antes das métricas. Assim, é possível preencher ou corrigir os campos de interpretação (rótulo, confiança, fonte, datas, intérprete e notas), mas alterações em coordenadas, classes, blocos ou pesos interrompem a avaliação.
+
+Esse controle detecta alterações acidentais ou não documentadas no CSV em relação ao sidecar. **Não é assinatura digital nem prova de autoria**: CSV e sidecar ainda precisam ser preservados em armazenamento confiável, com controle de acesso e atestação/assinatura externa para cadeia de custódia forte.

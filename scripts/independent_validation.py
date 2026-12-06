@@ -28,6 +28,25 @@ FIELDS = [
     "design_weight",
 ]
 
+# Immutable fields defining the probability sample.
+DESIGN_FIELDS = (
+    "sample_id", "prediction", "pixel_row", "pixel_col", "x", "y", "crs",
+    "block_id", "stratum_population_pixels", "stratum_blocks",
+    "sampled_blocks", "design_weight",
+)
+
+
+def sample_design_fingerprint(records: list[dict]) -> str:
+    canonical = [
+        {field: str(record.get(field, "")) for field in DESIGN_FIELDS}
+        for record in sorted(records, key=lambda item: str(item.get("sample_id", "")))
+    ]
+    payload = json.dumps(
+        canonical, ensure_ascii=False, sort_keys=True, separators=(",", ":")
+    ).encode("utf-8")
+    return hashlib.sha256(payload).hexdigest()
+
+
 
 def sha256(path: Path) -> str:
     digest = hashlib.sha256()
@@ -177,6 +196,8 @@ def prepare_sample(
         "random_state": random_state,
         "strata": design_summary,
         "sample_count": len(rows_out),
+        "sample_design_sha256": sample_design_fingerprint(rows_out),
+        "design_fingerprint_fields": list(DESIGN_FIELDS),
         "labeling_warning": (
             "No reference labels were generated. Interpret every point using independent, "
             "date-appropriate higher-resolution imagery or field evidence. Do not use the "
@@ -287,6 +308,11 @@ def evaluate_sample(
     design = json.loads(sidecar.read_text(encoding="utf-8"))
     if design.get("sample_count") != len(records):
         raise ValueError("A quantidade de linhas do CSV não corresponde ao desenho amostral registrado.")
+    expected_fingerprint = design.get("sample_design_sha256")
+    if not expected_fingerprint:
+        raise ValueError("Desenho amostral sem fingerprint; gere novamente a amostra com esta versão.")
+    if sample_design_fingerprint(records) != expected_fingerprint:
+        raise ValueError("Desenho amostral foi alterado: coordenadas, classes, blocos ou pesos divergentes.")
     strata = {0: [], 1: []}
     for row in valid:
         strata[row["prediction"]].append(row)
@@ -341,6 +367,7 @@ def evaluate_sample(
         "sample_csv": sample_csv.name,
         "sample_csv_sha256": sha256(sample_csv),
         "sampling_design_sha256": sha256(sidecar),
+        "sample_design_sha256": design.get("sample_design_sha256"),
         "prediction_raster": design.get("prediction_raster"),
         "sampling_design": {
             "method": design.get("sampling_method"),

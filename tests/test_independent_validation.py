@@ -119,3 +119,44 @@ def test_evaluate_sample_rejects_missing_reference_provenance(tmp_path):
         writer.writerows(rows)
     with pytest.raises(ValueError, match="Proveniência incompleta"):
         evaluate_sample(sample, tmp_path / "report.json", bootstrap_repeats=100)
+
+
+def test_evaluate_sample_rejects_modified_sampling_design_but_allows_labels(tmp_path):
+    values = np.zeros((256, 256), dtype=np.uint8)
+    block = 32
+    for row in range(0, 256, block):
+        for col in range(0, 256, block):
+            values[row:row + block, col:col + block] = (
+                1 if ((row // block + col // block) % 2) else 0
+            )
+    raster = write_prediction(tmp_path / "prediction.tif", values)
+    sample = tmp_path / "sample.csv"
+    prepare_sample(raster, sample, block_size=block, max_blocks_per_class=30, random_state=29)
+
+    with sample.open(newline="", encoding="utf-8") as stream:
+        reader = csv.DictReader(stream)
+        rows = list(reader)
+        fields = reader.fieldnames
+    for row in rows:
+        row["reference_label"] = row["prediction"]
+        row["reference_confidence"] = "high"
+        row["reference_source"] = "Independent orthophoto, licensed"
+        row["reference_date_before"] = "2024-08-15"
+        row["reference_date_after"] = "2025-08-15"
+        row["interpreter"] = "reviewer-01"
+
+    # Reference annotation is expected to change; sample geometry/design is not.
+    with sample.open("w", newline="", encoding="utf-8") as stream:
+        writer = csv.DictWriter(stream, fieldnames=fields)
+        writer.writeheader()
+        writer.writerows(rows)
+    report = evaluate_sample(sample, tmp_path / "valid-report.json", bootstrap_repeats=100)
+    assert report["sample_design_sha256"]
+
+    rows[0]["x"] = str(float(rows[0]["x"]) + 10.0)
+    with sample.open("w", newline="", encoding="utf-8") as stream:
+        writer = csv.DictWriter(stream, fieldnames=fields)
+        writer.writeheader()
+        writer.writerows(rows)
+    with pytest.raises(ValueError, match="Desenho amostral foi alterado"):
+        evaluate_sample(sample, tmp_path / "tampered-report.json", bootstrap_repeats=100)
