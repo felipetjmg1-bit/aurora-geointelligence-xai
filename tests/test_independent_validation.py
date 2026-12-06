@@ -110,7 +110,8 @@ def test_evaluate_sample_rejects_missing_reference_provenance(tmp_path):
         row["reference_label"] = row["prediction"]
         row["reference_confidence"] = "high"
         row["reference_source"] = ""
-        row["reference_date"] = "2025-08-15"
+        row["reference_date_before"] = "2024-08-15"
+        row["reference_date_after"] = "2025-08-15"
         row["interpreter"] = "reviewer-01"
     with sample.open("w", newline="", encoding="utf-8") as stream:
         writer = csv.DictWriter(stream, fieldnames=fields)
