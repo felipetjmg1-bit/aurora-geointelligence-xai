@@ -103,3 +103,15 @@ Para decisões públicas, fiscalização, sanção ou licenciamento, esta valida
 “Plataforma CPU-first de análise geoespacial e produção de evidências rastreáveis, com processamento real de Sentinel-2 e MapBiomas no piloto de Brumadinho. O protocolo de validação independente está implementado; a interpretação das amostras e a validação externa ainda estão pendentes.”
 
 Não publicar métricas de desempenho do Aurora até que o relatório independente seja produzido e revisado.
+
+
+## Fonte pública candidata para Brumadinho: INPE CBERS-4A/WPM
+
+O catálogo do INPE disponibiliza a coleção STAC pública `CB4A-WPM-L4-DN-1` (CBERS-4A/WPM Level-4-DN). O produto L4 é ortorretificado; inclui banda pancromática de 2 m e bandas multiespectrais de 8 m, com licença CC BY 4.0 indicada na coleção. É uma fonte candidata de interpretação visual independente do Sentinel-2 e do MapBiomas, desde que as cenas realmente cubram os pontos selecionados e tenham datas adequadas.
+
+- Página técnica INPE: https://data.inpe.br/dados/cbers-4a/
+- Coleção STAC L4: https://data.inpe.br/bdc/stac/v1/collections/CB4A-WPM-L4-DN-1
+- Catálogo de imagens: https://www.dgi.inpe.br/catalogo/explore
+- Coleção STAC L2 (não ortorretificada como L4): https://data.inpe.br/bdc/stac/v1/collections/CB4A-WPM-L2-DN-1
+
+**Não foi confirmada ainda a disponibilidade de cenas CBERS-4A/WPM sobre todos os pontos amostrais de Brumadinho em datas específicas de 2024 e 2025.** Antes da interpretação, consultar o STAC por interseção espacial e intervalo temporal, verificar cobertura, nuvens, qualidade geométrica, licença e datas. Não substituir lacunas temporais por imagens de datas muito distantes sem registrar a limitação. A banda PAN de 2 m pode apoiar interpretação de feições; as bandas multiespectrais são 8 m e não devem ser descritas como 2 m.
