@@ -3,8 +3,9 @@
 
 # UI and visualization
 gradio>=6.32.0,<7.0
-matplotlib>=3.11.2,<4.0
-Pillow>=12.3.0,<13.0
+matplotlib>=3.11.2,<4.0; python_version >= '3.11'
+matplotlib>=3.10.0,<3.11; python_version < '3.11'
+Pillow>=13.0.0,<14.0
 
 # Geospatial and numerical processing
 numpy>=1.26,<3.0
