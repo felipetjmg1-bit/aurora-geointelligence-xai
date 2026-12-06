@@ -25,7 +25,8 @@ from statistics import median
 import numpy as np
 import rasterio
 from rasterio.mask import mask
-from rasterio.warp import Resampling, reproject, transform_geom
+from rasterio.warp import Resampling, calculate_default_transform, reproject, transform_geom
+from rasterio.features import geometry_mask
 
 IBGE_CODE = "3109006"
 IBGE_URL = (
@@ -172,14 +173,15 @@ def process_scene(scene, geometry, year, tile):
             if red_transform != nir_transform or red_arr.shape != nir_arr.shape:
                 raise RuntimeError(f"B04/B08 crop mismatch in {scene['id']}")
             with rasterio.open(scene["scl"]) as scl_src:
-                scl_proj = transform_geom("EPSG:4674", scl_src.crs, geometry, precision=6)
-                scl_arr, scl_transform = mask(scl_src, [scl_proj], crop=True, filled=True, nodata=0)
+                # Reproject the full SCL source window directly to the B04 crop grid.
+                # This avoids introducing a second crop-origin mismatch at 20 m.
                 scl_aligned = np.zeros(red_arr.shape[1:], dtype=np.uint8)
                 reproject(
-                    source=scl_arr[0], destination=scl_aligned,
-                    src_transform=scl_transform, src_crs=scl_src.crs,
+                    source=rasterio.band(scl_src, 1), destination=scl_aligned,
+                    src_transform=scl_src.transform, src_crs=scl_src.crs,
                     dst_transform=red_transform, dst_crs=red_src.crs,
-                    src_nodata=0, dst_nodata=0, resampling=Resampling.nearest,
+                    src_nodata=scl_src.nodata if scl_src.nodata is not None else 0,
+                    dst_nodata=0, resampling=Resampling.nearest,
                 )
             red_scale = red_src.scales[0] if red_src.scales else 1.0
             nir_scale = nir_src.scales[0] if nir_src.scales else 1.0
@@ -188,10 +190,17 @@ def process_scene(scene, geometry, year, tile):
             red = red_arr[0].astype(np.float32) * red_scale + red_offset
             nir = nir_arr[0].astype(np.float32) * nir_scale + nir_offset
             # SCL valid classes for vegetation/bare-soil NDVI screening.
-            valid_scl = np.isin(scl_aligned, [4, 5, 7])
-            valid = (red_arr[0] != 0) & (nir_arr[0] != 0) & valid_scl & ((nir + red) != 0)
+            valid_scl = np.isin(scl_aligned, [4, 5])
+            denominator = nir + red
+            with np.errstate(divide="ignore", invalid="ignore"):
+                candidate_ndvi = (nir - red) / denominator
+            valid = (
+                (red_arr[0] != 0) & (nir_arr[0] != 0) & valid_scl
+                & np.isfinite(candidate_ndvi) & (denominator > 0.02)
+                & (candidate_ndvi >= -1.0) & (candidate_ndvi <= 1.0)
+            )
             ndvi = np.full(red.shape, -9999.0, dtype=np.float32)
-            ndvi[valid] = (nir[valid] - red[valid]) / (nir[valid] + red[valid])
+            ndvi[valid] = candidate_ndvi[valid]
             profile = red_src.profile.copy()
             profile.update(driver="GTiff", height=ndvi.shape[0], width=ndvi.shape[1],
                            transform=red_transform, count=1, dtype="float32",
@@ -205,7 +214,7 @@ def process_scene(scene, geometry, year, tile):
                     mgrs_tile=tile, source_collection=COLLECTION,
                     red_scale=red_scale, red_offset=red_offset,
                     nir_scale=nir_scale, nir_offset=nir_offset,
-                    scl_valid_classes="4,5,7",
+                    scl_valid_classes="4,5",
                     processing_note="NDVI masked by SCL; municipal clip; no causal inference",
                 )
             valid_count = int(valid.sum())
@@ -219,7 +228,7 @@ def process_scene(scene, geometry, year, tile):
                 "crs": str(red_src.crs), "resolution_m": [abs(red_src.transform.a), abs(red_src.transform.e)],
                 "shape": list(ndvi.shape), "red_scale": red_scale, "red_offset": red_offset,
                 "nir_scale": nir_scale, "nir_offset": nir_offset,
-                "scl_valid_classes": [4, 5, 7], "scl_counts": scl_counts,
+                "scl_valid_classes": [4, 5], "scl_counts": scl_counts,
                 "valid_pixel_count": valid_count, "total_crop_pixel_count": total,
                 "valid_pixel_fraction": valid_count / total if total else 0,
                 "ndvi_mean": float(vals.mean()) if valid_count else None,
@@ -285,6 +294,83 @@ def discover_mapbiomas(geometry):
     return result
 
 
+def compare_mapbiomas(downloads, geometry):
+    """Reproject annual categorical WCS rasters to a common 30 m UTM grid and count transitions."""
+    by_year = {x["year"]: x for x in downloads if x.get("status") == "downloaded_bbox"}
+    if not all(y in by_year for y in ("2024", "2025")):
+        return {"status": "not_computed", "reason": "Both MapBiomas annual GeoTIFFs were not downloaded."}
+    paths = {y: Path(by_year[y]["path"]) for y in ("2024", "2025")}
+    with rasterio.open(paths["2024"]) as a, rasterio.open(paths["2025"]) as b:
+        if a.crs is None or b.crs is None:
+            return {"status": "not_computed", "reason": "MapBiomas WCS raster has no CRS."}
+        bounds = (min(a.bounds.left, b.bounds.left), min(a.bounds.bottom, b.bounds.bottom),
+                  max(a.bounds.right, b.bounds.right), max(a.bounds.top, b.bounds.top))
+        dst_crs = "EPSG:32723"
+        dst_transform, width, height = calculate_default_transform(
+            a.crs, dst_crs, a.width, a.height, *a.bounds, resolution=30
+        )
+        # Use the exact same target grid for both annual categorical rasters.
+        arrays = {}
+        for year, src in (("2024", a), ("2025", b)):
+            dest = np.zeros((height, width), dtype=np.uint8)
+            reproject(
+                source=rasterio.band(src, 1), destination=dest,
+                src_transform=src.transform, src_crs=src.crs,
+                dst_transform=dst_transform, dst_crs=dst_crs,
+                src_nodata=src.nodata if src.nodata is not None else 0,
+                dst_nodata=0, resampling=Resampling.nearest,
+            )
+            arrays[year] = dest
+    geom_utm = transform_geom("EPSG:4674", dst_crs, geometry, precision=6)
+    inside = geometry_mask([geom_utm], out_shape=(height, width), transform=dst_transform, invert=True)
+    valid = inside & (arrays["2024"] != 0) & (arrays["2025"] != 0)
+    if not valid.any():
+        return {"status": "not_computed", "reason": "No overlapping valid pixels inside Brumadinho."}
+    before, after = arrays["2024"][valid], arrays["2025"][valid]
+    pairs = np.stack((before.astype(np.uint32), after.astype(np.uint32)), axis=1)
+    unique, counts = np.unique(pairs, axis=0, return_counts=True)
+    transitions = []
+    for (from_code, to_code), count in zip(unique.tolist(), counts.tolist()):
+        transitions.append({
+            "from_class": int(from_code), "to_class": int(to_code),
+            "pixel_count": int(count), "area_ha_approx": float(count * 0.09),
+        })
+    transitions.sort(key=lambda x: x["pixel_count"], reverse=True)
+    special = {
+        "forest_formation_3_to_mining_30": sum(x["pixel_count"] for x in transitions if x["from_class"] == 3 and x["to_class"] == 30),
+        "savanna_formation_4_to_mining_30": sum(x["pixel_count"] for x in transitions if x["from_class"] == 4 and x["to_class"] == 30),
+    }
+    profile = {
+        "driver": "GTiff", "height": height, "width": width, "count": 1,
+        "dtype": "uint32", "crs": dst_crs, "transform": dst_transform,
+        "nodata": 0, "compress": "deflate", "tiled": True, "BIGTIFF": "IF_SAFER",
+    }
+    transition_raster = OUT / "mapbiomas_transition_2024_2025_30m.tif"
+    encoded = np.zeros((height, width), dtype=np.uint32)
+    encoded[valid] = before.astype(np.uint32) * 1000 + after.astype(np.uint32)
+    with rasterio.open(transition_raster, "w", **profile) as dst:
+        dst.write(encoded, 1)
+        dst.set_band_description(1, "MapBiomas 2024 class * 1000 + MapBiomas 2025 class")
+    return {
+        "status": "computed",
+        "source_years": ["2024", "2025"],
+        "source_crs": "EPSG:4674 (IDE-Sisema WCS)",
+        "analysis_crs": dst_crs, "resolution_m": 30,
+        "valid_municipal_pixels": int(valid.sum()),
+        "area_ha_approx": float(valid.sum() * 0.09),
+        "pixel_area_ha_approx": 0.09,
+        "transition_count": len(transitions),
+        "transitions": transitions,
+        "priority_transitions": {
+            key: {"pixels": int(value), "area_ha_approx": float(value * 0.09)}
+            for key, value in special.items()
+        },
+        "transition_raster": str(transition_raster),
+        "transition_raster_sha256": sha256(transition_raster),
+        "note": "MapBiomas class transitions are thematic map differences, not field-verified change or causal evidence. Approximate 0.09 ha per 30 m pixel.",
+    }
+
+
 def main():
     boundary_doc = get_json(IBGE_URL)
     geometry = geojson_geometry(boundary_doc)
@@ -335,6 +421,7 @@ def main():
             })
 
     mapbiomas = discover_mapbiomas(geometry)
+    mapbiomas_comparison = compare_mapbiomas(mapbiomas.get("downloads", []), geometry)
     report = {
         "study_area": "Brumadinho, Minas Gerais, Brazil",
         "ibge_code": IBGE_CODE, "boundary_source": IBGE_URL,
@@ -342,10 +429,11 @@ def main():
         "sentinel_collection": COLLECTION, "sentinel_cloud_screen_percent": MAX_CLOUD_PERCENT,
         "sentinel_scene_reports": reports, "ndvi_comparisons": comparisons,
         "mapbiomas_wcs": mapbiomas,
+        "mapbiomas_transition_analysis": mapbiomas_comparison,
         "limitations": [
             "NDVI differences are screening signals, not proof of deforestation, degradation, mining expansion, or causality.",
             "Scene-level cloud cover is not AOI-level cloud fraction; SCL filtering is applied and its class counts are reported.",
-            "MapBiomas WCS retrieval is attempted but must be checked for successful coverage download and correct CRS/grid.",
+            "MapBiomas WCS annual layers were reprojected with nearest-neighbour to a common 30 m UTM grid and compared inside the municipal polygon; class transitions remain map-to-map differences, not field truth.",
             "MapBiomas is a thematic reference product, not field truth. No accuracy metric is claimed by this processing stage.",
             "The municipal boundary is a large AOI; each COG is read by the geometry window rather than downloaded as a complete tile.",
         ],
