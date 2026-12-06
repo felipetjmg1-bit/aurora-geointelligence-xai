@@ -34,7 +34,7 @@ O projeto oferece um fluxo local e reproduzível para explorar imagens PNG, JPEG
 - Cálculo opcional de índice espectral por janela e exportação GeoTIFF quando solicitado.
 - Cálculo opcional de NDVI/MNDWI somente quando a pessoa usuária seleciona explicitamente as bandas.
 - Relatório JSON e pacote de resultados com imagens derivadas.
-- Testes existentes em `tests/test_core.py`.
+- Suíte `pytest` com cenas GeoTIFF sintéticas para análise, alinhamento temporal, NDVI/SCL, validação MapBiomas, holdout espacial, segurança de uploads/URLs e integração dos serviços.
 
 **CPU-first:** o fluxo obrigatório usa NumPy, Rasterio e scikit-learn clássico; não adiciona PyTorch, TensorFlow nem exige GPU. Adaptadores de foundation models permanecem opcionais e não carregam checkpoints automaticamente.
 
@@ -76,8 +76,8 @@ Exemplo de configuração espectral: para NDVI, informe A=NIR e B=vermelho; para
 ## Estrutura
 
 - `app.py`: interface Gradio.
-- `src/aurora_geointelligence/`: núcleo de análise.
-- `tests/`: testes automatizados existentes.
+- `src/aurora_geointelligence/`: núcleo numérico, validação e camada de serviços/segurança.
+- `tests/`: testes unitários e de integração com dados sintéticos.
 - `docs/`: arquitetura, governança de dados, segurança, limitações e protocolo de validação.
 - `examples/`: material de demonstração.
 - `assets/`: diagramas e imagens do projeto.
@@ -106,7 +106,7 @@ Por padrão, são gerados GeoTIFFs sintéticos de 512², 1024², 2048² e 4096²
 
 ## Dependências, lockfile e validação
 
-As faixas compatíveis de Python 3.11 estão em `requirements.txt`. Gere `requirements.lock` com hashes dentro de Docker usando o procedimento exato em [docs/REPRODUCIBILITY.md](docs/REPRODUCIBILITY.md). O Dockerfile prioriza esse lockfile quando ele estiver presente; enquanto não for gerado e versionado, usa `requirements.txt`. Não declaramos um lockfile gerado ou validado antes de executar a resolução e a suíte no ambiente-alvo.
+As faixas compatíveis de Python 3.11 estão em `requirements.txt`. Gere `requirements.lock` com hashes em Python 3.11 usando o workflow [Resolve Python 3.11 dependency lock](.github/workflows/resolve-lockfile.yml) ou o procedimento em [docs/REPRODUCIBILITY.md](docs/REPRODUCIBILITY.md). O Dockerfile prioriza esse lockfile quando ele estiver presente; enquanto não for gerado e versionado, usa `requirements.txt`. Não declaramos um lockfile gerado ou validado antes de executar a resolução e a suíte no ambiente-alvo.
 
 A camada `services.py` coordena os módulos já existentes; `security.py` valida extensões, tamanho, URLs HTTPS/hosts e oferece redação opcional de metadados. Configure `AURORA_MAX_UPLOAD_MB` para limitar uploads e `AURORA_REDACT_REPORT_METADATA=1` para redigir campos identificadores nos relatórios. A validação DNS reduz SSRF, mas não substitui firewall/egress policy, autenticação ou revisão de segurança.
 
