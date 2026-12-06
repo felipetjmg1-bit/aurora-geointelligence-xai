@@ -122,6 +122,7 @@ Impulso Digital Soluções em IA · [GitHub](https://github.com/felipetjmg1-bit)
 ## Validação e desenvolvimento
 
 - [Protocolo de avaliação científica e holdout espacial](docs/SCIENTIFIC-VALIDATION.md)
+- [Protocolo de piloto ambiental com dados reais de Minas Gerais](docs/MINAS-GERAIS-PILOT.md)
 - [Plano de validação e critérios de release](docs/VALIDATION-PLAN.md)
 - [Workflow CPU CI](.github/workflows/ci.yml)
 
