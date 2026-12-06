@@ -43,3 +43,12 @@ pytest -q
 ```
 
 Só considere o lockfile validado depois de executar pip check e a suíte de testes no mesmo ambiente que será publicado. Lockfile não é evidência de validação científica.
+
+## Controles de privacidade e temporários
+
+- AURORA_MAX_UPLOAD_MB define o limite de tamanho dos arquivos (padrão: 100 MB; permitido: 1 a 4096 MB).
+- AURORA_REDACT_REPORT_METADATA=1 ativa a redação de campos identificadores, como nomes de arquivo, endereços de contato e URLs de assets, nos relatórios criados pela camada de serviços.
+- AURORA_STAC_ALLOWED_HOSTS permite configurar hosts HTTPS autorizados, separados por vírgula. O padrão contempla o catálogo Earth Search e endpoints AWS usados para os assets públicos.
+- Arquivos temporários Aurora antigos são removidos na próxima chamada de serviço, com retenção padrão de 24 horas. Eles não são apagados imediatamente porque a interface Gradio precisa disponibilizar os arquivos de saída para download.
+
+Esses controles são medidas técnicas auxiliares. Não implementam autenticação, autorização multiusuário, política de retenção institucional, avaliação de impacto ou conformidade LGPD por si sós.
