@@ -10,6 +10,7 @@ import json
 import sys
 import time
 from datetime import datetime, timezone
+import re
 from pathlib import Path
 from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
@@ -81,13 +82,15 @@ def summarize_item(item: dict) -> dict:
     props = item.get("properties", {})
     assets = item.get("assets", {})
     wanted = ("red", "nir", "scl", "visual", "thumbnail")
+    item_id = item.get("id") or ""
+    tile_match = re.search(r"_(T\d{2}[A-Z]{3})_", item_id)
     return {
-        "id": item.get("id"),
+        "id": item_id,
         "datetime": props.get("datetime"),
         "platform": props.get("platform"),
         "instruments": props.get("instruments"),
-        "mgrs_tile": props.get("s2:mgrs_tile") or props.get("mgrs:tile"),
-        "cloud_cover_scene_percent": props.get("eo:cloud_cover"),
+        "mgrs_tile": props.get("s2:mgrs_tile") or props.get("mgrs:tile") or (tile_match.group(1) if tile_match else None),
+        "cloud_cover_scene_percent_as_reported": props.get("eo:cloud_cover"),
         "assets": {
             key: assets[key].get("href")
             for key in wanted
@@ -119,21 +122,51 @@ def main() -> int:
         "generated_at_utc": datetime.now(timezone.utc).isoformat(),
         "scope": "metadata discovery only; no pixel download or environmental inference",
     }
+    all_scenes: dict[str, list[dict]] = {}
     for label, interval in PERIODS.items():
         raw = search_period(geometry, interval)
         scenes = [summarize_item(item) for item in raw]
         scenes.sort(
             key=lambda x: (
-                x["cloud_cover_scene_percent"] if x["cloud_cover_scene_percent"] is not None else 100.0,
+                x["cloud_cover_scene_percent_as_reported"] if x["cloud_cover_scene_percent_as_reported"] is not None else 100.0,
                 x["datetime"] or "",
             )
         )
+        all_scenes[label] = scenes
         result["periods"][label] = {
             "interval": interval,
             "scene_count": len(scenes),
             "scenes": scenes[:50],
         }
         print(f"{label}: {len(scenes)} candidate scenes")
+
+    # Metadata-only pairing. Actual cloud/shadow and AOI coverage must be checked on pixels.
+    before = all_scenes["2024_dry_season"]
+    after = all_scenes["2025_dry_season"]
+    pairs = []
+    for tile in sorted({s["mgrs_tile"] for s in before + after if s["mgrs_tile"]}):
+        before_tile = [s for s in before if s["mgrs_tile"] == tile and s["datetime"]]
+        after_tile = [s for s in after if s["mgrs_tile"] == tile and s["datetime"]]
+        candidates = []
+        for a in before_tile:
+            da = datetime.fromisoformat(a["datetime"].replace("Z", "+00:00"))
+            for b in after_tile:
+                db = datetime.fromisoformat(b["datetime"].replace("Z", "+00:00"))
+                day_gap = abs(da.timetuple().tm_yday - db.timetuple().tm_yday)
+                cloud_a = a["cloud_cover_scene_percent_as_reported"]
+                cloud_b = b["cloud_cover_scene_percent_as_reported"]
+                cloud_sum = (cloud_a if cloud_a is not None else 100.0) + (cloud_b if cloud_b is not None else 100.0)
+                candidates.append((day_gap, cloud_sum, a, b))
+        if candidates:
+            day_gap, cloud_sum, a, b = min(candidates, key=lambda x: (x[0], x[1]))
+            pairs.append({
+                "mgrs_tile": tile,
+                "seasonal_day_of_year_gap": day_gap,
+                "2024_candidate": a,
+                "2025_candidate": b,
+                "selection_note": "closest seasonal day first, then lowest sum of catalog cloud-cover values; inspect AOI pixels before acceptance",
+            })
+    result["candidate_same_tile_pairs"] = pairs
     output = Path(sys.argv[1] if len(sys.argv) > 1 else "brumadinho-sentinel2-scenes.json")
     output.parent.mkdir(parents=True, exist_ok=True)
     output.write_text(json.dumps(result, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
