@@ -86,7 +86,7 @@ A arquitetura separa interface, orquestração, núcleo numérico e validação 
 - **Qualidade:** Ruff, compilação sintática, matriz Python no GitHub Actions e relatório de cobertura publicado como artefato.
 - **Segurança de dependências:** auditoria automatizada com pip-audit e relatório JSON como artefato. O job é temporariamente não bloqueante quando o índice de pacotes ainda não disponibiliza a versão corrigida indicada pelo aviso; findings continuam visíveis e exigem triagem. Não interprete esse job como ausência de vulnerabilidades.
 
-O CI valida Python 3.10 e 3.11 em runners Ubuntu. A execução em CI comprova compatibilidade técnica dos testes, não acurácia científica em dados ambientais reais.
+O CI valida Python 3.10 e 3.11 em runners Ubuntu. Há uma limitação de segurança conhecida: Pillow 13 exige Python 3.11 ou superior; por isso a matriz Python 3.10 usa Pillow 12.3.0, para o qual o pip-audit registra advisories ainda sem versão corrigida compatível com Python 3.10. Use Python 3.11 para processar imagens não confiáveis até existir uma correção compatível com 3.10. A auditoria é publicada como artefato e permanece não bloqueante somente por essa limitação explícita. A execução em CI comprova compatibilidade técnica dos testes, não acurácia científica em dados ambientais reais.
 
 ## Estrutura
 
