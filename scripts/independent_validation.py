@@ -12,7 +12,7 @@ import hashlib
 import json
 import math
 from collections import defaultdict
-from datetime import datetime, timezone
+from datetime import date, datetime, timezone
 from pathlib import Path
 
 import numpy as np
@@ -68,6 +68,12 @@ def prepare_sample(
             raise ValueError("O raster de predição precisa declarar CRS.")
         if src.crs.is_geographic:
             raise ValueError("Use uma grade projetada em metros para amostragem espacial.")
+        axes = src.crs.axis_info[:2]
+        if len(axes) < 2 or any(
+            not math.isclose(float(axis.unit_conversion_factor or 0), 1.0, rel_tol=1e-6)
+            for axis in axes
+        ):
+            raise ValueError("O CRS projetado precisa usar metros nos dois eixos.")
         for row in range(0, src.height, block_size):
             for col in range(0, src.width, block_size):
                 window = Window(
@@ -144,6 +150,8 @@ def prepare_sample(
             ),
         }
 
+    if any(design_summary[str(cls)]["sampled_blocks"] == 0 for cls in (0, 1)):
+        raise ValueError("A máscara precisa conter pixels válidos das duas classes 0 e 1.")
     output_csv.parent.mkdir(parents=True, exist_ok=True)
     with output_csv.open("w", newline="", encoding="utf-8") as stream:
         writer = csv.DictWriter(stream, fieldnames=FIELDS)
@@ -239,6 +247,12 @@ def evaluate_sample(
             raise ValueError(f"Confiança precisa ser high ou medium em {sample_id}; casos low devem ser U.")
         if not row["reference_source"].strip() or not row["reference_date"].strip() or not row["interpreter"].strip():
             raise ValueError(f"Proveniência incompleta em {sample_id}: fonte, data e intérprete são obrigatórios.")
+        try:
+            date.fromisoformat(row["reference_date"].strip())
+        except ValueError as exc:
+            raise ValueError(f"reference_date deve usar YYYY-MM-DD em {sample_id}.") from exc
+        if not row["block_id"].strip():
+            raise ValueError(f"block_id vazio em {sample_id}.")
         prediction = int(row["prediction"])
         if prediction not in (0, 1):
             raise ValueError(f"Predição inválida em {sample_id}.")
@@ -255,6 +269,12 @@ def evaluate_sample(
 
     if not valid:
         raise ValueError("Nenhuma amostra rotulada com confiança alta/média e proveniência completa.")
+    sidecar = sample_csv.with_suffix(sample_csv.suffix + ".design.json")
+    if not sidecar.exists():
+        raise ValueError("Arquivo de desenho amostral ausente; gere a amostra com o comando prepare.")
+    design = json.loads(sidecar.read_text(encoding="utf-8"))
+    if design.get("sample_count") != len(records):
+        raise ValueError("A quantidade de linhas do CSV não corresponde ao desenho amostral registrado.")
     strata = {0: [], 1: []}
     for row in valid:
         strata[row["prediction"]].append(row)
@@ -308,6 +328,14 @@ def evaluate_sample(
         "method": "area_weighted_stratified_reference_sample_with_spatial_block_bootstrap",
         "sample_csv": sample_csv.name,
         "sample_csv_sha256": sha256(sample_csv),
+        "sampling_design_sha256": sha256(sidecar),
+        "prediction_raster": design.get("prediction_raster"),
+        "sampling_design": {
+            "method": design.get("sampling_method"),
+            "block_size_pixels": design.get("block_size_pixels"),
+            "random_state": design.get("random_state"),
+            "strata": design.get("strata"),
+        },
         "sampled_records": len(records),
         "evaluated_records": len(valid),
         "excluded_uncertain_or_unlabeled": uncertain,
