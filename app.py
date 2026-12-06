@@ -14,38 +14,29 @@ sys.path.insert(0, str(ROOT / "src"))
 import gradio as gr
 import matplotlib.pyplot as plt
 import rasterio
-from aurora_geointelligence.core import run_analysis
-from aurora_geointelligence.environmental_evidence import (
-    inspect_raster, run_change_detection, run_sentinel2_ndvi_change,
+from aurora_geointelligence.services import (
+    analyze_upload, inspect_environment as inspect_environment_service,
+    compare_environment as compare_environment_service,
+    monitor_sentinel2, discover_sentinel2 as discover_sentinel2_service,
+    assemble_sentinel2_assets as assemble_sentinel2_assets_service,
+    validate_mapbiomas as validate_mapbiomas_service,
 )
-from aurora_geointelligence.data_catalog import search_sentinel2_l2a
-from aurora_geointelligence.environmental_validation import evaluate_change_against_reference
-from aurora_geointelligence.sentinel2_ingest import build_sentinel2_stack
 
 
 def analyze(upload, n_clusters, index_type, band_a, band_b):
     if not upload:
         raise gr.Error("Envie uma imagem PNG, JPEG, TIFF ou GeoTIFF.")
     try:
-        return run_analysis(
-            upload,
-            int(n_clusters),
-            index_type or None,
-            int(band_a) if band_a is not None else None,
-            int(band_b) if band_b is not None else None,
-        )
-    except (ValueError, OSError) as exc:
-        raise gr.Error(str(exc)) from exc
-    except Exception as exc:  # keep UI errors legible; details remain in server logs
-        print(f"Analysis failed: {type(exc).__name__}: {exc}", file=sys.stderr)
-        raise gr.Error("A análise falhou. Verifique o formato e os parâmetros da imagem.") from exc
+        return analyze_upload(upload, n_clusters, index_type, band_a, band_b)
+    except Exception as exc:
+        raise gr.Error(f"Falha na análise: {exc}") from exc
 
 
 def inspect_environment(upload):
     if not upload:
         raise gr.Error("Envie um GeoTIFF para inspeção.")
     try:
-        return json.dumps(inspect_raster(upload), ensure_ascii=False, indent=2)
+        return inspect_environment_service(upload)
     except Exception as exc:
         raise gr.Error(f"Falha na inspeção: {exc}") from exc
 
@@ -53,21 +44,9 @@ def inspect_environment(upload):
 def compare_environment(before, after, threshold):
     if not before or not after:
         raise gr.Error("Envie as duas cenas GeoTIFF.")
-    delta_fd, delta_name = tempfile.mkstemp(prefix="aurora_delta_", suffix=".tif")
-    mask_fd, mask_name = tempfile.mkstemp(prefix="aurora_mask_", suffix=".tif")
-    os.close(delta_fd)
-    os.close(mask_fd)
-    Path(delta_name).unlink(missing_ok=True)
-    Path(mask_name).unlink(missing_ok=True)
     try:
-        report = run_change_detection(
-            before, after, delta_name, mask_name,
-            threshold=float(threshold), band=1,
-        )
-        return json.dumps(report, ensure_ascii=False, indent=2), delta_name, mask_name
+        return compare_environment_service(before, after, threshold)
     except Exception as exc:
-        Path(delta_name).unlink(missing_ok=True)
-        Path(mask_name).unlink(missing_ok=True)
         raise gr.Error(f"Falha na comparação: {exc}") from exc
 
 
@@ -105,33 +84,20 @@ def create_delta_preview(raster_path):
 def run_amazon_monitoring(before, after, red_band, nir_band, scl_band, threshold):
     if not before or not after:
         raise gr.Error("Envie as duas cenas Sentinel-2 L2A preparadas.")
-    names = ["ndvi_before", "ndvi_after", "ndvi_delta", "ndvi_decline_mask"]
-    outputs = []
-    for name in names:
-        fd, path = tempfile.mkstemp(prefix=f"aurora_{name}_", suffix=".tif")
-        os.close(fd)
-        Path(path).unlink(missing_ok=True)
-        outputs.append(path)
     try:
-        report = run_sentinel2_ndvi_change(
-            before, after, *outputs,
-            red_band=int(red_band), nir_band=int(nir_band),
-            scl_band=int(scl_band) if scl_band else None,
-            ndvi_drop_threshold=float(threshold),
+        report_json, *outputs = monitor_sentinel2(
+            before, after, red_band, nir_band, scl_band, threshold
         )
         preview = create_delta_preview(outputs[2])
-        return json.dumps(report, ensure_ascii=False, indent=2), *outputs, preview
+        return report_json, *outputs, preview
     except Exception as exc:
-        for path in outputs:
-            Path(path).unlink(missing_ok=True)
         raise gr.Error(f"Falha no fluxo de monitoramento: {exc}") from exc
 
 
 def discover_sentinel2(west, south, east, north, start_date, end_date, max_cloud, limit):
     try:
-        result = search_sentinel2_l2a(
-            (west, south, east, north), start_date, end_date,
-            max_cloud_cover=float(max_cloud), limit=int(limit),
+        result = discover_sentinel2_service(
+            west, south, east, north, start_date, end_date, max_cloud, limit
         )
         return json.dumps(result, ensure_ascii=False, indent=2)
     except Exception as exc:
@@ -139,16 +105,9 @@ def discover_sentinel2(west, south, east, north, start_date, end_date, max_cloud
 
 
 def assemble_sentinel2_assets(red_href, nir_href, scl_href):
-    if not all((red_href, nir_href, scl_href)):
-        raise gr.Error("Informe os links HTTPS dos assets B04, B08 e SCL retornados pela busca STAC.")
-    fd, output_path = tempfile.mkstemp(prefix="aurora_sentinel2_stack_", suffix=".tif")
-    os.close(fd)
-    Path(output_path).unlink(missing_ok=True)
     try:
-        report = build_sentinel2_stack(red_href.strip(), nir_href.strip(), scl_href.strip(), output_path)
-        return json.dumps(report, ensure_ascii=False, indent=2), output_path
+        return assemble_sentinel2_assets_service(red_href, nir_href, scl_href)
     except Exception as exc:
-        Path(output_path).unlink(missing_ok=True)
         raise gr.Error(f"Falha ao montar stack Sentinel-2: {exc}") from exc
 
 
@@ -156,13 +115,9 @@ def validate_mapbiomas(predicted, reference_before, reference_after, forest_code
     if not all((predicted, reference_before, reference_after)):
         raise gr.Error("Envie a máscara prevista e os dois mapas anuais de referência.")
     try:
-        codes = tuple(sorted({int(value.strip()) for value in forest_codes.split(",") if value.strip()}))
-        if not codes:
-            raise ValueError("Informe ao menos um código de classe florestal.")
-        report = evaluate_change_against_reference(
-            predicted, reference_before, reference_after, forest_class_codes=codes,
+        return validate_mapbiomas_service(
+            predicted, reference_before, reference_after, forest_codes
         )
-        return json.dumps(report, ensure_ascii=False, indent=2)
     except Exception as exc:
         raise gr.Error(f"Falha na validação de referência: {exc}") from exc
 
