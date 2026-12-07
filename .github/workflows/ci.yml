@@ -71,12 +71,24 @@ jobs:
         run: python -m compileall -q src app.py tests scripts
 
       - name: Ruff lint
-        run: ruff check --select E4,E7,E9,F tests/test_smoke.py tests/test_evidence_integrity.py scripts/evidence_integrity.py
+        run: |
+          ruff check --select E4,E7,E9,F \
+            tests/test_smoke.py \
+            tests/test_evidence_integrity.py \
+            tests/test_discover_brumadinho_cbers.py \
+            scripts/evidence_integrity.py \
+            scripts/discover_brumadinho_cbers.py
 
       - name: Ruff format check
-        run: ruff format --check tests/test_smoke.py
+        run: |
+          ruff format --check \
+            tests/test_smoke.py \
+            tests/test_evidence_integrity.py \
+            tests/test_discover_brumadinho_cbers.py \
+            scripts/evidence_integrity.py \
+            scripts/discover_brumadinho_cbers.py
 
-      - name: Run tests and collect coverage
+      - name: Run complete test suite and collect coverage
         run: |
           python -m pytest -v --tb=short \
             --cov=aurora_geointelligence \
