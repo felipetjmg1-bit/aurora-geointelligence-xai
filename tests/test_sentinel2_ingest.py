@@ -40,3 +40,23 @@ def test_build_sentinel2_stack_rejects_untrusted_remote_host(tmp_path):
             "https://example.com/red.tif", "https://example.com/nir.tif",
             "https://example.com/scl.tif", tmp_path / "stack.tif",
         )
+
+
+def test_build_sentinel2_stack_rejects_private_or_untrusted_https_host(
+    tmp_path, monkeypatch
+):
+    import pytest
+
+    import aurora_geointelligence.sentinel2_ingest as ingest
+
+    monkeypatch.setattr(
+        ingest, "validate_public_https_url",
+        lambda *_args, **_kwargs: (_ for _ in ()).throw(ValueError("blocked")),
+    )
+    with pytest.raises(ValueError, match="domínio AWS S3"):
+        build_sentinel2_stack(
+            "https://bucket.s3.amazonaws.com/red.tif",
+            "https://bucket.s3.amazonaws.com/nir.tif",
+            "https://bucket.s3.amazonaws.com/scl.tif",
+            tmp_path / "stack.tif",
+        )
