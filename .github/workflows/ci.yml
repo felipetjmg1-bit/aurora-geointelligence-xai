@@ -77,7 +77,9 @@ jobs:
             tests/test_evidence_integrity.py \
             tests/test_discover_brumadinho_cbers.py \
             scripts/evidence_integrity.py \
-            scripts/discover_brumadinho_cbers.py
+            scripts/discover_brumadinho_cbers.py \\
+            src/aurora_geointelligence/data_catalog.py \\
+            src/aurora_geointelligence/sentinel2_ingest.py
 
       - name: Ruff format check
         run: ruff format --check tests/test_smoke.py
