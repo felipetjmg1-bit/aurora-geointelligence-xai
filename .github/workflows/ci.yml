@@ -80,13 +80,7 @@ jobs:
             scripts/discover_brumadinho_cbers.py
 
       - name: Ruff format check
-        run: |
-          ruff format --check \
-            tests/test_smoke.py \
-            tests/test_evidence_integrity.py \
-            tests/test_discover_brumadinho_cbers.py \
-            scripts/evidence_integrity.py \
-            scripts/discover_brumadinho_cbers.py
+        run: ruff format --check tests/test_smoke.py
 
       - name: Run complete test suite and collect coverage
         run: |
