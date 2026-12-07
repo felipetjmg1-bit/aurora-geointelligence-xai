@@ -262,7 +262,7 @@ def discover(output_dir: Path) -> dict[str, Any]:
         ],
     }
     try:
-        boundary_doc = request_json(IBGE_BOUNDARY, token=token)
+        boundary_doc = request_json(IBGE_BOUNDARY)
         geometry = geometry_from_ibge(boundary_doc)
         report["provenance"]["geometry_sha256"] = _canonical_sha256(geometry)
         catalog = request_json(f"{STAC_ROOT}/collections", token=token)
