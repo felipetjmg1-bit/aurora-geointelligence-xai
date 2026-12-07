@@ -157,3 +157,23 @@ def test_partial_results_are_not_reported_as_confirmed_empty(tmp_path, monkeypat
     report = discovery.discover(tmp_path)
     assert report["status"] == "CATALOG_UNAVAILABLE"
     assert report["errors"]
+
+
+def test_inpe_token_is_not_sent_to_ibge_boundary(tmp_path, monkeypatch):
+    monkeypatch.setenv("INPE_BDC_TOKEN", "secret-test-token")
+    polygon = {
+        "type": "Polygon",
+        "coordinates": [[[0, 0], [1, 0], [1, 1], [0, 0]]],
+    }
+    calls = []
+
+    def fake_request(url, payload=None, token=None):
+        calls.append((url, token))
+        if url == discovery.IBGE_BOUNDARY:
+            return {"type": "Feature", "geometry": polygon}
+        return {"collections": []}
+
+    monkeypatch.setattr(discovery, "request_json", fake_request)
+    report = discovery.discover(tmp_path)
+    assert calls[0] == (discovery.IBGE_BOUNDARY, None)
+    assert report["parameters"]["credentials_configured"] is True
