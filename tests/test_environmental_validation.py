@@ -116,3 +116,59 @@ def test_spatial_holdout_rejects_too_few_blocks(tmp_path):
             predicted, before, after, forest_class_codes=(3,), block_size=32,
             buffer_blocks=0, bootstrap_repeats=100,
         )
+
+
+def test_stac_search_uses_mocked_network_and_returns_query_provenance(monkeypatch):
+    import json
+    from unittest.mock import MagicMock
+
+    import aurora_geointelligence.data_catalog as catalog
+
+    monkeypatch.setattr(
+        catalog, "validate_public_https_url", lambda url: url
+    )
+    response = MagicMock()
+    response.__enter__.return_value.read.return_value = json.dumps(
+        {"features": [{"id": "S2-1", "properties": {}, "assets": {}}]}
+    ).encode()
+    opener = MagicMock()
+    opener.open.return_value = response
+    monkeypatch.setattr(catalog, "build_opener", lambda *_: opener)
+
+    report = catalog.search_sentinel2_l2a(
+        (-60, -20, -59, -19), "2025-01-01", "2025-01-02"
+    )
+    assert report["matched_scenes"] == 1
+    assert len(report["query_sha256"]) == 64
+    assert report["catalog_endpoint"] == catalog.EARTH_SEARCH_STAC
+    opener.open.assert_called_once()
+
+
+def test_stac_rejects_oversized_response_without_network(monkeypatch):
+    from unittest.mock import MagicMock
+
+    import aurora_geointelligence.data_catalog as catalog
+
+    monkeypatch.setattr(
+        catalog, "validate_public_https_url", lambda url: url
+    )
+    response = MagicMock()
+    response.__enter__.return_value.read.return_value = (
+        b"x" * (catalog.MAX_RESPONSE_BYTES + 1)
+    )
+    opener = MagicMock()
+    opener.open.return_value = response
+    monkeypatch.setattr(catalog, "build_opener", lambda *_: opener)
+
+    with pytest.raises(ValueError, match="10 MiB"):
+        catalog.search_sentinel2_l2a(
+            (-60, -20, -59, -19), "2025-01-01", "2025-01-02"
+        )
+
+
+def test_stac_bounds_timeout_before_network():
+    with pytest.raises(ValueError, match="timeout_seconds"):
+        search_sentinel2_l2a(
+            (-60, -20, -59, -19), "2025-01-01", "2025-01-02",
+            timeout_seconds=999,
+        )
