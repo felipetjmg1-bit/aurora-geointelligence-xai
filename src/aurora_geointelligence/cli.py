@@ -14,7 +14,6 @@ def main() -> None:
         max_file_size=f"{MAX_UPLOAD_MB}mb",
         theme=None,
         css=AURORA_CSS,
-        analytics_enabled=False,
     )
 
 
