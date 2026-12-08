@@ -42,6 +42,8 @@ O projeto oferece um fluxo local e reproduzível para explorar imagens PNG, JPEG
 
 ## Como executar
 
+Consulte também o [guia de instalação do pacote e construção do wheel](docs/INSTALLATION.md).
+
 ### Docker (ambiente reproduzível)
 
 ```bash
@@ -72,7 +74,7 @@ Para validar o artefato de distribuição antes de publicar:
 python -m pip install build
 python -m build
 python -m pip install --force-reinstall dist/aurora_geointelligence_xai-0.2.0-py3-none-any.whl
-aurora-geointelligence --help
+aurora-geointelligence
 ```
 
 O comando de inicialização abre a interface; ele não oferece uma CLI de análise por argumentos.
