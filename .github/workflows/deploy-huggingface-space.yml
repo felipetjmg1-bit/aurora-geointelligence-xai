@@ -1,0 +1,69 @@
+name: Deploy Aurora to Hugging Face Spaces
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "app.py"
+      - "src/**"
+      - "requirements.txt"
+      - "pyproject.toml"
+      - "README.md"
+      - ".github/workflows/deploy-huggingface-space.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    name: Publish public Gradio Space
+    runs-on: ubuntu-latest
+    if: ${{ secrets.HF_TOKEN != '' }}
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install Hugging Face Hub client
+        run: python -m pip install --upgrade huggingface_hub
+
+      - name: Create or update public Space
+        env:
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
+        run: |
+          python - <<'PY'
+          import os
+          from huggingface_hub import HfApi
+
+          repo_id = "Felipe2231/aurora-geointelligence-xai"
+          api = HfApi(token=os.environ["HF_TOKEN"])
+          api.create_repo(
+              repo_id=repo_id,
+              repo_type="space",
+              space_sdk="gradio",
+              private=False,
+              exist_ok=True,
+          )
+          api.upload_folder(
+              repo_id=repo_id,
+              repo_type="space",
+              folder_path=".",
+              ignore_patterns=[
+                  ".git/**",
+                  ".github/**",
+                  ".venv/**",
+                  "__pycache__/**",
+                  ".pytest_cache/**",
+                  "build/**",
+                  "dist/**",
+                  "*.pyc",
+              ],
+              commit_message="Deploy Aurora GeoIntelligence XAI public demo",
+          )
+          print(f"Uploaded source to https://huggingface.co/spaces/{repo_id}")
+          PY
