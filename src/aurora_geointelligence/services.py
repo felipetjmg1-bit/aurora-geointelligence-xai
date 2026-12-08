@@ -1,6 +1,7 @@
 """Service layer coordinating the existing CPU-first Aurora modules."""
 from __future__ import annotations
 import json
+import math
 import os
 import tempfile
 import zipfile
@@ -41,7 +42,7 @@ def _optional_integer(value, *, name: str, minimum: int = 1) -> int | None:
         numeric = float(value)
     except (TypeError, ValueError) as exc:
         raise ValueError(f"{name} deve ser um número inteiro.") from exc
-    if not __import__("math").isfinite(numeric) or not numeric.is_integer():
+    if not math.isfinite(numeric) or not numeric.is_integer():
         raise ValueError(f"{name} deve ser um número inteiro finito.")
     result = int(numeric)
     if result < minimum:
