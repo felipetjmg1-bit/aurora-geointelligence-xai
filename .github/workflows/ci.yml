@@ -53,12 +53,14 @@ jobs:
           python - <<'PY'
           import importlib.metadata
           import aurora_geointelligence
+          import app
           from aurora_geointelligence.classical_models import RandomForestSpectralAdapter
 
           distribution = importlib.metadata.version("aurora-geointelligence-xai")
           assert distribution == aurora_geointelligence.__version__
           assert RandomForestSpectralAdapter is not None
-          print(f"Installable package verified: {distribution}")
+          assert app.demo is not None
+          print(f"Installable package and Gradio entry module verified: {distribution}")
           PY
 
       - name: Install quality and coverage tools
