@@ -218,3 +218,7 @@ O fluxo `run_sentinel2_ndvi_change` calcula NDVI em duas datas com processamento
 - Pré-visualização cartográfica PNG do delta NDVI, mantendo o GeoTIFF georreferenciado como produto principal.
 
 A comparação MapBiomas exige rasters na mesma grade, CRS e transform. A transição floresta → não floresta é uma definição operacional baseada nos códigos fornecidos, não uma confirmação automática da causa ou data do desmatamento. A consulta STAC é descoberta de catálogo; a montagem dos pixels ocorre quando o operador fornece os links dos três assets da cena. Consulte [protocolo ambiental](docs/ENVIRONMENTAL-DECISION-SUPPORT.md) e [fonte oficial MapBiomas](https://brasil.mapbiomas.org/downloads/).
+
+## Demonstração pública
+
+A interface interativa Gradio será publicada em [Aurora GeoIntelligence XAI no Hugging Face Spaces](https://huggingface.co/spaces/Felipe2231/aurora-geointelligence-xai). A disponibilidade depende da conclusão do workflow de implantação e da inicialização do Space.
