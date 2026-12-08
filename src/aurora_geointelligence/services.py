@@ -66,6 +66,8 @@ def analyze_upload(path, n_clusters=5, index_type=None, band_a=None, band_b=None
     cleanup_expired_temp_files()
     source = validate_upload(path)
     clusters = _optional_integer(n_clusters, name="Número de grupos", minimum=2)
+    if clusters is None:
+        clusters = 5
     if clusters > 8:
         raise ValueError("Número de grupos deve estar entre 2 e 8.")
     normalized_index = _normalize_index_type(index_type)
