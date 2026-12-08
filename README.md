@@ -60,11 +60,22 @@ cd aurora-geointelligence-xai
 python -m venv .venv
 source .venv/bin/activate  # Windows: .venv\Scripts\activate
 python -m pip install --upgrade pip
-pip install -r requirements.txt
-python app.py
+python -m pip install -e .
+aurora-geointelligence
 ```
 
-Abra o endereço local informado pelo Gradio (por padrão, porta 7860). A aplicação lê a variável opcional `PORT`; não exige chave de API para o fluxo local.
+A instalação editável registra o pacote `aurora_geointelligence` e o comando `aurora-geointelligence`. Para instalar ferramentas de desenvolvimento e testes, use `python -m pip install -e ".[dev]"`. A execução direta por `python app.py` continua suportada para desenvolvimento. Abra o endereço local informado pelo Gradio (por padrão, porta 7860). A aplicação lê a variável opcional `PORT`; não exige chave de API para o fluxo local.
+
+Para validar o artefato de distribuição antes de publicar:
+
+```bash
+python -m pip install build
+python -m build
+python -m pip install --force-reinstall dist/aurora_geointelligence_xai-0.2.0-py3-none-any.whl
+aurora-geointelligence --help
+```
+
+O comando de inicialização abre a interface; ele não oferece uma CLI de análise por argumentos.
 
 ## Exemplo prático
 
@@ -174,6 +185,12 @@ GeoTIFFs agora seguem o pipeline Gradio de duas passagens: amostra limitada para
 
 O módulo opcional [model_validation.py](src/aurora_geointelligence/model_validation.py) oferece um baseline RandomForest CPU com separação por blocos espaciais, métricas por classe e diagnóstico de sensibilidade por permutação. Consulte [docs/SPATIAL_VALIDATION.md](docs/SPATIAL_VALIDATION.md). Ele exige amostras rotuladas confiáveis e não substitui modelos fundamentais de sensoriamento remoto.
 
+
+## Primeiro backbone supervisionado CPU
+
+O pacote inclui `RandomForestSpectralAdapter`, um backbone clássico real e treinável em CPU, baseado em scikit-learn. Ele recebe bandas explicitamente ordenadas, exige rótulos de referência fornecidos pelo operador e retorna um rótulo por pixel preservando a grade H × W. Não é um modelo pré-treinado nem um foundation model; não há checkpoint, pesos de terceiros ou download automático. O treinamento e a avaliação científica devem usar amostras de referência confiáveis e separação espacial independente. Consulte [docs/FOUNDATION-MODELS.md](docs/FOUNDATION-MODELS.md).
+
+A escolha mantém o núcleo leve e instalável. Prithvi, SatMAE e Clay continuam como integrações futuras opcionais, condicionadas à revisão de licença, pesos, sensores, bandas e requisitos de memória.
 
 ## Adaptadores para modelos fundamentais geoespaciais
 
