@@ -19,7 +19,6 @@ jobs:
   deploy:
     name: Publish public Gradio Space
     runs-on: ubuntu-latest
-    if: ${{ secrets.HF_TOKEN != '' }}
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
@@ -36,6 +35,10 @@ jobs:
         env:
           HF_TOKEN: ${{ secrets.HF_TOKEN }}
         run: |
+          if [ -z "$HF_TOKEN" ]; then
+            echo "::error::Configure the HF_TOKEN repository secret before deploying."
+            exit 1
+          fi
           python - <<'PY'
           import os
           from huggingface_hub import HfApi
