@@ -27,7 +27,16 @@ def analyze(upload, n_clusters, index_type, band_a, band_b):
     if not upload:
         raise gr.Error("Envie uma imagem PNG, JPEG, TIFF ou GeoTIFF.")
     try:
-        return analyze_upload(upload, n_clusters, index_type, band_a, band_b)
+        original, overlay, index_img, archive, report_json = analyze_upload(
+            upload, n_clusters, index_type, band_a, band_b
+        )
+        return (
+            gr.update(value=original, visible=True),
+            gr.update(value=overlay, visible=True),
+            gr.update(value=index_img, visible=index_img is not None),
+            gr.update(value=archive, visible=True),
+            gr.update(value=report_json, visible=True),
+        )
     except Exception as exc:
         raise gr.Error(f"Falha na análise: {exc}") from exc
 
@@ -36,7 +45,7 @@ def inspect_environment(upload):
     if not upload:
         raise gr.Error("Envie um GeoTIFF para inspeção.")
     try:
-        return inspect_environment_service(upload)
+        return gr.update(value=inspect_environment_service(upload), visible=True)
     except Exception as exc:
         raise gr.Error(f"Falha na inspeção: {exc}") from exc
 
@@ -45,7 +54,12 @@ def compare_environment(before, after, threshold):
     if not before or not after:
         raise gr.Error("Envie as duas cenas GeoTIFF.")
     try:
-        return compare_environment_service(before, after, threshold)
+        report_json, delta_path, mask_path = compare_environment_service(before, after, threshold)
+        return (
+            gr.update(value=report_json, visible=True),
+            gr.update(value=delta_path, visible=True),
+            gr.update(value=mask_path, visible=True),
+        )
     except Exception as exc:
         raise gr.Error(f"Falha na comparação: {exc}") from exc
 
@@ -89,7 +103,8 @@ def run_amazon_monitoring(before, after, red_band, nir_band, scl_band, threshold
             before, after, red_band, nir_band, scl_band, threshold
         )
         preview = create_delta_preview(outputs[2])
-        return report_json, *outputs, preview
+        values = [report_json, *outputs, preview]
+        return tuple(gr.update(value=v, visible=True) for v in values)
     except Exception as exc:
         raise gr.Error(f"Falha no fluxo de monitoramento: {exc}") from exc
 
@@ -99,14 +114,18 @@ def discover_sentinel2(west, south, east, north, start_date, end_date, max_cloud
         result = discover_sentinel2_service(
             west, south, east, north, start_date, end_date, max_cloud, limit
         )
-        return json.dumps(result, ensure_ascii=False, indent=2)
+        return gr.update(value=json.dumps(result, ensure_ascii=False, indent=2), visible=True)
     except Exception as exc:
         raise gr.Error(f"Falha na descoberta Sentinel-2: {exc}") from exc
 
 
 def assemble_sentinel2_assets(red_href, nir_href, scl_href):
     try:
-        return assemble_sentinel2_assets_service(red_href, nir_href, scl_href)
+        report_json, stack_path = assemble_sentinel2_assets_service(red_href, nir_href, scl_href)
+        return (
+            gr.update(value=report_json, visible=True),
+            gr.update(value=stack_path, visible=True),
+        )
     except Exception as exc:
         raise gr.Error(f"Falha ao montar stack Sentinel-2: {exc}") from exc
 
@@ -115,19 +134,241 @@ def validate_mapbiomas(predicted, reference_before, reference_after, forest_code
     if not all((predicted, reference_before, reference_after)):
         raise gr.Error("Envie a máscara prevista e os dois mapas anuais de referência.")
     try:
-        return validate_mapbiomas_service(
-            predicted, reference_before, reference_after, forest_codes
+        return gr.update(
+            value=validate_mapbiomas_service(
+                predicted, reference_before, reference_after, forest_codes
+            ),
+            visible=True,
         )
     except Exception as exc:
         raise gr.Error(f"Falha na comparação com a referência cartográfica: {exc}") from exc
 
 
 AURORA_CSS = """
-.gradio-container {max-width: 1280px !important; margin: auto; background: #07111f; color: #e9f3fb}
-#aurora-header {background: linear-gradient(115deg,#0b1c2b,#0c3440); border: 1px solid #17485a; border-radius: 18px; padding: 24px}
-#aurora-header h1 {color:#f5fbff; margin-bottom: 6px}
-#aurora-header p {color:#b4d4df; margin: 0}
+:root {
+  --body-background-fill: #07111f;
+  --background-fill-primary: #0b1a2a;
+  --background-fill-secondary: #0e2233;
+  --background-fill-secondary-hover: #13293c;
+  --body-text-color: #e9f3fb;
+  --body-text-color-subdued: #9db8c7;
+  --border-color-primary: #16303f;
+  --block-background-fill: transparent;
+  --block-border-color: #1b3a4a;
+  --block-title-text-color: #f5fbff;
+  --block-label-text-color: #9db4c0;
+  --block-label-background-fill: #07111f;
+  --block-label-border-color: transparent;
+  --block-info-text-color: #8fa9b8;
+  --block-shadow: none;
+  --input-background-fill: transparent;
+  --input-background-fill-focus: transparent;
+  --input-border-color: #1b3a4a;
+  --input-border-color-focus: #2f8f8f;
+  --input-placeholder-color: #5f7d8d;
+  --input-shadow: none;
+  --input-shadow-focus: 0 0 0 2px rgba(50,200,170,.25);
+  --code-background-fill: #060d18;
+  --code-border-color: #1b3a4a;
+  --button-primary-background-fill: #2ad4a8;
+  --button-primary-background-fill-hover: #4ce3c0;
+  --button-primary-text-color: #05231c;
+  --button-primary-text-color-hover: #05231c;
+  --button-primary-border-color: transparent;
+  --button-primary-border-color-hover: transparent;
+  --button-primary-shadow: none;
+  --button-primary-shadow-hover: 0 2px 10px rgba(42,212,168,.25);
+  --button-secondary-background-fill: #12293b;
+  --button-secondary-background-fill-hover: #1a3850;
+  --button-secondary-text-color: #cfe3ec;
+  --button-secondary-border-color: #1b3a4a;
+  --button-secondary-border-color-hover: #2a7f8f;
+  --button-secondary-shadow: none;
+  --button-cancel-background-fill: #3a1520;
+  --button-cancel-background-fill-hover: #54202e;
+  --button-cancel-text-color: #f0b8c4;
+  --button-cancel-border-color: #6b2a3a;
+  --checkbox-background-color: #0a1626;
+  --checkbox-background-color-hover: #0d1e30;
+  --checkbox-background-color-focus: #0d1e30;
+  --checkbox-background-color-selected: #2ad4a8;
+  --checkbox-border-color: #2a4a5c;
+  --checkbox-border-color-focus: #2f8f8f;
+  --checkbox-border-color-selected: #2ad4a8;
+  --checkbox-label-background-fill: transparent;
+  --checkbox-label-background-fill-selected: #12293b;
+  --checkbox-label-border-color: transparent;
+  --checkbox-label-border-color-selected: #2a7f8f;
+  --checkbox-label-text-color: #cfe3ec;
+  --checkbox-label-text-color-selected: #f5fbff;
+  --slider-color: #2ad4a8;
+  --table-odd-background-fill: #0c1a29;
+  --table-even-background-fill: #0a1626;
+  --table-border-color: #1b3a4a;
+  --table-text-color: #d7e8f2;
+  --accordion-text-color: #cfe3ec;
+  --stat-background-fill: #0c1a29;
+}
+body {
+  background: #07111f;
+  color: #e9f3fb;
+  font-family: ui-sans-serif, system-ui, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+}
+a {color: #5fd4c0}
+
+
+.gradio-container {
+  width: 100%;
+  max-width: none !important;
+  margin: auto;
+  padding-left: clamp(12px, 2.5vw, 48px) !important;
+  padding-right: clamp(12px, 2.5vw, 48px) !important;
+}
+.gradio-container > *, .block, .row > *, .column > *, .wrap, .prose {min-width: 0}
+.prose, .wrap {overflow-wrap: break-word}
+.row {align-items: flex-start}
+.row > .column, .row > .block, .row > .form {min-height: 0}
+
+
+#aurora-header {padding: 8px 0 4px; margin-bottom: 4px}
+#aurora-header h1 {color:#f5fbff; margin-bottom: 4px; font-size: clamp(1.1rem, 1.7vw, 1.4rem); font-weight: 600; letter-spacing: .05em}
+#aurora-header p {color:#6f8b9a; margin: 0; font-size: .85rem}
+
+
+.tabitem > .column > .block.hide-container .prose p {font-size: .85rem; color: #7d9aa8}
+
+
+.tabs .tab-container {
+  overflow-x: auto; scrollbar-width: none;
+  border-bottom: 1px solid var(--border-color-primary);
+}
+.tabs .tab-container::-webkit-scrollbar {display: none}
+.tabs button[role="tab"] {
+  font-weight: 500; padding: 10px 14px; white-space: nowrap;
+  color: var(--body-text-color-subdued);
+}
+.tabs button[role="tab"]:hover {color: #e9f3fb}
+.tabs button[role="tab"][aria-selected="true"] {
+  color: #f5fbff;
+  box-shadow: inset 0 -2px 0 #2ad4a8;
+}
+
+
+.gr-group {background: transparent !important}
+.gr-group .gr-group {
+  border: 1px solid var(--border-color-primary);
+  border-radius: 12px;
+  background: transparent;
+  padding: 14px;
+}
+.gr-group .styler {
+  background: transparent !important;
+  --block-radius: 8px;
+  --block-border-width: 0px;
+  --layout-gap: 12px;
+  --form-gap-width: 10px;
+  --button-border-width: 1px;
+  --button-large-radius: 8px;
+  --button-small-radius: 8px;
+}
+
+.gr-group .gr-accordion {
+  border: none !important;
+  border-bottom: 1px solid var(--border-color-primary) !important;
+  border-radius: 0 !important;
+}
+
+.gr-group .prose p {color: #6f8b9a; font-size: .82rem; margin: 0}
+.gr-group .prose p:has(strong) {margin-bottom: 2px}
+.gr-group .prose strong {
+  color: #b8ccd8; font-size: .72rem; font-weight: 600;
+  text-transform: uppercase; letter-spacing: .09em;
+}
+
+
+button.lg {min-height: 44px !important; font-size: .95rem; font-weight: 600}
+
+
+.upload-container {
+  border: 1px dashed #26506b;
+  border-radius: 12px;
+  background: transparent;
+  transition: border-color .15s ease;
+  height: auto !important;
+  min-height: clamp(150px, 17vh, 195px) !important;
+}
+.upload-container > .wrap {height: auto !important; min-height: 0 !important}
+
+.upload-container .icon-wrap {width: 20px; height: 20px}
+.upload-container .wrap {font-size: .82rem; color: #8fa9b8; line-height: 1.5}
+.upload-container .wrap .or {opacity: .45}
+.upload-container:hover {border-color: #2ad4a8}
+
+.block.auto-margin {border: none !important}
+
+.gr-accordion {background: transparent !important}
+.gr-group .form {background: transparent !important}
+.block.hide-container {background: transparent !important}
+
+.input-container, .tab-like-container, .secondary-wrap, .wrap-inner {
+  border: none !important;
+  box-shadow: none !important;
+  background: transparent !important;
+}
+input[type="text"], input[type="number"], textarea,
+input[data-testid="number-input"] {
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+}
+
+.tab-like-container {border: none !important}
+.tab-like-container input {color: #e9f3fb}
+.reset-button {
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+  color: #6f8b9a;
+  transition: color .15s ease;
+}
+.reset-button:hover {color: #2ad4a8}
+
+.container, .wrap, .wrap-inner, .secondary-wrap, .head {
+  border: none !important;
+  box-shadow: none !important;
+  background: transparent !important;
+}
+
+input[type="number"]::-webkit-outer-spin-button,
+input[type="number"]::-webkit-inner-spin-button {-webkit-appearance: none; margin: 0}
+input[type="number"] {-moz-appearance: textfield; appearance: textfield}
+
+
+.aurora-img img {
+  max-height: 44vh; max-width: 100%; height: auto;
+  object-fit: contain; display: block; margin: 0 auto;
+}
+
+
+.aurora-report {
+  max-height: 52vh; overflow-y: auto; border-radius: 10px;
+}
+.aurora-report ::-webkit-scrollbar {width: 8px}
+.aurora-report ::-webkit-scrollbar-track {background: #060d18}
+.aurora-report ::-webkit-scrollbar-thumb {background: #1b3a4a; border-radius: 4px}
+
 footer {display:none !important}
+
+@media (max-width: 900px) {
+  .gradio-container {padding-left: 10px !important; padding-right: 10px !important}
+  .row {flex-direction: column !important}
+  button {min-height: 44px}
+  .tabs button[role="tab"] {font-size: .82rem; padding: 9px 10px}
+}
+@media (max-width: 640px) {
+  .block button {width: 100%}
+  .aurora-img img {max-height: 38vh}
+}
 """
 
 with gr.Blocks(title="AURORA GEOINTELLIGENCE COMMAND CENTER", analytics_enabled=False) as demo:
@@ -137,158 +378,183 @@ with gr.Blocks(title="AURORA GEOINTELLIGENCE COMMAND CENTER", analytics_enabled=
       <p>Sovereign Multimodal Earth Intelligence · Impulso Digital Soluções em IA</p>
     </div>
     """)
-    gr.Markdown("""
-    **Transparência científica:** a segmentação padrão agrupa cores com MiniBatchKMeans e não atribui classes semânticas. O sistema não declara acurácia porque não há rótulos de referência. Índices espectrais só são calculados quando as bandas são selecionadas pelo pesquisador.
+    with gr.Accordion("Transparência científica e governança", open=False):
+        gr.Markdown("""
+        **Segmentação** — agrupa cores com MiniBatchKMeans, sem atribuir classes semânticas nem declarar acurácia (não há rótulos de referência). Índices espectrais só são calculados quando as bandas são selecionadas pelo pesquisador.
 
-    **Governança e privacidade:** envie somente dados autorizados. A aplicação local não oferece autenticação multiusuário nem garante conformidade LGPD. Configure AURORA_REDACT_REPORT_METADATA=1 para redigir metadados identificadores nos relatórios.
-    """)
-    with gr.Row():
-        with gr.Column(scale=1):
+        **Privacidade** — envie somente dados autorizados. Sem autenticação multiusuário nem garantia de conformidade LGPD.
+        """)
+
+    with gr.Tabs():
+        with gr.Tab("1 · Analisar imagem"):
             upload = gr.File(label="Imagem de entrada", file_types=[".png", ".jpg", ".jpeg", ".tif", ".tiff"], type="filepath")
-            clusters = gr.Slider(2, 8, value=5, step=1, label="Número de grupos visuais (2–8)")
-            index_type = gr.Dropdown(choices=["Nenhum", "NDVI", "MNDWI"], value="Nenhum", label="Índice espectral opcional")
-            with gr.Row():
-                band_a = gr.Number(value=1, precision=0, label="Banda A (1-based)")
-                band_b = gr.Number(value=2, precision=0, label="Banda B (1-based)")
-            gr.Markdown("NDVI: A=NIR, B=vermelho. MNDWI: A=verde, B=SWIR. A semântica não é inferida. Para RGB simples, mantenha “Nenhum”.")
+            with gr.Group():
+                with gr.Row(equal_height=False):
+                    clusters = gr.Slider(2, 8, value=5, step=1, label="Número de grupos visuais (2–8)")
+                    index_type = gr.Dropdown(choices=["Nenhum", "NDVI", "MNDWI"], value="Nenhum", label="Índice espectral opcional")
+                with gr.Accordion("Bandas do índice (opcional)", open=False):
+                    with gr.Row(equal_height=False):
+                        band_a = gr.Number(value=1, precision=0, label="Banda A (1-based)")
+                        band_b = gr.Number(value=2, precision=0, label="Banda B (1-based)")
+                    gr.Markdown("NDVI: A=NIR, B=vermelho. MNDWI: A=verde, B=SWIR. Para RGB simples, mantenha “Nenhum”.")
             run = gr.Button("Executar análise", variant="primary")
-        with gr.Column(scale=2):
-            original = gr.Image(label="Pré-visualização da imagem", type="pil")
-            overlay = gr.Image(label="Sobreposição de grupos visuais (não semânticos)", type="pil")
-            index_view = gr.Image(label="Visualização do índice espectral (se solicitado)", type="pil")
-            download = gr.File(label="Baixar pacote de resultados (JSON + PNG)")
-            report = gr.Code(label="Relatório rastreável (JSON)", language="json", lines=18)
-    run.click(analyze, inputs=[upload, clusters, index_type, band_a, band_b], outputs=[original, overlay, index_view, download, report])
+            with gr.Row(equal_height=False):
+                original = gr.Image(label="Imagem original", elem_classes="aurora-img", type="pil", visible=False)
+                overlay = gr.Image(label="Grupos visuais", elem_classes="aurora-img", type="pil", visible=False)
+                index_view = gr.Image(label="Índice espectral", elem_classes="aurora-img", type="pil", visible=False)
+            download = gr.File(label="Baixar pacote de resultados (JSON + PNG)", visible=False)
+            report = gr.Code(label="Relatório rastreável (JSON)", language="json", lines=16, elem_classes="aurora-report", visible=False)
+            run.click(analyze, inputs=[upload, clusters, index_type, band_a, band_b], outputs=[original, overlay, index_view, download, report])
 
-    gr.Markdown("## Evidências ambientais e análise multitemporal")
-    gr.Markdown("Inspeção e comparação numérica de GeoTIFFs alinhados. A diferença de bandas não equivale, por si só, à classificação de desmatamento ou degradação.")
-    with gr.Row():
-        with gr.Column():
-            quality_input = gr.File(label="GeoTIFF para inspeção de qualidade", file_types=[".tif", ".tiff"], type="filepath")
-            quality_button = gr.Button("Inspecionar raster")
-            quality_report = gr.Code(label="Relatório de qualidade e proveniência", language="json", lines=16)
-            quality_button.click(inspect_environment, inputs=quality_input, outputs=quality_report)
-        with gr.Column():
-            before_input = gr.File(label="Cena anterior (GeoTIFF)", file_types=[".tif", ".tiff"], type="filepath")
-            after_input = gr.File(label="Cena posterior (GeoTIFF)", file_types=[".tif", ".tiff"], type="filepath")
-            change_threshold = gr.Number(value=0.1, minimum=0.000001, label="Limiar absoluto da diferença da banda 1")
-            change_button = gr.Button("Comparar cenas", variant="primary")
-            change_report = gr.Code(label="Relatório de mudança e limitações", language="json", lines=16)
-            delta_download = gr.File(label="Raster de diferença")
-            mask_download = gr.File(label="Máscara binária de alteração")
-            change_button.click(
-                compare_environment,
-                inputs=[before_input, after_input, change_threshold],
-                outputs=[change_report, delta_download, mask_download],
+        with gr.Tab("2 · Qualidade e cenas"):
+            gr.Markdown("Inspeção e comparação de GeoTIFFs alinhados — diferença de bandas não equivale a classificação de desmatamento.")
+            with gr.Row(equal_height=False):
+                with gr.Column():
+                    with gr.Group():
+                        gr.Markdown("**Inspeção de raster**")
+                        quality_input = gr.File(label="GeoTIFF para inspeção de qualidade", file_types=[".tif", ".tiff"], type="filepath")
+                        gr.Markdown("Relatório com CRS, resolução, dimensões, estatísticas e proveniência — sem parâmetros extras.")
+                        quality_button = gr.Button("Inspecionar raster", variant="primary")
+                    quality_report = gr.Code(label="Relatório de qualidade e proveniência", language="json", lines=16, elem_classes="aurora-report", visible=False)
+                    quality_button.click(inspect_environment, inputs=quality_input, outputs=quality_report)
+                with gr.Column():
+                    with gr.Group():
+                        gr.Markdown("**Comparação de cenas**")
+                        with gr.Row(equal_height=False):
+                            before_input = gr.File(label="Cena anterior (GeoTIFF)", file_types=[".tif", ".tiff"], type="filepath")
+                            after_input = gr.File(label="Cena posterior (GeoTIFF)", file_types=[".tif", ".tiff"], type="filepath")
+                        with gr.Accordion("Ajuste fino", open=False):
+                            change_threshold = gr.Number(value=0.1, minimum=0.000001, label="Limiar absoluto da diferença da banda 1")
+                        change_button = gr.Button("Comparar cenas", variant="primary")
+                    change_report = gr.Code(label="Relatório de mudança e limitações", language="json", lines=16, elem_classes="aurora-report", visible=False)
+                    with gr.Row(equal_height=False):
+                        delta_download = gr.File(label="Raster de diferença", visible=False)
+                        mask_download = gr.File(label="Máscara binária de alteração", visible=False)
+                    change_button.click(
+                        compare_environment,
+                        inputs=[before_input, after_input, change_threshold],
+                        outputs=[change_report, delta_download, mask_download],
+                    )
+
+        with gr.Tab("3 · Sentinel-2 · NDVI"):
+            gr.Markdown("Duas cenas Sentinel-2 L2A na mesma grade — a saída indica queda de NDVI, não confirma desmatamento.")
+            with gr.Row(equal_height=False):
+                s2_before = gr.File(label="Cena anterior empilhada (GeoTIFF)", file_types=[".tif", ".tiff"], type="filepath")
+                s2_after = gr.File(label="Cena posterior empilhada (GeoTIFF)", file_types=[".tif", ".tiff"], type="filepath")
+            with gr.Group():
+                with gr.Accordion("Parâmetros das bandas", open=False):
+                    with gr.Row(equal_height=False):
+                        s2_red_band = gr.Number(value=1, precision=0, minimum=1, label="Banda vermelha (1-based)")
+                        s2_nir_band = gr.Number(value=2, precision=0, minimum=1, label="Banda NIR (1-based)")
+                        s2_scl_band = gr.Number(value=3, precision=0, minimum=0, label="Banda SCL (0 = não incluída)")
+                s2_threshold = gr.Slider(0.05, 0.8, value=0.2, step=0.01, label="Limiar de queda do NDVI")
+            s2_run = gr.Button("Executar monitoramento NDVI", variant="primary")
+            s2_report = gr.Code(label="Relatório científico e proveniência", language="json", lines=16, elem_classes="aurora-report", visible=False)
+            with gr.Row():
+                with gr.Column():
+                    s2_ndvi_before = gr.File(label="NDVI anterior", visible=False)
+                with gr.Column():
+                    s2_ndvi_after = gr.File(label="NDVI posterior", visible=False)
+                with gr.Column():
+                    s2_delta = gr.File(label="Diferença NDVI", visible=False)
+                with gr.Column():
+                    s2_mask = gr.File(label="Máscara de queda NDVI", visible=False)
+            s2_map = gr.Image(label="Pré-visualização cartográfica da diferença NDVI", elem_classes="aurora-img", type="filepath", visible=False)
+            s2_run.click(
+                run_amazon_monitoring,
+                inputs=[s2_before, s2_after, s2_red_band, s2_nir_band, s2_scl_band, s2_threshold],
+                outputs=[s2_report, s2_ndvi_before, s2_ndvi_after, s2_delta, s2_mask, s2_map],
             )
 
-    gr.Markdown("## Monitoramento de vegetação: fluxo Sentinel-2 L2A")
-    gr.Markdown(
-        "Fluxo de evidências NDVI para duas cenas previamente corrigidas atmosfericamente, "
-        "co-registradas e empilhadas na mesma grade. Informe os índices das bandas no GeoTIFF. "
-        "A saída indica queda de NDVI, não confirma desmatamento."
-    )
-    with gr.Row():
-        with gr.Column():
-            s2_before = gr.File(label="Cena anterior empilhada (GeoTIFF)", file_types=[".tif", ".tiff"], type="filepath")
-            s2_after = gr.File(label="Cena posterior empilhada (GeoTIFF)", file_types=[".tif", ".tiff"], type="filepath")
-            with gr.Row():
-                s2_red_band = gr.Number(value=1, precision=0, minimum=1, label="Banda vermelha (1-based)")
-                s2_nir_band = gr.Number(value=2, precision=0, minimum=1, label="Banda NIR (1-based)")
-                s2_scl_band = gr.Number(value=3, precision=0, minimum=0, label="Banda SCL (0 = não incluída)")
-            s2_threshold = gr.Slider(0.05, 0.8, value=0.2, step=0.01, label="Limiar de queda do NDVI")
-            s2_run = gr.Button("Executar monitoramento NDVI", variant="primary")
-        with gr.Column():
-            s2_report = gr.Code(label="Relatório científico e proveniência", language="json", lines=20)
-            s2_ndvi_before = gr.File(label="NDVI anterior")
-            s2_ndvi_after = gr.File(label="NDVI posterior")
-            s2_delta = gr.File(label="Diferença NDVI")
-            s2_mask = gr.File(label="Máscara de queda NDVI")
-            s2_map = gr.Image(label="Pré-visualização cartográfica da diferença NDVI", type="filepath")
-    s2_run.click(
-        run_amazon_monitoring,
-        inputs=[s2_before, s2_after, s2_red_band, s2_nir_band, s2_scl_band, s2_threshold],
-        outputs=[s2_report, s2_ndvi_before, s2_ndvi_after, s2_delta, s2_mask, s2_map],
-    )
+            with gr.Accordion("Painel opcional — obter cenas e montar stack (catálogo STAC + COGs)", open=False):
+                gr.Markdown("**Passo 1 — Encontrar cenas (catálogo STAC)**")
+                with gr.Row():
+                    with gr.Column():
+                        with gr.Row():
+                            stac_west = gr.Number(value=-44.35, label="Oeste")
+                            stac_south = gr.Number(value=-15.56, label="Sul")
+                        with gr.Row():
+                            stac_east = gr.Number(value=-44.29, label="Leste")
+                            stac_north = gr.Number(value=-15.50, label="Norte")
+                        with gr.Row():
+                            stac_start = gr.Textbox(value="2025-06-01", label="Data inicial (AAAA-MM-DD)")
+                            stac_end = gr.Textbox(value="2025-09-30", label="Data final (AAAA-MM-DD)")
+                        with gr.Row():
+                            stac_cloud = gr.Slider(0, 100, value=30, step=1, label="Cobertura máxima de nuvens (%)")
+                            stac_limit = gr.Slider(1, 50, value=10, step=1, label="Máximo de cenas")
+                        stac_button = gr.Button("Buscar cenas Sentinel-2", variant="primary")
+                    with gr.Column():
+                        stac_report = gr.Code(label="Cenas encontradas e links dos assets", language="json", lines=16, elem_classes="aurora-report", visible=False)
+                stac_button.click(
+                    discover_sentinel2,
+                    inputs=[stac_west, stac_south, stac_east, stac_north, stac_start, stac_end, stac_cloud, stac_limit],
+                    outputs=stac_report,
+                )
 
+                gr.Markdown("**Passo 2 — Montar stack multibanda**")
+                gr.Markdown("Copie os links HTTPS dos assets B04 (red), B08 (NIR) e SCL de uma cena encontrada acima. O Aurora lê os COGs por janelas, usa a grade B04 como referência, reamostra B08 por bilinear e SCL por vizinho mais próximo.")
+                asset_red = gr.Textbox(label="URL asset B04 / red")
+                asset_nir = gr.Textbox(label="URL asset B08 / NIR")
+                asset_scl = gr.Textbox(label="URL asset SCL")
+                assemble_button = gr.Button("Montar stack Sentinel-2", variant="primary")
+                assemble_report = gr.Code(label="Relatório de aquisição e alinhamento", language="json", lines=16, elem_classes="aurora-report", visible=False)
+                assembled_stack = gr.File(label="Stack multibanda pronto para análise", visible=False)
+                assemble_button.click(
+                    assemble_sentinel2_assets,
+                    inputs=[asset_red, asset_nir, asset_scl],
+                    outputs=[assemble_report, assembled_stack],
+                )
 
-    gr.Markdown("## Catálogo de dados e aquisição de cenas")
-    gr.Markdown(
-        "Busca metadados públicos Sentinel-2 L2A via STAC Earth Search. "
-        "A consulta não baixa os pixels: ela retorna cenas, datas, nuvens e links dos assets disponíveis."
-    )
-    with gr.Row():
-        with gr.Column():
-            gr.Markdown("**Área de interesse (WGS84 / EPSG:4326)**")
-            with gr.Row():
-                stac_west = gr.Number(value=-60.0, label="Oeste")
-                stac_south = gr.Number(value=-10.0, label="Sul")
-            with gr.Row():
-                stac_east = gr.Number(value=-59.0, label="Leste")
-                stac_north = gr.Number(value=-9.0, label="Norte")
-            with gr.Row():
-                stac_start = gr.Textbox(value="2025-06-01", label="Data inicial (AAAA-MM-DD)")
-                stac_end = gr.Textbox(value="2025-09-30", label="Data final (AAAA-MM-DD)")
-            stac_cloud = gr.Slider(0, 100, value=30, step=1, label="Cobertura máxima de nuvens (%)")
-            stac_limit = gr.Slider(1, 50, value=10, step=1, label="Máximo de cenas")
-            stac_button = gr.Button("Buscar cenas Sentinel-2", variant="primary")
-        with gr.Column():
-            stac_report = gr.Code(label="Resultados STAC e links dos assets", language="json", lines=22)
-    stac_button.click(
-        discover_sentinel2,
-        inputs=[stac_west, stac_south, stac_east, stac_north, stac_start, stac_end, stac_cloud, stac_limit],
-        outputs=stac_report,
-    )
-
-
-    gr.Markdown("## Montagem automática de stack Sentinel-2")
-    gr.Markdown(
-        "Copie os links HTTPS dos assets B04 (red), B08 (NIR) e SCL de uma cena encontrada acima. "
-        "O Aurora lê os COGs por janelas, usa a grade B04 como referência, reamostra B08 por bilinear "
-        "e SCL por vizinho mais próximo. O stack resultante pode ser enviado diretamente ao monitoramento NDVI."
-    )
-    with gr.Row():
-        with gr.Column():
-            asset_red = gr.Textbox(label="URL asset B04 / red")
-            asset_nir = gr.Textbox(label="URL asset B08 / NIR")
-            asset_scl = gr.Textbox(label="URL asset SCL")
-            assemble_button = gr.Button("Montar stack Sentinel-2", variant="primary")
-        with gr.Column():
-            assemble_report = gr.Code(label="Relatório de aquisição e alinhamento", language="json", lines=18)
-            assembled_stack = gr.File(label="Stack multibanda pronto para análise")
-    assemble_button.click(
-        assemble_sentinel2_assets,
-        inputs=[asset_red, asset_nir, asset_scl],
-        outputs=[assemble_report, assembled_stack],
-    )
-
-    gr.Markdown("## Comparação de concordância com MapBiomas")
-    gr.Markdown(
-        "Compare uma máscara binária com dois mapas anuais MapBiomas como referência cartográfica. "
-        "A transição é definida como floresta no ano inicial e não floresta no ano final. Esta comparação mede concordância com MapBiomas, não validação independente nem verdade de campo. "
-        "Confira os códigos da legenda e a coleção antes de executar."
-    )
-    with gr.Row():
-        with gr.Column():
-            predicted_mask = gr.File(label="Máscara prevista pelo Aurora (0, 1, 255)", file_types=[".tif", ".tiff"], type="filepath")
-            mapbiomas_before = gr.File(label="MapBiomas: ano inicial (GeoTIFF)", file_types=[".tif", ".tiff"], type="filepath")
-            mapbiomas_after = gr.File(label="MapBiomas: ano final (GeoTIFF)", file_types=[".tif", ".tiff"], type="filepath")
-            forest_codes = gr.Textbox(value="", placeholder="Ex.: códigos conferidos na legenda", label="Códigos das classes florestais, separados por vírgula")
+        with gr.Tab("4 · Referência MapBiomas"):
+            gr.Markdown("Máscara binária × dois mapas anuais MapBiomas — mede concordância com a referência, não validação de campo.")
+            with gr.Row(equal_height=False):
+                predicted_mask = gr.File(label="1 · Máscara prevista pelo Aurora (0, 1, 255)", file_types=[".tif", ".tiff"], type="filepath")
+                mapbiomas_before = gr.File(label="2 · MapBiomas: ano inicial (GeoTIFF)", file_types=[".tif", ".tiff"], type="filepath")
+                mapbiomas_after = gr.File(label="3 · MapBiomas: ano final (GeoTIFF)", file_types=[".tif", ".tiff"], type="filepath")
+            with gr.Group():
+                forest_codes = gr.Textbox(
+                    value="", placeholder="Ex.: 3",
+                    label="Códigos das classes florestais, separados por vírgula",
+                    info="Confira os códigos na legenda da coleção MapBiomas antes de executar (ex.: 3 = Floresta).",
+                )
             validate_button = gr.Button("Calcular métricas de concordância", variant="primary")
-        with gr.Column():
-            validation_report = gr.Code(label="Matriz de confusão e métricas de concordância", language="json", lines=22)
-    validate_button.click(
-        validate_mapbiomas,
-        inputs=[predicted_mask, mapbiomas_before, mapbiomas_after, forest_codes],
-        outputs=validation_report,
-    )
-    gr.Markdown(
-        "**Fontes oficiais:** [MapBiomas downloads](https://brasil.mapbiomas.org/downloads/) · "
-        "[MapBiomas Cobertura 30m / Coleção 11](https://brasil.mapbiomas.org/iniciativas-e-produtos/cobertura-e-uso-da-terra/cobertura-30m/cobertura/) · "
-        "[Earth Search STAC](https://earth-search.aws.element84.com/v1)"
-    )
+            validation_report = gr.Code(label="Matriz de confusão e métricas de concordância", language="json", lines=16, elem_classes="aurora-report", visible=False)
+            validate_button.click(
+                validate_mapbiomas,
+                inputs=[predicted_mask, mapbiomas_before, mapbiomas_after, forest_codes],
+                outputs=validation_report,
+            )
+            with gr.Accordion("Fontes oficiais", open=False):
+                gr.Markdown(
+                    "[MapBiomas downloads](https://brasil.mapbiomas.org/downloads/) · "
+                    "[MapBiomas Cobertura 30m / Coleção 11](https://brasil.mapbiomas.org/iniciativas-e-produtos/cobertura-e-uso-da-terra/cobertura-30m/cobertura/) · "
+                    "[Earth Search STAC](https://earth-search.aws.element84.com/v1)"
+                )
+
 
     gr.Markdown("**Desenvolvido no Brasil pela Impulso Digital Soluções em I.A. Ltda.** · Plataforma de pesquisa geoespacial; não é ferramenta de decisão ambiental validada.")
 
+
 if __name__ == "__main__":
-    demo.queue(default_concurrency_limit=2).launch(server_name="0.0.0.0", server_port=int(os.getenv("PORT", "7860")), max_file_size=f"{MAX_UPLOAD_MB}mb", theme=gr.themes.Soft(primary_hue="emerald", secondary_hue="cyan"), css=AURORA_CSS)
+    CLAMP_JS = """
+    document.addEventListener('change', (e) => {
+      const el = e.target;
+      if (!(el instanceof HTMLInputElement) || el.type !== 'number') return;
+      const v = parseFloat(el.value);
+      if (isNaN(v)) return;
+      const min = parseFloat(el.min), max = parseFloat(el.max);
+      const c = Math.min(isNaN(max) ? v : max, Math.max(isNaN(min) ? v : min, v));
+      if (c !== v) {
+        el.value = String(c);
+        el.dispatchEvent(new Event('input', {bubbles: true}));
+      }
+    }, true);
+    """
+    demo.queue(default_concurrency_limit=2).launch(
+        server_name="0.0.0.0",
+        server_port=int(os.getenv("PORT", "7860")),
+        max_file_size=f"{MAX_UPLOAD_MB}mb",
+        theme=gr.themes.Soft(primary_hue="emerald", secondary_hue="cyan"),
+        css=AURORA_CSS,
+        head=f"<script>{CLAMP_JS}</script>",
+    )

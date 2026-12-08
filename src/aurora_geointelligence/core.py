@@ -224,8 +224,19 @@ def spectral_index(data: RasterData, index_type: str, band_a: int, band_b: int) 
     return Image.fromarray(ramp), summary
 
 
+def _normalize_index_type(index_type) -> str | None:
+    """Map UI sentinel values ("Nenhum", "none", empty) to None."""
+    if index_type is None:
+        return None
+    kind = str(index_type).strip().upper()
+    if kind in {"", "NENHUM", "NONE", "NULL", "-"}:
+        return None
+    return kind
+
+
 def run_analysis(path: str, n_clusters: int = 5, index_type: str | None = None,
                  band_a: int | None = None, band_b: int | None = None) -> tuple[Image.Image, Image.Image, Image.Image | None, str, str]:
+    index_type = _normalize_index_type(index_type)
     # GeoTIFFs use the bounded-memory two-pass pipeline. PNG/JPEG retain the
     # existing in-memory path because their current upload limit is bounded.
     if Path(path).suffix.lower() in {".tif", ".tiff"}:
