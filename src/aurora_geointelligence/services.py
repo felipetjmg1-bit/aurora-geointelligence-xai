@@ -1,6 +1,7 @@
 """Service layer coordinating the existing CPU-first Aurora modules."""
 from __future__ import annotations
 import json
+import math
 import os
 import tempfile
 import zipfile
@@ -31,13 +32,51 @@ def _temporary_path(prefix: str, suffix: str) -> str:
     Path(name).unlink(missing_ok=True)
     return name
 
+def _optional_integer(value, *, name: str, minimum: int = 1) -> int | None:
+    """Normalize Gradio number values and reject NaN, infinity and fractional indices."""
+    if value is None or (isinstance(value, str) and not value.strip()):
+        return None
+    if isinstance(value, bool):
+        raise ValueError(f"{name} deve ser um número inteiro.")
+    try:
+        numeric = float(value)
+    except (TypeError, ValueError) as exc:
+        raise ValueError(f"{name} deve ser um número inteiro.") from exc
+    if not math.isfinite(numeric) or not numeric.is_integer():
+        raise ValueError(f"{name} deve ser um número inteiro finito.")
+    result = int(numeric)
+    if result < minimum:
+        raise ValueError(f"{name} deve ser >= {minimum}.")
+    return result
+
+
+def _normalize_index_type(value) -> str | None:
+    """Treat the UI's default 'Nenhum' choice as no spectral-index operation."""
+    if value is None:
+        return None
+    normalized = str(value).strip().casefold()
+    if normalized in {"", "nenhum", "none", "null", "off"}:
+        return None
+    if normalized not in {"ndvi", "mndwi"}:
+        raise ValueError("Índice espectral inválido. Escolha Nenhum, NDVI ou MNDWI.")
+    return normalized.upper()
+
+
 def analyze_upload(path, n_clusters=5, index_type=None, band_a=None, band_b=None):
     cleanup_expired_temp_files()
     source = validate_upload(path)
+    clusters = _optional_integer(n_clusters, name="Número de grupos", minimum=2)
+    if clusters is None:
+        clusters = 5
+    if clusters > 8:
+        raise ValueError("Número de grupos deve estar entre 2 e 8.")
+    normalized_index = _normalize_index_type(index_type)
+    first_band = _optional_integer(band_a, name="Banda A") if normalized_index else None
+    second_band = _optional_integer(band_b, name="Banda B") if normalized_index else None
+    if normalized_index and (first_band is None or second_band is None):
+        raise ValueError("Selecione as bandas A e B para calcular o índice espectral.")
     original, overlay, index_image, archive_path, report_json = core.run_analysis(
-        str(source), int(n_clusters), index_type or None,
-        int(band_a) if band_a is not None else None,
-        int(band_b) if band_b is not None else None,
+        str(source), clusters, normalized_index, first_band, second_band,
     )
     report = json.loads(report_json)
     final_report_json = _report_json(report)

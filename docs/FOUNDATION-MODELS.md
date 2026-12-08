@@ -2,11 +2,18 @@
 
 ## Estado real
 
-Este repositório possui um contrato de integração opcional em
-`src/aurora_geointelligence/foundation_models.py`. Ele **não inclui** pesos nem
-implementações prontas de Prithvi, SatMAE ou Clay. O registro começa vazio e
-nenhum download de modelo é iniciado automaticamente. O núcleo CPU-first e o
-MiniBatchKMeans continuam funcionando sem PyTorch, Transformers ou checkpoints.
+O contrato plugável está em `src/aurora_geointelligence/foundation_models.py`.
+A primeira implementação concreta é `RandomForestSpectralAdapter`, em
+`classical_models.py`: um classificador supervisionado scikit-learn executado
+em CPU, treinado localmente com amostras e rótulos fornecidos pelo operador.
+Ele é um backbone clássico funcional, **não** um modelo pré-treinado nem um
+foundation model. O adaptador não inclui pesos, não baixa checkpoints e não
+atribui semântica a dados sem rótulos de referência.
+
+Prithvi, SatMAE e Clay ainda não estão integrados. O registro de adaptadores
+continua vazio até que o operador registre explicitamente uma instância
+treinada. Importar o pacote não carrega modelos nem dispara operações de rede.
+O núcleo obrigatório continua sem PyTorch ou Transformers.
 
 ## Contrato
 
@@ -56,6 +63,39 @@ result = run_adapter(
 O exemplo é um esqueleto de integração, não um adaptador funcional de satélite.
 Não use o SHA de exemplo nem declare compatibilidade de sensor sem verificar a
 documentação oficial e os pesos exatos.
+
+## Uso do primeiro backbone CPU
+
+```python
+import numpy as np
+from aurora_geointelligence.classical_models import (
+    RandomForestSpectralAdapter, register_random_forest_adapter,
+)
+from aurora_geointelligence.foundation_models import ModelInput, run_adapter
+
+# Cada linha representa um pixel rotulado; a ordem das colunas deve corresponder
+# exatamente a B02, B03, B04, B08. Substitua estes arrays por amostras verificadas.
+features = np.asarray(reference_features, dtype=np.float32)
+labels = np.asarray(reference_labels)
+adapter = RandomForestSpectralAdapter(
+    sensor="SENTINEL-2",
+    bands=("B02", "B03", "B04", "B08"),
+).fit(features, labels)
+register_random_forest_adapter(adapter)
+
+scene = ModelInput(
+    tile_array,
+    sensor="SENTINEL-2",
+    band_names=("B02", "B03", "B04", "B08"),
+)
+prediction = run_adapter("sklearn/random-forest-spectral-v1", scene)
+```
+
+O exemplo exige variáveis de referência e uma cena já preparadas pelo operador.
+Não use dados sintéticos para alegar desempenho ambiental. Antes de interpretar
+resultados, faça holdout espacial, registre a origem dos rótulos e reporte
+métricas por classe. O módulo `model_validation.py` oferece um protocolo
+separado de avaliação RandomForest com grupos espaciais.
 
 ## Checklist antes de aceitar Prithvi, SatMAE, Clay ou outro modelo
 
