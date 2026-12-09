@@ -25,8 +25,6 @@ def test_synthetic_evidence_is_explicitly_non_scientific_and_reproducible(tmp_pa
             assert dataset.height == 256
             assert dataset.tags()["evidence_type"] == "synthetic_engineering_fixture"
 
-    manifest = json.loads(
-        (tmp_path / "synthetic_intake_manifest.json").read_text(encoding="utf-8")
-    )
+    manifest = json.loads((tmp_path / "synthetic_intake_manifest.json").read_text(encoding="utf-8"))
     assert manifest["scientific_validity"] is False
     assert len(report["files"]["synthetic_sentinel2_4band.tif"]["sha256"]) == 64
