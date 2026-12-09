@@ -231,3 +231,7 @@ The Brumadinho 2024–2025 processing report is documented in [docs/BRUMADINHO-R
 ## Demonstração pública
 
 A interface interativa Gradio será publicada em [Aurora GeoIntelligence XAI no Hugging Face Spaces](https://huggingface.co/spaces/Felipe2231/aurora-geointelligence-xai). A disponibilidade depende da conclusão do workflow de implantação e da inicialização do Space.
+
+## Engenharia e manutenção
+
+Consulte o [baseline de engenharia](docs/ENGINEERING_BASELINE.md) para maturidade observada, arquitetura verificável, plano de validação, segurança e critérios de release.
