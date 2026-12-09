@@ -210,18 +210,9 @@ AURORA_CSS = """
   --table-text-color: #d7e8f2;
   --accordion-text-color: #cfe3ec;
   --stat-background-fill: #0c1a29;
-  --aurora-scroll-thumb: #365668;
 }
-html {
-  scrollbar-color: var(--aurora-scroll-thumb) #07111f;
-  scrollbar-width: thin;
-}
-html::-webkit-scrollbar {width: 10px}
-html::-webkit-scrollbar-track {background: #07111f}
-html::-webkit-scrollbar-thumb {
-  background: var(--aurora-scroll-thumb);
-  border: 2px solid #07111f; border-radius: 10px;
-}
+* {scrollbar-width: none}
+::-webkit-scrollbar {width: 0; height: 0; display: none}
 body {
   background: #07111f;
   color: #e9f3fb;
@@ -308,6 +299,20 @@ a {color: #70ddc1}
   --button-large-radius: 8px;
   --button-small-radius: 8px;
 }
+.aurora-quality-panels .gr-group .styler {
+  gap: 12px;
+  flex: 1;
+}
+.aurora-quality-panels > .column {gap: 0}
+.aurora-quality-panels .aurora-upload-grid {gap: 12px !important}
+.aurora-quality-panels .aurora-panel-action {margin-top: auto}
+.aurora-quality-panels .aurora-report {margin-top: 16px}
+@media (min-width: 1101px) {
+  .aurora-quality-panels {align-items: stretch}
+  .aurora-quality-panels > .column {display: flex; flex-direction: column}
+  .aurora-quality-panels > .column > .gr-group,
+  .aurora-quality-panels > .column > .gr-group > .gr-group {flex: 1}
+}
 
 .gr-group .gr-accordion {
   border: none !important;
@@ -390,7 +395,14 @@ input[data-testid="number-input"] {
 }
 .gradio-container .gr-accordion > button {
   background: transparent; color: #cbdde5;
+  min-height: 44px;
 }
+.gradio-container .gr-accordion > button .icon {
+  transition: transform .18s ease; transform: rotate(0deg) !important;
+}
+.gradio-container .gr-accordion > button.open .icon {transform: rotate(180deg) !important}
+.gradio-container [data-testid="number-input"] {min-height: 44px}
+.gradio-container .reset-button {min-width: 44px; min-height: 44px}
 
 input[type="number"]::-webkit-outer-spin-button,
 input[type="number"]::-webkit-inner-spin-button {-webkit-appearance: none; margin: 0}
@@ -406,19 +418,6 @@ input[type="number"] {-moz-appearance: textfield; appearance: textfield}
 .aurora-report {
   max-height: 52vh; overflow-y: auto; border-radius: 8px;
 }
-.aurora-report, .aurora-report .cm-scroller,
-.gradio-container .file-preview-holder {
-  scrollbar-color: var(--aurora-scroll-thumb) transparent;
-  scrollbar-width: thin;
-}
-.aurora-report::-webkit-scrollbar, .aurora-report *::-webkit-scrollbar,
-.gradio-container .file-preview-holder::-webkit-scrollbar {width: 8px; height: 8px}
-.aurora-report::-webkit-scrollbar-track, .aurora-report *::-webkit-scrollbar-track,
-.gradio-container .file-preview-holder::-webkit-scrollbar-track {background: transparent}
-.aurora-report::-webkit-scrollbar-thumb, .aurora-report *::-webkit-scrollbar-thumb,
-.gradio-container .file-preview-holder::-webkit-scrollbar-thumb {
-  background: var(--aurora-scroll-thumb); border-radius: 8px;
-}
 
 footer {display:none !important}
 
@@ -429,6 +428,9 @@ footer {display:none !important}
 @media (max-width: 900px) {
   .aurora-upload-grid, .aurora-result-grid {flex-direction: column !important}
   .aurora-upload-grid > *, .aurora-result-grid > * {width: 100% !important}
+  .tabitem .secondary-wrap > input[role="combobox"] {
+    padding-block: 14px !important;
+  }
   .tabs .tab-container {
     display: grid !important; grid-template-columns: repeat(4, minmax(0, 1fr));
     gap: 0 8px; overflow: visible;
@@ -462,11 +464,8 @@ footer {display:none !important}
   }
   .aurora-field-pair {flex-direction: row !important; flex-wrap: wrap}
   .aurora-field-pair > * {min-width: min(100%, 135px) !important; flex: 1 1 135px}
-  .gradio-container input[type="text"],
-  .gradio-container input[type="number"],
-  .gradio-container input[role="combobox"],
-  .gradio-container textarea {font-size: 16px !important}
-  .gradio-container input[role="combobox"] {min-height: 44px}
+  input[type="text"], input[type="number"],
+  input[role="combobox"], textarea {font-size: 16px !important}
   .gr-group .gr-group {padding: 14px}
   .block button {width: 100%}
   .aurora-img img {max-height: 38vh}
@@ -522,7 +521,7 @@ with gr.Blocks(title="AURORA GEOINTELLIGENCE COMMAND CENTER", analytics_enabled=
                         gr.Markdown("**Inspeção de raster**")
                         quality_input = gr.File(label="GeoTIFF para inspeção de qualidade", file_types=[".tif", ".tiff"], type="filepath")
                         gr.Markdown("Relatório com CRS, resolução, dimensões, estatísticas e proveniência — sem parâmetros extras.")
-                        quality_button = gr.Button("Inspecionar raster", variant="primary")
+                        quality_button = gr.Button("Inspecionar raster", variant="primary", elem_classes="aurora-panel-action")
                     quality_report = gr.Code(label="Relatório de qualidade e proveniência", language="json", lines=16, wrap_lines=True, elem_classes="aurora-report", visible=False)
                     quality_button.click(inspect_environment, inputs=quality_input, outputs=quality_report)
                 with gr.Column():
@@ -533,7 +532,7 @@ with gr.Blocks(title="AURORA GEOINTELLIGENCE COMMAND CENTER", analytics_enabled=
                             after_input = gr.File(label="Cena posterior (GeoTIFF)", file_types=[".tif", ".tiff"], type="filepath")
                         with gr.Accordion("Ajuste fino", open=False):
                             change_threshold = gr.Number(value=0.1, minimum=0.000001, label="Limiar absoluto da diferença da banda 1")
-                        change_button = gr.Button("Comparar cenas", variant="primary")
+                        change_button = gr.Button("Comparar cenas", variant="primary", elem_classes="aurora-panel-action")
                     change_report = gr.Code(label="Relatório de mudança e limitações", language="json", lines=16, wrap_lines=True, elem_classes="aurora-report", visible=False)
                     with gr.Row(equal_height=False):
                         delta_download = gr.File(label="Raster de diferença", visible=False)

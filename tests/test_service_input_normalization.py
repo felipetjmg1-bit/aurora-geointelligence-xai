@@ -73,3 +73,11 @@ def test_real_upload_flow_returns_results_and_report(tmp_path):
             assert json.loads(result.read("analysis_report.json")) == json.loads(report)
     finally:
         Path(archive).unlink(missing_ok=True)
+
+
+def test_invalid_forest_codes_have_actionable_error(tmp_path, monkeypatch):
+    import pytest
+
+    monkeypatch.setattr(services, "validate_upload", lambda _path, **_kwargs: tmp_path / "map.tif")
+    with pytest.raises(ValueError, match="códigos inteiros separados por vírgula"):
+        services.validate_mapbiomas("mask", "before", "after", "a, 3")

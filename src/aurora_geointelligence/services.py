@@ -181,7 +181,10 @@ def validate_mapbiomas(predicted, reference_before, reference_after, forest_code
     paths = [validate_upload(predicted, raster_only=True),
         validate_upload(reference_before, raster_only=True),
         validate_upload(reference_after, raster_only=True)]
-    codes = tuple(sorted({int(v.strip()) for v in str(forest_codes).split(",") if v.strip()}))
+    try:
+        codes = tuple(sorted({int(v.strip()) for v in str(forest_codes).split(",") if v.strip()}))
+    except ValueError as exc:
+        raise ValueError("Informe códigos inteiros separados por vírgula (ex.: 3, 4).") from exc
     if not codes:
         raise ValueError("Informe ao menos um código de classe florestal.")
     return _display_json(evaluate_change_against_reference(*paths, forest_class_codes=codes))
