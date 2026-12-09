@@ -101,10 +101,12 @@ jobs:
             tests/test_environmental_validation.py \
             tests/test_sentinel2_ingest.py \
             tests/test_mg_pilot_intake.py \
-            scripts/prepare_mg_pilot.py
+            scripts/prepare_mg_pilot.py \
+            scripts/generate_synthetic_pilot_evidence.py \
+            tests/test_synthetic_pilot_evidence.py
 
       - name: Ruff format check
-        run: ruff format --check tests/test_smoke.py tests/test_mg_pilot_intake.py scripts/prepare_mg_pilot.py
+        run: ruff format --check tests/test_smoke.py tests/test_mg_pilot_intake.py scripts/prepare_mg_pilot.py scripts/generate_synthetic_pilot_evidence.py tests/test_synthetic_pilot_evidence.py
 
       - name: Run complete test suite and collect coverage
         run: |
