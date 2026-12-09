@@ -9,6 +9,8 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import math
+import os
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
@@ -24,6 +26,16 @@ def file_sha256(path: Path) -> str:
     return digest.hexdigest()
 
 
+def _has_valid_georeferencing(transform: Any) -> bool:
+    """Reject Rasterio's identity fallback and singular/non-finite transforms."""
+    coefficients = tuple(transform)[:6]
+    if len(coefficients) != 6 or not all(math.isfinite(float(v)) for v in coefficients):
+        return False
+    a, b, _, d, e, _ = coefficients
+    determinant = a * e - b * d
+    return coefficients != (1.0, 0.0, 0.0, 0.0, 1.0, 0.0) and math.isfinite(determinant) and not math.isclose(determinant, 0.0, abs_tol=1e-15)
+
+
 def inspect_raster(role: str, raw_path: str) -> dict[str, Any]:
     path = Path(raw_path).expanduser().resolve()
     if not path.is_file():
@@ -35,8 +47,11 @@ def inspect_raster(role: str, raw_path: str) -> dict[str, Any]:
             raise ValueError(f"{role}: raster sem dimensões/bandas válidas.")
         if ds.crs is None:
             raise ValueError(f"{role}: CRS ausente; não prossiga sem georreferenciamento.")
-        if ds.transform is None:
-            raise ValueError(f"{role}: transformação afim ausente.")
+        if not _has_valid_georeferencing(ds.transform):
+            raise ValueError(
+                f"{role}: geotransformação ausente, identidade ou inválida; "
+                "o raster não possui posicionamento geográfico verificável."
+            )
         return {
             "role": role,
             "file_name": path.name,
@@ -69,6 +84,24 @@ def grid_signature(item: dict[str, Any]) -> tuple:
     )
 
 
+def _ensure_output_is_distinct(output: str, input_paths: list[str]) -> Path:
+    destination = Path(output).expanduser().resolve()
+    for raw_path in input_paths:
+        source = Path(raw_path).expanduser().resolve()
+        aliases = destination == source
+        if not aliases and destination.exists() and source.exists():
+            try:
+                aliases = os.path.samefile(destination, source)
+            except OSError:
+                aliases = False
+        if aliases:
+            raise ValueError(
+                f"O arquivo de saída ({destination}) coincide com um raster de entrada "
+                f"({source}); escolha outro caminho para preservar os dados originais."
+            )
+    return destination
+
+
 def build_manifest(
     sentinel2: str,
     reference_before: str,
@@ -81,6 +114,7 @@ def build_manifest(
         ("mapbiomas_reference_before", reference_before),
         ("mapbiomas_reference_after", reference_after),
     ]
+    destination = _ensure_output_is_distinct(output, [path for _, path in roles])
     rasters = [inspect_raster(role, path) for role, path in roles]
     signatures = [grid_signature(item) for item in rasters]
     same_grid = all(signature == signatures[0] for signature in signatures[1:])
@@ -118,9 +152,11 @@ def build_manifest(
             "Matching grids do not establish independent reference data or scientific accuracy.",
         ],
     }
-    destination = Path(output).expanduser()
     destination.parent.mkdir(parents=True, exist_ok=True)
-    destination.write_text(json.dumps(payload, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    destination.write_text(
+        json.dumps(payload, ensure_ascii=False, indent=2) + "\\n",
+        encoding="utf-8",
+    )
     return payload
 
 
