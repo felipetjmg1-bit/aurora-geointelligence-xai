@@ -1,7 +1,7 @@
 cff-version: 1.2.0
 message: "If you use this software, please cite it as below. This is a software citation, not a scientific publication."
 title: "AURORA GEOINTELLIGENCE XAI"
-abstract: "Experimental CPU-first geospatial image analysis demo with explicit limitations and traceable exports."
+abstract: "CPU-first geospatial image analysis platform with explicit technical scope, reproducible processing and traceable exports."
 authors:
   - family-names: Aquino
     given-names: Felipe Marcos de Abreu

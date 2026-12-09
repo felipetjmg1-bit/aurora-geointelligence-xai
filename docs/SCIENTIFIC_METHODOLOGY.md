@@ -16,7 +16,7 @@ Cada exportação contém o nome e tamanho do arquivo, metadados disponíveis, p
 
 ### Avaliação
 
-Não se calcula acurácia, precisão, recall, F1 ou IoU sem máscaras ou rótulos de referência alinhados e um protocolo de amostragem independente. Métricas devem ser calculadas em validação espacial/temporal separada para evitar vazamento, com matriz de confusão, unidades, intervalos de incerteza e versões documentadas. O MVP atual é demonstração funcional, não validação experimental nem validação científica independente.
+Não se calcula acurácia, precisão, recall, F1 ou IoU sem máscaras ou rótulos de referência alinhados e um protocolo de amostragem independente. Métricas devem ser calculadas em validação espacial/temporal separada para evitar vazamento, com matriz de confusão, unidades, intervalos de incerteza e versões documentadas. A implementação atual demonstra o funcionamento do fluxo de processamento, mas não substitui validação científica independente.
 
 ## English
 
@@ -30,4 +30,4 @@ Optionally, the system computes `(A-B)/(A+B)` using band indices explicitly supp
 
 ### Reproducibility and evaluation
 
-Each export records the file name and size, available metadata, parameters, algorithm, UTC time, cluster summary, index formula and bands (if requested), and limitations. The clustering seed is fixed. No accuracy, precision, recall, F1 or IoU is computed without aligned reference labels and an independent sampling protocol. The current MVP is a functional demonstration, not experimental or independent scientific validation.
+Each export records the file name and size, available metadata, parameters, algorithm, UTC time, cluster summary, index formula and bands (if requested), and limitations. The clustering seed is fixed. No accuracy, precision, recall, F1 or IoU is computed without aligned reference labels and an independent sampling protocol. The current implementation demonstrates the processing workflow; it does not replace independent scientific validation.

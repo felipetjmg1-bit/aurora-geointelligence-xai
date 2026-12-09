@@ -20,7 +20,7 @@ from PIL import Image, ImageOps
 from sklearn.cluster import MiniBatchKMeans
 
 SUPPORTED_EXTENSIONS = {".png", ".jpg", ".jpeg", ".tif", ".tiff"}
-MAX_UPLOAD_BYTES = 100 * 1024 * 1024
+MAX_UPLOAD_BYTES = max(1, int(os.getenv("AURORA_MAX_UPLOAD_MB", "100"))) * 1024 * 1024
 MAX_PIXELS = 50_000_000
 MAX_RASTER_ELEMENTS = 200_000_000
 PREVIEW_MAX_SIDE = 768
@@ -75,7 +75,7 @@ def load_raster(path: str | os.PathLike) -> RasterData:
         raise ValueError("Formato não permitido. Use PNG, JPEG ou TIFF/GeoTIFF.")
     size = source.stat().st_size
     if size <= 0 or size > MAX_UPLOAD_BYTES:
-        raise ValueError("O arquivo está vazio ou excede o limite de 100 MB.")
+        raise ValueError("O arquivo está vazio ou excede o limite padrão de 100 MB (configurável por AURORA_MAX_UPLOAD_MB).")
 
     data = None
     metadata: dict = {
@@ -98,8 +98,8 @@ def load_raster(path: str | os.PathLike) -> RasterData:
                     raise ValueError("A imagem excede o limite de 50 milhões de pixels.")
                 if dataset.width * dataset.height * dataset.count > MAX_RASTER_ELEMENTS:
                     raise ValueError("O raster excede o limite total de elementos (dimensões × bandas).")
-                raw = dataset.read(out_dtype="float32")
-                data = np.moveaxis(raw, 0, -1)
+                raw = dataset.read(out_dtype="float32", masked=True)
+                data = np.moveaxis(raw.filled(np.nan), 0, -1)
                 tags = dataset.tags()
                 metadata.update({
                     "crs": str(dataset.crs) if dataset.crs else None,
@@ -190,7 +190,10 @@ def cluster_image(preview: Image.Image, n_clusters: int = 5) -> tuple[Image.Imag
 def spectral_index(data: RasterData, index_type: str, band_a: int, band_b: int) -> tuple[Image.Image, dict]:
     """Compute a user-defined band index. Band positions are 1-based."""
     kind = (index_type or "").upper()
-    formulas = {"NDVI": "(NIR - Red) / (NIR + Red)", "NDWI": "(Green - SWIR) / (Green + SWIR)"}
+    formulas = {"NDVI": "(NIR - Red) / (NIR + Red)", "MNDWI": "(Green - SWIR) / (Green + SWIR)"}
+    # Green-SWIR is MNDWI; retain NDWI only as a backward-compatible alias.
+    if kind == "NDWI":
+        kind = "MNDWI"
     if kind not in formulas:
         raise ValueError("Índice não reconhecido.")
     a, b = int(band_a), int(band_b)
@@ -200,22 +203,26 @@ def spectral_index(data: RasterData, index_type: str, band_a: int, band_b: int) 
     x = data.bands[:, :, a - 1].astype(np.float32)
     y = data.bands[:, :, b - 1].astype(np.float32)
     denom = x + y
-    index = np.divide(x - y, denom, out=np.zeros_like(x), where=np.abs(denom) > 1e-8)
+    valid_inputs = np.isfinite(x) & np.isfinite(y) & np.isfinite(denom) & (np.abs(denom) > 1e-8)
+    index = np.divide(x - y, denom, out=np.full_like(x, np.nan), where=valid_inputs)
     index = np.clip(index, -1.0, 1.0)
+    valid = np.isfinite(index)
+    if not valid.any():
+        raise ValueError("Não há pixels válidos para calcular o índice espectral com essas bandas.")
     small = _downsample(index)
-    scaled = np.clip((small + 1.0) * 127.5, 0, 255).astype(np.uint8)
+    # Invalid/nodata cells are neutral in the preview; their fraction is reported below.
+    scaled = np.clip((np.nan_to_num(small, nan=0.0) + 1.0) * 127.5, 0, 255).astype(np.uint8)
     # A deterministic cool-to-warm ramp for display, not a causal explanation.
     ramp = np.stack([scaled, np.minimum(255, 2 * np.abs(scaled.astype(np.int16) - 127)).astype(np.uint8), 255 - scaled], axis=-1)
-    valid = np.isfinite(index)
     summary = {
         "index": kind,
         "formula": formulas[kind],
         "band_a_1_based": a,
         "band_b_1_based": b,
         "meaning_of_bands": "A semântica das bandas foi definida pelo usuário e não é inferida pelo sistema.",
-        "min": round(float(np.nanmin(index)), 5),
-        "max": round(float(np.nanmax(index)), 5),
-        "mean": round(float(np.nanmean(index)), 5),
+        "min": round(float(index[valid].min()), 5),
+        "max": round(float(index[valid].max()), 5),
+        "mean": round(float(index[valid].mean()), 5),
         "valid_pixel_fraction": round(float(valid.mean()), 6),
         "caveat": "O índice é uma transformação numérica exploratória; não comprova condição ambiental ou classe de cobertura do solo.",
     }
@@ -239,6 +246,11 @@ def run_analysis(path: str, n_clusters: int = 5, index_type: str | None = None,
     _cleanup_stale_archives()
     if index_type and str(index_type).strip().upper() in {"", "NENHUM", "NONE"}:
         index_type = None
+    if Path(path).suffix.lower() in {".tif", ".tiff"}:
+        from .streaming_analysis import run_geotiff_analysis
+        streamed = run_geotiff_analysis(path, n_clusters, index_type, band_a, band_b)
+        return streamed[0], streamed[1], streamed[2], None, streamed[3], streamed[4]
+    data = load_raster(path)
     data = load_raster(path)
     mask, cluster_summary = cluster_image(data.preview, n_clusters)
     overlay = Image.blend(data.preview.convert("RGB"), mask, alpha=0.48)
@@ -246,7 +258,7 @@ def run_analysis(path: str, n_clusters: int = 5, index_type: str | None = None,
     index_summary = None
     if index_type:
         if band_a is None or band_b is None:
-            raise ValueError("Para calcular NDVI/NDWI, informe os índices de banda A e B (numeração iniciada em 1).")
+            raise ValueError("Para calcular NDVI/MNDWI, informe os índices de banda A e B (numeração iniciada em 1).")
         index_image, index_summary = spectral_index(data, index_type, band_a, band_b)
     activation_image = None
     engine_summary = None

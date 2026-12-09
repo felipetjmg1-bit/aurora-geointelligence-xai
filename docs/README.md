@@ -1,6 +1,6 @@
 # Documentação Aurora Geointelligence XAI
 
-Use este índice para navegar pela documentação do MVP experimental. Os documentos distinguem implementação atual, método proposto, validação necessária e iniciativas relacionadas; uma meta ou roadmap não é uma capacidade entregue.
+Use este índice para navegar pela documentação da plataforma Aurora GeoIntelligence XAI. Os documentos distinguem funcionalidades implementadas, métodos propostos, validações necessárias e iniciativas relacionadas; uma meta ou item de roadmap não é uma capacidade já entregue.
 
 ## Começar
 
@@ -11,6 +11,14 @@ Use este índice para navegar pela documentação do MVP experimental. Os docume
 | [Especificação técnica](TECHNICAL_SPECIFICATION.md) | Formatos, dependências, limites de upload, baseline, índices e saídas. |
 | [Arquitetura](ARCHITECTURE.md) | Fluxo da aplicação, núcleo analítico, metadados, dados e diagrama. |
 | [Descoberta e metadados do GitHub](DISCOVERABILITY.md) | Descrição, topics e critérios para não insinuar tecnologias ou vínculos não comprovados. |
+
+## Dados e estudos
+
+| Documento | Para quem / assunto |
+|---|---|
+| [Aquisição de dados de Minas Gerais](DATA-ACQUISITION-MINAS-GERAIS.md) | Fontes oficiais, exportação MapBiomas C11 pelo Earth Engine e preparação dos GeoTIFFs. |
+| [Estudo de Minas Gerais](MINAS-GERAIS-STUDY.md) | Área de referência estadual, fontes oficiais, estratificação por bioma/município e protocolo de avaliação. |
+| [Evidência ambiental real](MINAS-GERAIS-REAL-EVIDENCE.md) | Pipeline reproduzível de área por classe e transições entre GeoTIFFs MapBiomas. |
 
 ## Projetos e evidência
 

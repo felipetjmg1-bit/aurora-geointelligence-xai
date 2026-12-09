@@ -1,0 +1,41 @@
+{
+  "schema_version": "1.0.0",
+  "created_at_utc": "2026-12-08T23:20:58.136643+00:00",
+  "method": "binary forest-to-nonforest transition comparison",
+  "reference_before": {
+    "file_name": "8_mapa_2024.tif",
+    "sha256": "a1efdd9b1c07ce340689b14f4b6b3b63b5d3aa361ee21d7624b5c140bd53797b"
+  },
+  "reference_after": {
+    "file_name": "9_mapa_2025.tif",
+    "sha256": "ea453e1e12e4a7920ae85e97cb7ae43f1d72892ee793f08beb1b5dd92cbe28c2"
+  },
+  "prediction": {
+    "file_name": "7_mascara_prevista.tif",
+    "sha256": "58d2543ef106f725c32d920b78cdd1c87adf7777e17eab7925f4920d1b853f06"
+  },
+  "forest_class_codes": [
+    3
+  ],
+  "confusion_matrix": {
+    "true_positive": 32,
+    "false_positive": 4998,
+    "false_negative": 106,
+    "true_negative": 42594
+  },
+  "metrics": {
+    "precision": 0.006361829025844931,
+    "recall": 0.2318840579710145,
+    "f1": 0.012383900928792572,
+    "iou": 0.006230529595015576,
+    "overall_accuracy": 0.8930651581814373
+  },
+  "evaluated_pixels": 47730,
+  "ignored_pixels": 0,
+  "limitations": [
+    "The forest-to-nonforest transition is a proxy defined by user-supplied class codes.",
+    "MapBiomas legend codes and collection version must be checked before evaluation.",
+    "Spatial/temporal independence and sampling design are not guaranteed by this pixel-level comparison.",
+    "This evaluation does not establish causality or legal evidence of deforestation."
+  ]
+}

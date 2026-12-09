@@ -1,6 +1,6 @@
 ---
-title: Aurora Geointelligence XAI — Experimental Geospatial AI
-emoji: ""
+title: Aurora GeoIntelligence XAI
+emoji: 🌎
 colorFrom: green
 colorTo: blue
 sdk: gradio
@@ -8,157 +8,217 @@ app_file: app.py
 python_version: "3.11"
 ---
 
-# AURORA GEOINTELLIGENCE XAI
+# Aurora GeoIntelligence XAI
 
-[![Status: experimental MVP](https://img.shields.io/badge/status-experimental%20MVP-orange?style=flat-square)](docs/ABSTRACT.md)
-[![Production: not ready](https://img.shields.io/badge/production-not%20ready-red?style=flat-square)](#what-this-repository-does-not-claim)
-[![Python 3.11+](https://img.shields.io/badge/Python-3.11%2B-3776AB?style=flat-square)](requirements.txt)
-[![Runtime: CPU-first](https://img.shields.io/badge/runtime-CPU--first-blue?style=flat-square)](docs/TECHNICAL_SPECIFICATION.md)
-[![License: Apache 2.0](https://img.shields.io/badge/license-Apache--2.0-brightgreen?style=flat-square)](LICENSE)
+[![CI Passing](https://github.com/felipetjmg1-bit/aurora-geointelligence-xai/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/felipetjmg1-bit/aurora-geointelligence-xai/actions/workflows/ci.yml)
 
-> **An open, experimental Python MVP for geospatial image inspection, remote-sensing exploration and traceable analysis reports.** The current baseline uses NumPy, Rasterio, Pillow and scikit-learn; it is not a PyTorch deep-learning engine and is not a production or forensic system.
 
-## Manifesto for technological sovereignty — English
+<p align="center">
+  <img src="PROJECT-OVERVIEW.svg" alt="Diagrama de funcionalidades de Aurora GeoIntelligence XAI" width="100%">
+</p>
 
-> **A press release is not sovereign infrastructure. Code that people can inspect, run, challenge and maintain is.**
 
-Digital-sovereignty rhetoric from Brasília—including public debate associated with MCTI/SETAD—does not by itself create compute access, predictable funding, technical continuity or meaningful channels for independent builders. The gap between official ambition and the material conditions that independent engineers report is a political problem, not an engineering achievement.
+**Plataforma CPU-first de inspeção e evidências geoespaciais.** O Aurora combina processamento GeoTIFF por janelas, índices espectrais opcionais, análise multitemporal Sentinel-2, validação espacial contra referências e relatórios rastreáveis. Os resultados são evidências numéricas para revisão humana, não decisões ambientais autônomas.
 
-Aurora is an autonomous, openly documented engineering effort built outside the state bureaucracy. This repository answers rhetoric with code, explicit limitations and reproducible tests. It is the authors’ political position and account of reported experience—not an official investigation, a finding of misconduct, a claim about any named public servant, or a government-sponsored program. No state body is represented as endorsing or participating in this project.
+## Problema e objetivo
 
-The global ambition is real: build geospatial software that can withstand the scrutiny applied at leading Deep Tech and Earth-observation research centers. **That is a target for engineering and independent validation, not a claim that the current prototype already matches their performance.**
+O projeto oferece um fluxo local e reproduzível para explorar imagens PNG, JPEG, TIFF e GeoTIFF, visualizar grupos de cores e registrar parâmetros e metadados disponíveis. É uma aplicação CPU-first para inspeção e exploração geoespacial e observação da Terra, com atenção a processamento acessível e transparência técnica no contexto brasileiro.
 
-## Manifesto de soberania tecnológica — português
+## O que está implementado
 
-> **Nota à imprensa não é infraestrutura soberana. É código que outras pessoas podem inspecionar, executar, contestar e manter.**
+- Interface Gradio em `app.py`, limitada à apresentação e aos callbacks.
+- Orquestração e validação de entradas em `src/aurora_geointelligence/services.py` e `security.py`.
+- Núcleo numérico em `core.py`, `streaming_analysis.py`, `environmental_evidence.py` e `environmental_validation.py`.
+- Leitura de PNG/JPEG pelo fluxo em memória e GeoTIFF pelo pipeline de duas passagens com I/O por janelas.
+- Amostragem limitada e determinística para ajuste do `MiniBatchKMeans`, seguida de inferência sobre todos os pixels válidos por janela.
+- Exportação de máscara GeoTIFF derivada preservando CRS/transform do original.
+- Hash SHA-256, contagem de pixels válidos, parâmetros e tempo de execução no relatório JSON.
+- Cálculo opcional de índice espectral por janela e exportação GeoTIFF quando solicitado.
+- Cálculo opcional de NDVI/MNDWI somente quando a pessoa usuária seleciona explicitamente as bandas.
+- Relatório JSON e pacote de resultados com imagens derivadas.
+- Suíte `pytest` com cenas GeoTIFF sintéticas para análise, alinhamento temporal, NDVI/SCL, validação MapBiomas, holdout espacial, segurança de uploads/URLs e integração dos serviços.
 
-O discurso de soberania digital em Brasília — inclusive o debate público associado ao MCTI/SETAD — não cria, por si só, acesso a computação, financiamento previsível, continuidade técnica nem canais efetivos para construtores independentes. A distância entre a ambição oficial e as condições materiais relatadas por quem constrói fora dos circuitos consolidados é um problema político, não uma realização de engenharia.
+**CPU-first:** o fluxo obrigatório usa NumPy, Rasterio e scikit-learn clássico; não adiciona PyTorch, TensorFlow nem exige GPU. Adaptadores de foundation models permanecem opcionais e não carregam checkpoints automaticamente.
 
-A Aurora é um esforço de engenharia autônomo, documentado abertamente e construído à margem da burocracia estatal. Este repositório responde ao discurso com código, limites explícitos e testes reproduzíveis. O texto expressa a posição política e a experiência relatada pelos autores: não é investigação oficial, constatação de irregularidade, acusação contra servidor específico nem declaração de apoio ou participação de órgão público.
+## Como executar
 
-A ambição é global: desenvolver software geoespacial capaz de suportar o rigor técnico e científico dos principais centros de Deep Tech e observação da Terra. **Isso é uma meta de engenharia e validação independente, não uma alegação de que o protótipo atual já tenha desempenho equivalente.**
+Consulte também o [guia de instalação do pacote e construção do wheel](docs/INSTALLATION.md).
 
-![Visual conceitual da Aurora Geointelligence sobre a América do Sul](assets/aurora-geointelligence-hero.png)
-
-## Project status / estado do projeto
-
-O repositório pertence à iniciativa Impulso Digital Soluções em I.A. Ltda. e publica um **MVP experimental v0.1.0**, executável localmente em CPU. A distinção entre o que funciona, o que é direção de pesquisa e o que ainda não foi validado é parte deliberada do projeto.
-
-| Área | Estado verificável nesta versão |
-|---|---|
-| Aplicação | Interface Gradio; processamento local no processo da aplicação; upload manual de imagem. |
-| Imagens | PNG, JPEG, TIFF e GeoTIFF; limite de 100 MB e 50 milhões de pixels. |
-| Dados | Matrizes NumPy `float32`; Rasterio lê metadados geoespaciais disponíveis em TIFF/GeoTIFF. |
-| Baseline | scikit-learn `MiniBatchKMeans` determinístico sobre pixels RGB do preview; não é classificação de cobertura do solo. |
-| Índices | NDVI/NDWI opcional, com bandas escolhidas pela pessoa usuária; sensor, comprimento de onda e calibração não são inferidos. |
-| Saídas | Imagens derivadas e pacote ZIP com `analysis_report.json`, parâmetros e metadados disponíveis. Relatório rastreável não equivale a cadeia de custódia criptográfica. |
-| PyTorch | **Opcional via extra `model`.** Engine `sentinel2-rgb-moco` (ResNet18 MoCo, SSL4EO-S12, CC-BY-4.0) gera embedding 512-d e mapa de ativação; sem torch, o baseline KMeans responde. Avaliação documentada em [`MODEL_EVALUATION.md`](docs/MODEL_EVALUATION.md). |
-| XAI de modelo | **Não implementada nem validada.** Máscara/overlay mostra grupos de cor e o mapa de ativação mostra onde features genéricas disparam; nada disso é causalidade, atenção, Grad-CAM ou explicação de decisão. |
-| Produção e uso forense | **Não prontos.** Não há benchmark anotado, validação independente, certificação, controles de produção ou cadeia de custódia para evidência judicial. |
-| MLCommons | Nenhum benchmark, certificação, conformidade ou afiliação é declarado neste repositório. |
-| Finep/CDTI | Nenhum financiamento, convênio, parceria, seleção ou participação em iniciativa Brasil–Espanha é declarado. Menções são convite aberto, não endosso. |
-
-## What this repository does not claim
-
-- Não é um serviço em produção nem um modelo geoespacial de deep learning.
-- Não reivindica conformidade com MLCommons Inference, um padrão de XAI, certificação ou benchmark não publicado.
-- Não declara cooperação formal com Finep, CDTI, MCTI, SETAD, Banco Central, MLCommons ou qualquer outro órgão ou organização.
-- Não é ferramenta pericial validada, não produz prova judicial e não substitui profissional habilitado. Uma futura utilização em processo judicial exigiria validação independente, proveniência e licença dos dados, integridade e cadeia de custódia, revisão humana e avaliação jurídica adequada.
-- Não interpreta automaticamente os clusters como água, vegetação, edificações ou uso do solo, e não comprova condição ambiental.
-
-Badges oficiais ou de parceria só serão incluídos após evidência verificável e autorização apropriada. Os badges acima descrevem o estado atual; não são certificações.
-
-## Technical architecture / arquitetura técnica
-
-```text
-Arquivo enviado manualmente
-        │
-        ├─ PNG/JPEG ── Pillow ─┐
-        └─ TIFF/GeoTIFF ─ Rasterio ─ metadados disponíveis
-                              │
-                     matriz NumPy float32
-                              │
-             preview RGB (stretch percentil 2–98)
-                              │
-         MiniBatchKMeans no preview (random_state=42)
-                 │                         │
-       máscara/overlay visual      NDVI/NDWI opcional
-                                  (bandas explícitas)
-                 └────────────┬────────────┘
-                         ZIP de saída
-            JSON de relatório + imagens derivadas
-```
-
-O núcleo está em [`src/aurora_geointelligence/core.py`](src/aurora_geointelligence/core.py), a interface em [`app.py`](app.py), e a suíte local em [`tests/`](tests/). O diagrama completo está em [`assets/architecture.mmd`](assets/architecture.mmd).
-
-O alongamento percentil 2–98 serve apenas à visualização do preview. O agrupamento usa RGB do preview, de modo que iluminação, sensor, nuvens e composição podem alterar os grupos. NDVI/NDWI só são úteis quando as bandas e a calibração da imagem são adequadas; essa semântica precisa ser fornecida e verificada pela pessoa usuária. Veja o [protocolo de validação](docs/VALIDATION_PROTOCOL.md) e as [limitações](docs/LIMITATIONS.md).
-
-### Auditoria, explicabilidade e justiça
-
-A versão torna etapas e parâmetros mais inspecionáveis ao registrar metadados disponíveis, configurações, resultados e ressalvas em JSON. Isso ajuda a reproduzir uma exploração, mas **não torna o resultado uma perícia**, não oferece explicação de um modelo aprendido e não assegura admissibilidade ou força probatória. Não há assinatura criptográfica nem cadeia de custódia. Não use o MVP para fiscalização, emergência, decisão ambiental/regulatória ou decisão judicial sem validação científica e revisão humana independentes.
-
-## Dossiê do ecossistema Aurora
-
-Os nomes abaixo compõem uma agenda comum de pesquisa e prototipagem. **Não formam uma plataforma integrada em produção.** O status de cada iniciativa e as evidências observáveis estão detalhados em [`docs/ECOSYSTEM.md`](docs/ECOSYSTEM.md).
-
-| Projeto | Escopo declarado | O que está público — e o que não deve ser inferido |
-|---|---|---|
-| **Aurora Geointelligence XAI / Oráculo X-37** | Inspeção geoespacial reproduzível, auditoria de processamento e geoprocessamento transparente. | Este repositório é um MVP de imagens e agrupamento visual. [Oráculo X-37](https://github.com/felipetjmg1-bit/oraculo-x37) é repositório relacionado e independente; não é um motor PyTorch integrado aqui. |
-| **Aurora DREX** | Arquitetura proposta de integração soberana e auditável para fluxos de dados/serviços ligados a moedas digitais de Estado. | Não há integração operacional com Drex, Banco Central, rede financeira, piloto, autorização ou parceria declarada. |
-| **Projeto Cristal / Quartzo 5D** | Pesquisa conceitual de persistência e armazenamento de longo prazo. | [API demonstrativa](https://github.com/felipetjmg1-bit/cristal-quartzo-aurora) e [simulador web](https://github.com/felipetjmg1-bit/CRISTAL-5D-V.4.0-MODULO-1). Não demonstram gravação ou leitura óptica física em quartzo. |
-| **Projeto Ybyrá** | Protótipo educacional de conceitos de biocomputação, codificação inspirada em DNA e criptografia quântica. | [Repositório Ybyrá](https://github.com/felipetjmg1-bit/projeto-ybyra). Software e simulação clássica; sem tecido biológico, hardware quântico, enlace QKD real ou segurança validada para produção. |
-
-## Chamada global: revisão independente e cooperação concreta
-
-Desenvolvedores, pesquisadores de geoinformação e observação da Terra, laboratórios de Deep Tech, investidores, fundos de Venture Capital e parceiros estratégicos: a engenharia brasileira precisa ser examinada pelo código e pela evidência — não por proximidade a um gabinete. **Inspecionem, reproduzam, apontem falhas e proponham benchmarks.**
-
-A comunidade MLCommons e as frentes de cooperação Brasil–Europa/Brasil–Espanha são convidadas a conhecer o projeto e, se houver interesse e escopo, conversar sobre colaboração verificável. Este convite não declara participação, reconhecimento, parceria, financiamento ou validação por MLCommons, Finep, CDTI, MCTI/SETAD ou qualquer outra entidade. Soberania tecnológica não se decreta em portaria: depende de capacidade instalada, governança e código que possa ser executado e auditado.
-
-Para começar, abra uma issue técnica ou envie um pull request. Propostas de colaboração devem explicitar recursos, responsabilidades, governança de dados e critérios de validação. Não envie dados pessoais, confidenciais ou sem autorização.
-
-## Quickstart / executar localmente
-
-Requer Python 3.11 ou superior. O baseline não exige GPU, token, banco de dados ou serviço pago.
+### Docker (ambiente reproduzível)
 
 ```bash
+docker build -t aurora-geointelligence-xai .
+docker run --rm -p 7860:7860 aurora-geointelligence-xai
+```
+
+Acesse `http://localhost:7860`. Consulte [docs/DOCKER.md](docs/DOCKER.md) para limites, montagem de dados e detalhes de execução.
+
+
+Requisitos: Python 3.11 e dependências do sistema exigidas pelo Rasterio/GDAL conforme a plataforma.
+
+```bash
+git clone https://github.com/felipetjmg1-bit/aurora-geointelligence-xai.git
+cd aurora-geointelligence-xai
 python -m venv .venv
 source .venv/bin/activate  # Windows: .venv\Scripts\activate
-pip install -r requirements.txt
-python app.py
+python -m pip install --upgrade pip
+python -m pip install -e .
+aurora-geointelligence
 ```
 
-Abra `http://localhost:7860`, carregue uma imagem autorizada e selecione **Executar análise**. Para experimentar sem dados reais, use [`examples/synthetic_scene.png`](examples/synthetic_scene.png), uma composição artificial, não uma cena de satélite real.
+A instalação editável registra o pacote `aurora_geointelligence` e o comando `aurora-geointelligence`. Para instalar ferramentas de desenvolvimento e testes, use `python -m pip install -e ".[dev]"`. A execução direta por `python app.py` continua suportada para desenvolvimento. Abra o endereço local informado pelo Gradio (por padrão, porta 7860). A aplicação lê a variável opcional `PORT`; não exige chave de API para o fluxo local.
+
+Para validar o artefato de distribuição antes de publicar:
 
 ```bash
-pytest -q
+python -m pip install build
+python -m build
+python -m pip install --force-reinstall dist/aurora_geointelligence_xai-0.2.0-py3-none-any.whl
+aurora-geointelligence
 ```
 
-O workflow de testes está ativo em [`.github/workflows/tests.yml`](.github/workflows/tests.yml); a cópia de referência permanece em [`docs/GITHUB_ACTIONS_WORKFLOW.yml`](docs/GITHUB_ACTIONS_WORKFLOW.yml).
+O comando de inicialização abre a interface; ele não oferece uma CLI de análise por argumentos.
 
-## Estrutura do repositório
+## Exemplo prático
 
-| Caminho | Conteúdo |
-|---|---|
-| `app.py` | Interface Gradio. |
-| `src/aurora_geointelligence/` | Núcleo de leitura, agrupamento, índices e geração de relatório. |
-| `tests/` | Testes do núcleo. |
-| `assets/` | Diagramas e arte conceitual, identificados como ilustração. |
-| `examples/` | Cena sintética e instruções de demonstração. |
-| `docs/` | Arquitetura, especificação, validação, segurança, dados, roadmap, ecossistema e contribuição. |
-| `requirements.txt`, `LICENSE`, `CITATION.cff` | Dependências, licença Apache-2.0 e metadados de citação. |
+1. Abra a interface e envie um GeoTIFF ou uma imagem PNG/JPEG.
+2. Mantenha o índice espectral em “Nenhum” para imagens RGB comuns.
+3. Escolha entre 2 e 8 grupos visuais e execute a análise.
+4. Baixe o pacote e examine `analysis_report.json` e as imagens derivadas.
 
-## Documentação
+Exemplo de configuração espectral: para NDVI, informe A=NIR e B=vermelho; para NDWI, A=verde e B=SWIR. A aplicação não identifica essas bandas automaticamente.
 
-Comece pelo [índice de documentação](docs/README.md). A documentação técnica também inclui [arquitetura](docs/ARCHITECTURE.md), [especificação](docs/TECHNICAL_SPECIFICATION.md), [resumo](docs/ABSTRACT.md), [método científico](docs/SCIENTIFIC_METHODOLOGY.md), [protocolo de validação](docs/VALIDATION_PROTOCOL.md), [limitações](docs/LIMITATIONS.md), [governança de dados](docs/DATA_GOVERNANCE.md), [segurança](docs/SECURITY.md), [roadmap](docs/ROADMAP.md), [novidade e anterioridade](docs/RESEARCH_NOVELTY.md), [ecossistema](docs/ECOSYSTEM.md), [contribuição](docs/CONTRIBUTING.md) e [citação](CITATION.cff).
+## Arquitetura & Qualidade de Código
 
-## English — technical summary
+A arquitetura separa interface, orquestração, núcleo numérico e validação geoespacial. O fluxo obrigatório é CPU-first e não depende de GPU, PyTorch, TensorFlow ou serviços pagos.
 
-Aurora Geointelligence XAI is an experimental, CPU-first Python MVP for geospatial-image inspection and reproducible exploration. It reads PNG, JPEG, TIFF and GeoTIFF imagery, records available raster metadata, creates a display preview, applies scikit-learn MiniBatchKMeans to preview RGB pixels, optionally computes NDVI/NDWI from user-selected bands, and exports images with a traceable JSON report.
+- **Núcleo:** NumPy, Rasterio/GDAL e scikit-learn clássico.
+- **Processamento:** GeoTIFF por janelas, amostragem determinística e preservação de georreferenciamento nas saídas compatíveis.
+- **Rastreabilidade:** relatórios JSON com parâmetros, metadados disponíveis e hashes SHA-256.
+- **Testes:** pytest com imagens e rasters sintéticos, sem chaves de API ou dados externos.
+- **Qualidade:** Ruff, compilação sintática, matriz Python no GitHub Actions e relatório de cobertura publicado como artefato.
+- **Segurança de dependências:** auditoria automatizada com pip-audit e relatório JSON como artefato. O job é temporariamente não bloqueante quando o índice de pacotes ainda não disponibiliza a versão corrigida indicada pelo aviso; findings continuam visíveis e exigem triagem. Não interprete esse job como ausência de vulnerabilidades.
 
-The implementation uses NumPy arrays, Rasterio, Pillow, scikit-learn and Gradio. **It does not use PyTorch, contain pretrained remote-sensing weights, provide validated model-level explainability, claim scientific accuracy, or constitute a production/forensic system.** Clusters are unlabeled visual groups; spectral indices depend on correct sensor bands and calibration. No MLCommons benchmark, Finep/CDTI partnership, institutional endorsement, legal admissibility or operational DREX/Cristal/Ybyrá integration is claimed.
+O CI valida Python 3.10 e 3.11 em runners Ubuntu. Há uma limitação de segurança conhecida: Pillow 13 e versões corrigidas recentes de algumas dependências transitivas exigem Python 3.11 ou superior. Por isso a matriz Python 3.10 resolve versões anteriores de Pillow e filelock, para as quais o pip-audit registra advisories sem correção compatível com Python 3.10. Use Python 3.11 para processar imagens não confiáveis. A matriz 3.10 é mantida como verificação de compatibilidade legada, não como perfil recomendado para produção. A auditoria é publicada como artefato e permanece não bloqueante somente por essa limitação explícita. A execução em CI comprova compatibilidade técnica dos testes, não acurácia científica em dados ambientais reais.
 
-The English and Portuguese manifestos express the authors’ political position. International developers, researchers and investors are invited to inspect the implementation, request reproducible evidence and discuss responsible cooperation.
+## Estrutura
 
-## License and data governance
+- `app.py`: interface Gradio.
+- `src/aurora_geointelligence/`: núcleo numérico, validação e camada de serviços/segurança.
+- `tests/`: testes unitários e de integração com dados sintéticos.
+- `docs/`: arquitetura, governança de dados, segurança, limitações e protocolo de validação.
+- `examples/`: material de demonstração.
+- `assets/`: diagramas e imagens do projeto.
 
-O código original é distribuído sob [Apache-2.0](LICENSE); dependências mantêm suas próprias licenças. Não há publicação científica, DOI, certificação ou parceria institucional declarada neste repositório. Revise metadados geográficos e nomes de arquivos antes de compartilhar relatórios. Não envie dados sigilosos ou sujeitos a restrição. Consulte [`docs/DATA_GOVERNANCE.md`](docs/DATA_GOVERNANCE.md).
+## Segurança, privacidade e limitações
+
+- O processamento ocorre no processo da aplicação; não envie dados pessoais, sigilosos ou imagens sem autorização.
+- Não há autenticação de usuários ou controle de acesso multiusuário implementado nesta interface.
+- O agrupamento opera sobre cores do preview; não equivale a classificação de vegetação, água, uso do solo ou objetos.
+- NDVI/MNDWI dependem da seleção correta de bandas, sensor e calibração; a semântica não é inferida.
+- Relatórios rastreáveis não são cadeia de custódia criptográfica.
+- Não há validação científica independente, benchmark anotado ou garantia de acurácia.
+- Para dados sujeitos à LGPD, use dados anonimizados ou sintéticos, minimize retenção e estabeleça base legal e controles organizacionais antes de qualquer uso real.
+
+## Benchmark de CPU e memória
+
+Execute o benchmark reproduzível (cada tamanho roda em processo isolado):
+
+```bash
+python scripts/benchmark_streaming_geotiff.py
+```
+
+Por padrão, são gerados GeoTIFFs sintéticos de 512², 1024², 2048² e 4096² pixels. O leitor alinha janelas aos blocos nativos de GeoTIFF quando eles são compatíveis com o limite configurado, usando janelas regulares como fallback para rasters striped ou blocos maiores que o limite. O relatório registra tempo, pico de RSS do processo, bytes de entrada/saída, pixels válidos, tamanho de janela e SHA-256.
+
+**Execução CI registrada em 05/12/2026:** 512²: 0,249 s / 233,59 MB; 1024²: 0,267 s / 251,79 MB; 2048²: 0,637 s / 285,66 MB; 4096²: 2,032 s / 444,39 MB. Ambiente: Python 3.11.18 em runner Linux hospedado pelo GitHub. Os dados são sintéticos e os valores de RSS incluem runtime e bibliotecas nativas. Estes números demonstram execução reproduzível do pipeline, não desempenho garantido em cenas reais ou em qualquer hardware. O registro completo, com hashes e tamanhos dos arquivos, está em [benchmark-results/ci-2026-12-05.json](benchmark-results/ci-2026-12-05.json).
+
+## Dependências, lockfile e validação
+
+As faixas compatíveis de Python 3.11 estão em `requirements.txt`. Gere `requirements.lock` com hashes em Python 3.11 usando o workflow [Resolve Python 3.11 dependency lock](.github/workflows/resolve-lockfile.yml) ou o procedimento em [docs/REPRODUCIBILITY.md](docs/REPRODUCIBILITY.md). O Dockerfile prioriza esse lockfile quando ele estiver presente; enquanto não for gerado e versionado, usa `requirements.txt`. Não declaramos um lockfile gerado ou validado antes de executar a resolução e a suíte no ambiente-alvo.
+
+A camada `services.py` coordena os módulos já existentes; `security.py` valida extensões, tamanho, URLs HTTPS/hosts e oferece redação opcional de metadados. Configure `AURORA_MAX_UPLOAD_MB` para limitar uploads e `AURORA_REDACT_REPORT_METADATA=1` para redigir campos identificadores nos relatórios. A validação DNS reduz SSRF, mas não substitui firewall/egress policy, autenticação ou revisão de segurança.
+
+## Licença
+
+Apache-2.0. Consulte [LICENSE](LICENSE).
+
+## Responsável
+
+Impulso Digital Soluções em IA · [GitHub](https://github.com/felipetjmg1-bit)
+
+
+## Amostragem e validação independente
+
+O repositório inclui `scripts/independent_validation.py` para preparar uma amostra probabilística estratificada por classe prevista, distribuída em blocos espaciais, e calcular métricas ponderadas por área após a interpretação independente. O comando `prepare` gera apenas pontos sem rótulos; o comando `evaluate` exige rótulos, fonte, data e intérprete. O script não fabrica referência nem usa MapBiomas como verdade de campo.
+
+```bash
+python scripts/independent_validation.py prepare prediction_mask.tif validation_sample.csv --block-size 256 --max-blocks-per-class 200 --seed 20261206
+# Preencha o CSV com interpretação independente e proveniência completa.
+python scripts/independent_validation.py evaluate validation_sample.csv validation_report.json --bootstrap-repeats 2000 --seed 20261206
+```
+
+O relatório fornece matriz de confusão ponderada por área, precisão, revocação, F1, IoU, acurácia global/balanceada e intervalos percentis de 95% por bootstrap estratificado de blocos. Consulte [protocolo de referência independente](docs/INDEPENDENT-REFERENCE-LABELING.md). A ferramenta de amostragem e avaliação está implementada; a validação científica de Brumadinho permanece pendente até existirem rótulos independentes auditáveis.
+
+## Validação e desenvolvimento
+
+- [Protocolo de avaliação científica e holdout espacial](docs/SCIENTIFIC-VALIDATION.md)
+- [Protocolo de piloto ambiental com dados reais de Minas Gerais](docs/MINAS-GERAIS-PILOT.md)
+- [Plano de validação e critérios de release](docs/VALIDATION-PLAN.md)
+- [Workflow CPU CI](.github/workflows/ci.yml)
+
+
+## Fluxo passo a passo
+
+Consulte o [guia textual com as etapas do projeto](docs/PROCESSO-PASSO-A-PASSO.md). O infográfico acima resume visualmente o mesmo fluxo.
+
+
+## Evidência de interface real
+
+- [Workflow de execução e capturas com Playwright](.github/workflows/interface-evidence.yml)
+- [Critérios e limites das evidências](docs/INTERFACE-EVIDENCE.md)
+
+
+## Próxima evolução: GeoTIFFs maiores
+
+GeoTIFFs agora seguem o pipeline Gradio de duas passagens: amostra limitada para ajuste do MiniBatchKMeans e inferência/escrita por janelas, sem carregar a cena inteira em um array NumPy. O pacote inclui máscara GeoTIFF georreferenciada e `analysis_report.json` com SHA-256, parâmetros, contagens e tempo. PNG/JPEG continuam no fluxo anterior. A capacidade ainda deve ser avaliada por benchmarks em diferentes dimensões e ambientes antes de qualquer promessa de desempenho.
+
+
+## Validação supervisionada e espacial
+
+O módulo opcional [model_validation.py](src/aurora_geointelligence/model_validation.py) oferece um baseline RandomForest CPU com separação por blocos espaciais, métricas por classe e diagnóstico de sensibilidade por permutação. Consulte [docs/SPATIAL_VALIDATION.md](docs/SPATIAL_VALIDATION.md). Ele exige amostras rotuladas confiáveis e não substitui modelos fundamentais de sensoriamento remoto.
+
+
+## Primeiro backbone supervisionado CPU
+
+O pacote inclui `RandomForestSpectralAdapter`, um backbone clássico real e treinável em CPU, baseado em scikit-learn. Ele recebe bandas explicitamente ordenadas, exige rótulos de referência fornecidos pelo operador e retorna um rótulo por pixel preservando a grade H × W. Não é um modelo pré-treinado nem um foundation model; não há checkpoint, pesos de terceiros ou download automático. O treinamento e a avaliação científica devem usar amostras de referência confiáveis e separação espacial independente. Consulte [docs/FOUNDATION-MODELS.md](docs/FOUNDATION-MODELS.md).
+
+A escolha mantém o núcleo leve e instalável. Prithvi, SatMAE e Clay continuam como integrações futuras opcionais, condicionadas à revisão de licença, pesos, sensores, bandas e requisitos de memória.
+
+## Adaptadores para modelos fundamentais geoespaciais
+
+O contrato opcional de adaptadores está em [foundation_models.py](src/aurora_geointelligence/foundation_models.py), com política de integração em [FOUNDATION-MODELS.md](docs/FOUNDATION-MODELS.md). O registro inicia vazio: Prithvi, SatMAE e Clay **não estão integrados nesta versão**, e nenhum checkpoint é baixado automaticamente. A arquitetura mantém esses modelos como extensões opcionais, sem adicionar PyTorch/Transformers ao núcleo obrigatório.
+
+
+## Evidências ambientais e análise multitemporal
+
+O módulo [environmental_evidence.py](src/aurora_geointelligence/environmental_evidence.py) acrescenta inspeção de qualidade/proveniência raster, cálculo de diferença normalizada, classificação por limites configuráveis com sinalização de incerteza e detecção numérica de mudanças entre duas cenas GeoTIFF estritamente alinhadas. A detecção temporal produz rasters de diferença e máscara em processamento por janelas, além de relatório com hashes e estimativa de área somente em CRS projetado com unidade linear conhecida.
+
+**Limite científico:** diferenças espectrais não provam degradação, desmatamento, melhoria ecológica nem causalidade. A aplicação não deve emitir decisões ambientais automáticas. Consulte [protocolo científico e governança de decisões](docs/ENVIRONMENTAL-DECISION-SUPPORT.md) antes de interpretar os resultados.
+
+
+## Monitoramento de vegetação Sentinel-2
+
+O fluxo `run_sentinel2_ndvi_change` calcula NDVI em duas datas com processamento por janelas, aplica a máscara SCL quando fornecida e exporta NDVI anterior/posterior, diferença, máscara de queda e relatório de proveniência. A interface Gradio já oferece esse fluxo. As entradas devem ser GeoTIFFs multibanda previamente preparados, co-registrados e na mesma grade. O resultado é um **sinal de queda do NDVI**, não uma classificação validada de desmatamento. Consulte [o protocolo de evidências ambientais](docs/ENVIRONMENTAL-DECISION-SUPPORT.md).
+
+
+## Catálogo Sentinel-2 e validação MapBiomas
+
+- Descoberta de cenas Sentinel-2 L2A pelo catálogo STAC público Earth Search, com filtro por área WGS84, datas e cobertura de nuvens. A interface aceita os links públicos dos assets B04/B08/SCL e monta um stack GeoTIFF multibanda por janelas, alinhando B08 por bilinear e SCL por vizinho mais próximo.
+- Avaliação de uma máscara binária de alteração contra dois mapas anuais MapBiomas, com matriz de confusão, precisão, revocação, F1, IoU e acurácia global. Os códigos das classes florestais devem ser conferidos na legenda da coleção usada.
+- Pré-visualização cartográfica PNG do delta NDVI, mantendo o GeoTIFF georreferenciado como produto principal.
+
+A comparação MapBiomas exige rasters na mesma grade, CRS e transform. A transição floresta → não floresta é uma definição operacional baseada nos códigos fornecidos, não uma confirmação automática da causa ou data do desmatamento. A consulta STAC é descoberta de catálogo; a montagem dos pixels ocorre quando o operador fornece os links dos três assets da cena. Consulte [protocolo ambiental](docs/ENVIRONMENTAL-DECISION-SUPPORT.md) e [fonte oficial MapBiomas](https://brasil.mapbiomas.org/downloads/).
+
+## Demonstração pública
+
+A interface interativa Gradio será publicada em [Aurora GeoIntelligence XAI no Hugging Face Spaces](https://huggingface.co/spaces/Felipe2231/aurora-geointelligence-xai). A disponibilidade depende da conclusão do workflow de implantação e da inicialização do Space.

@@ -8,7 +8,7 @@ This page connects four initiatives by research direction, not by a claim of one
 
 **Research direction.** Transparent geospatial image processing, reproducibility, available-raster metadata and future model-appropriate explanations. The long-term goal is to support review and environmental accountability; this statement does not establish legal or scientific fitness.
 
-**Current evidence.** This repository contains a CPU-first Gradio/Python MVP. Rasterio reads available TIFF/GeoTIFF metadata; NumPy arrays and Pillow handle image data/previews; scikit-learn `MiniBatchKMeans` groups RGB pixels from the display preview. User-selected band indices can be used for exploratory NDVI/NDWI calculations. Outputs include derived images and a JSON report.
+**Current evidence.** This repository contains a CPU-first geospatial analysis platform built with Gradio and Python. Rasterio reads available TIFF/GeoTIFF metadata; NumPy arrays and Pillow handle image data/previews; scikit-learn `MiniBatchKMeans` groups RGB pixels from the display preview. User-selected band indices can be used for exploratory NDVI/NDWI calculations. Outputs include derived images and a JSON report.
 
 **Boundary.** The MVP has no PyTorch model, pretrained remote-sensing weights, validated model-level XAI, annotated benchmark, cryptographic chain of custody or independent scientific validation. Color clusters are not land-cover classes. It is not a forensic tool or court-ready evidence.
 
@@ -44,4 +44,4 @@ A future institutional or court-related application would require an independent
 
 ## Português — resumo
 
-O ecossistema Aurora é uma agenda de pesquisa e prototipagem, não uma plataforma integrada em produção. Aurora Geointelligence XAI é hoje um MVP de inspeção e agrupamento visual, sem PyTorch, modelo geoespacial treinado ou XAI de decisão validada. O Aurora DREX é uma proposta, não integração com o Banco Central. Cristal/Quartzo 5D tem API demonstrativa e simulador, não gravação/leitura física em quartzo. Ybyrá é protótipo de software, sem tecido vivo nem enlace quântico real. Menções a MLCommons, Finep/CDTI, cooperação Brasil–Europa ou órgãos públicos não afirmam vínculo institucional, financiamento, certificação ou endosso.
+O ecossistema Aurora reúne projetos e frentes tecnológicas independentes, em diferentes estágios de implementação, e ainda não constitui uma plataforma integrada em produção. Aurora Geointelligence XAI é hoje um MVP de inspeção e agrupamento visual, sem PyTorch, modelo geoespacial treinado ou XAI de decisão validada. O Aurora DREX é uma proposta, não integração com o Banco Central. Cristal/Quartzo 5D tem API demonstrativa e simulador, não gravação/leitura física em quartzo. Ybyrá é protótipo de software, sem tecido vivo nem enlace quântico real. Menções a MLCommons, Finep/CDTI, cooperação Brasil–Europa ou órgãos públicos não afirmam vínculo institucional, financiamento, certificação ou endosso.

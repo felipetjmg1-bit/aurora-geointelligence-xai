@@ -1,0 +1,24 @@
+{
+  "generated_at_utc": "2026-12-08T17:21:47.624490+00:00",
+  "source": {
+    "catalog": "Element84 Earth Search STAC",
+    "collection": "sentinel-2-c1-l2a",
+    "scene_id": "S2A_T23KNT_20250810T131255_L2A",
+    "cloud_cover_percent": 0.049174,
+    "datetime": "2025-08-10T13:18:05.920000Z",
+    "mgrs_tile": null
+  },
+  "aoi_bbox_wgs84": [
+    -44.12,
+    -20.3,
+    -44.08,
+    -20.26
+  ],
+  "window_px": [
+    300,
+    300
+  ],
+  "stack_sha256": "016c2460b774e24d479737cf6f095886eecefaa4f50597136ffeed486a8f076b",
+  "archive": "C:\\Users\\ADM\\AppData\\Local\\Temp\\aurora-analysis-package-59fww__1.zip",
+  "claims": "Descriptive statistics and exploratory index only; no land-cover or causal claim."
+}

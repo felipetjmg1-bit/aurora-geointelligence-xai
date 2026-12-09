@@ -6,7 +6,7 @@ A versão 0.1 não acompanha dataset de referência anotado e, portanto, não de
 
 Para classificação temática, reportar matriz de confusão, precisão, recall e F1 por classe, média macro e suporte; para segmentação, IoU por classe e média, mais definições de borda e tratamento de no-data. Manter treino/validação/teste espacialmente independentes. Publicar scripts e configurações para reprodução. Métricas de algoritmos supervisionados não se aplicam aos grupos não rotulados do baseline atual.
 
-Separar explicitamente: (1) demonstração funcional, (2) avaliação experimental com referência e (3) validação científica independente. Não promover visualizações como evidência de causalidade ou como detecção de poluentes químicos.
+Separar explicitamente: (1) demonstração funcional, (2) avaliação quantitativa com referência e (3) validação científica independente. Não promover visualizações como evidência de causalidade ou como detecção de poluentes químicos.
 
 ## English
 
@@ -14,4 +14,4 @@ Version 0.1 ships without an annotated reference dataset and makes no scientific
 
 For thematic classification, report a confusion matrix, per-class precision, recall and F1, macro averages and support. For segmentation, report per-class and mean IoU, with boundary and nodata policies. Keep train/validation/test scenes spatially independent. Publish scripts and configurations. Supervised-model metrics do not apply to the current unlabeled clusters.
 
-Distinguish (1) functional demo, (2) reference-based experimental evaluation and (3) independent scientific validation. Do not present visualizations as causal evidence or as chemical-pollutant detection.
+Distinguish (1) functional demo, (2) reference-based quantitative evaluation and (3) independent scientific validation. Do not present visualizations as causal evidence or as chemical-pollutant detection.
