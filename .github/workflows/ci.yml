@@ -104,7 +104,7 @@ jobs:
             scripts/prepare_mg_pilot.py
 
       - name: Ruff format check
-        run: ruff format --check tests/test_smoke.py tests/test_mg_pilot_intake.py scripts/prepare_mg_pilot.py\
+        run: ruff format --check tests/test_smoke.py tests/test_mg_pilot_intake.py scripts/prepare_mg_pilot.py
 
       - name: Run complete test suite and collect coverage
         run: |
