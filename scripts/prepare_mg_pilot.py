@@ -30,9 +30,7 @@ def file_sha256(path: Path) -> str:
 def _has_valid_georeferencing(transform: Any) -> bool:
     """Reject Rasterio's identity fallback and singular/non-finite transforms."""
     coefficients = tuple(transform)[:6]
-    if len(coefficients) != 6 or not all(
-        math.isfinite(float(value)) for value in coefficients
-    ):
+    if len(coefficients) != 6 or not all(math.isfinite(float(value)) for value in coefficients):
         return False
     a, b, _, d, e, _ = coefficients
     determinant = a * e - b * d
@@ -80,10 +78,7 @@ def inspect_raster(role: str, raw_path: str) -> dict[str, Any]:
             "scales": list(dataset.scales),
             "offsets": list(dataset.offsets),
             "tags": dataset.tags(),
-            "band_tags": {
-                str(index): dataset.tags(index)
-                for index in range(1, dataset.count + 1)
-            },
+            "band_tags": {str(index): dataset.tags(index) for index in range(1, dataset.count + 1)},
         }
 
 
@@ -129,9 +124,7 @@ def build_manifest(
     destination = _ensure_output_is_distinct(output, [path for _, path in roles])
     rasters = [inspect_raster(role, path) for role, path in roles]
     signatures = [grid_signature(item) for item in rasters]
-    same_grid = all(
-        signature == signatures[0] for signature in signatures[1:]
-    )
+    same_grid = all(signature == signatures[0] for signature in signatures[1:])
     payload = {
         "schema_version": "1.0.0",
         "study_id": study_id,
@@ -141,8 +134,7 @@ def build_manifest(
         "sources": {
             "land_cover_reference": "MapBiomas Brasil, Collection 11",
             "observation": (
-                "Sentinel-2; exact product, tile and acquisition date must be "
-                "recorded by analyst"
+                "Sentinel-2; exact product, tile and acquisition date must be recorded by analyst"
             ),
         },
         "rasters": rasters,
@@ -221,9 +213,7 @@ def main() -> None:
                 "status": result["status"],
                 "manifest": str(Path(args.output)),
                 "rasters": len(result["rasters"]),
-                "all_inputs_exactly_aligned": result["grid_check"][
-                    "all_inputs_exactly_aligned"
-                ],
+                "all_inputs_exactly_aligned": result["grid_check"]["all_inputs_exactly_aligned"],
             },
             ensure_ascii=False,
             indent=2,
