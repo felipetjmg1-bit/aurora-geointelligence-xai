@@ -31,14 +31,15 @@ jobs:
       - name: Install Hugging Face Hub client
         run: python -m pip install --upgrade huggingface_hub
 
+      - name: Explain deployment prerequisite
+        if: ${{ secrets.HF_TOKEN == '' }}
+        run: echo "::notice::Deployment skipped. Add the HF_TOKEN repository secret to enable Hugging Face publishing."
+
       - name: Create or update public Space
+        if: ${{ secrets.HF_TOKEN != '' }}
         env:
           HF_TOKEN: ${{ secrets.HF_TOKEN }}
         run: |
-          if [ -z "$HF_TOKEN" ]; then
-            echo "::error::Configure the HF_TOKEN repository secret before deploying."
-            exit 1
-          fi
           python - <<'PY'
           import os
           from huggingface_hub import HfApi
