@@ -103,7 +103,7 @@ def analyze_upload(path, n_clusters=5, index_type=None, band_a=None, band_b=None
     second_band = _optional_integer(band_b, name="Banda B") if normalized_index else None
     if normalized_index and (first_band is None or second_band is None):
         raise ValueError("Selecione as bandas A e B para calcular o índice espectral.")
-    original, overlay, index_image, archive_path, report_json = core.run_analysis(
+    original, overlay, index_image, _, archive_path, report_json = core.run_analysis(
         str(source), clusters, normalized_index, first_band, second_band,
     )
     report = json.loads(report_json)

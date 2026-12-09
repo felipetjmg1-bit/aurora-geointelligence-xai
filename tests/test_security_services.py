@@ -71,7 +71,7 @@ def test_analysis_service_embeds_governance_and_redacted_report(tmp_path, monkey
               "validation": {"scientific_accuracy_claimed": False}}
     monkeypatch.setattr(services, "validate_upload", lambda *a, **k: source)
     monkeypatch.setattr(services.core, "run_analysis", lambda *a, **k:
-        (Image.new("RGB", (2, 2)), Image.new("RGB", (2, 2)), None, str(archive),
+        (Image.new("RGB", (2, 2)), Image.new("RGB", (2, 2)), None, None, str(archive),
          json.dumps(report)))
     monkeypatch.setenv("AURORA_REDACT_REPORT_METADATA", "1")
 
