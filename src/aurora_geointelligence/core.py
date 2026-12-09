@@ -240,12 +240,20 @@ def _cleanup_stale_archives() -> None:
             continue
 
 
+def _normalize_index_type(index_type) -> str | None:
+    if index_type is None:
+        return None
+    kind = str(index_type).strip().upper()
+    if kind in {"", "NENHUM", "NONE", "NULL", "-"}:
+        return None
+    return kind
+
+
 def run_analysis(path: str, n_clusters: int = 5, index_type: str | None = None,
                  band_a: int | None = None, band_b: int | None = None,
                  engine=None) -> tuple[Image.Image, Image.Image, Image.Image | None, Image.Image | None, str, str]:
     _cleanup_stale_archives()
-    if index_type and str(index_type).strip().upper() in {"", "NENHUM", "NONE"}:
-        index_type = None
+    index_type = _normalize_index_type(index_type)
     if Path(path).suffix.lower() in {".tif", ".tiff"}:
         from .streaming_analysis import run_geotiff_analysis
         streamed = run_geotiff_analysis(path, n_clusters, index_type, band_a, band_b)

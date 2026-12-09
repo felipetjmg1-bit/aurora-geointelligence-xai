@@ -10,3 +10,7 @@ venv/
 *.tif
 *.tiff
 .DS_Store
+
+artifacts/
+*.log
+/*.png

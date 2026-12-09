@@ -132,6 +132,18 @@ def test_geotiff_band_element_limit(tmp_path, monkeypatch):
         load_raster(path)
 
 
+def test_ui_sentinel_index_values_do_not_break_default_run(tmp_path):
+    input_path = make_image(tmp_path / "scene.png")
+    for sentinel in ("Nenhum", "none", "", "-"):
+        _, _, index, _, archive, report_json = run_analysis(
+            str(input_path), 4, sentinel, None, None
+        )
+        report = json.loads(report_json)
+        assert index is None
+        assert report["spectral_index"] is None
+    Path(archive).unlink(missing_ok=True)
+
+
 def test_end_to_end_creates_auditable_export(tmp_path):
     input_path = make_image(tmp_path / "scene.png")
     original, overlay, index, activation, archive, report_json = run_analysis(str(input_path), 4)

@@ -10,7 +10,8 @@ from typing import Any
 
 from . import core
 from .data_catalog import search_sentinel2_l2a
-from .environmental_evidence import inspect_raster, run_change_detection, run_sentinel2_ndvi_change
+from .environmental_evidence import inspect_raster, run_change_detection
+from .environmental_evidence import run_sentinel2_ndvi_change as _run_sentinel2_ndvi_change
 from .environmental_validation import evaluate_change_against_reference
 from .security import (cleanup_expired_temp_files, governance_notice, sanitize_report_metadata,
     validate_public_https_url, validate_upload)
@@ -25,6 +26,33 @@ def _report_json(report: dict[str, Any], *, redact_metadata: bool | None = None)
     output = sanitize_report_metadata(report, enabled=redact_metadata)
     output["governance_notice"] = governance_notice()
     return json.dumps(output, ensure_ascii=False, indent=2)
+
+
+def _display_json(report: dict[str, Any], *, redact_metadata: bool | None = None) -> str:
+    """On-screen JSON: same structure/metrics, bulky lists and long strings
+    compacted. Full fidelity stays in the downloadable artifacts."""
+    return _report_json(_compact_for_display(report), redact_metadata=redact_metadata)
+
+
+def _compact_for_display(value: Any, depth: int = 0) -> Any:
+    """Shrink bulky report sections for on-screen display.
+
+    Scalars and short strings pass through untouched; long lists keep their
+    first items plus an item count, and long strings are truncated with a
+    note. The full report remains available in downloaded artifacts.
+    """
+    if depth > 6:
+        return "..."
+    if isinstance(value, dict):
+        return {k: _compact_for_display(v, depth + 1) for k, v in value.items()}
+    if isinstance(value, (list, tuple)):
+        if len(value) > 8:
+            kept = [_compact_for_display(v, depth + 1) for v in value[:5]]
+            return kept + [f"... +{len(value) - 5} itens (relatório completo no pacote baixável)"]
+        return [_compact_for_display(v, depth + 1) for v in value]
+    if isinstance(value, str) and len(value) > 300:
+        return value[:300] + "... (truncado — completo no pacote baixável)"
+    return value
 
 def _temporary_path(prefix: str, suffix: str) -> str:
     fd, name = tempfile.mkstemp(prefix=prefix, suffix=suffix)
@@ -100,7 +128,7 @@ def analyze_upload(path, n_clusters=5, index_type=None, band_a=None, band_b=None
 def inspect_environment(path, *, redact_metadata=False):
     cleanup_expired_temp_files()
     source = validate_upload(path, raster_only=True)
-    return _report_json(inspect_raster(source), redact_metadata=redact_metadata)
+    return _display_json(inspect_raster(source), redact_metadata=redact_metadata)
 
 def compare_environment(before_path, after_path, threshold, *, band=1):
     before = validate_upload(before_path, raster_only=True)
@@ -110,7 +138,7 @@ def compare_environment(before_path, after_path, threshold, *, band=1):
     try:
         report = run_change_detection(before, after, delta_path, mask_path,
             threshold=float(threshold), band=int(band))
-        return _report_json(report), delta_path, mask_path
+        return _display_json(report), delta_path, mask_path
     except Exception:
         Path(delta_path).unlink(missing_ok=True)
         Path(mask_path).unlink(missing_ok=True)
@@ -122,11 +150,11 @@ def monitor_sentinel2(before_path, after_path, red_band, nir_band, scl_band, thr
     names = ("ndvi_before", "ndvi_after", "ndvi_delta", "ndvi_decline_mask")
     outputs = [_temporary_path("aurora_" + name + "_", ".tif") for name in names]
     try:
-        report = run_sentinel2_ndvi_change(before, after, *outputs,
+        report = _run_sentinel2_ndvi_change(before, after, *outputs,
             red_band=int(red_band), nir_band=int(nir_band),
             scl_band=int(scl_band) if scl_band else None,
             ndvi_drop_threshold=float(threshold))
-        return _report_json(report), *outputs
+        return _display_json(report), *outputs
     except Exception:
         for output in outputs:
             Path(output).unlink(missing_ok=True)
@@ -144,7 +172,7 @@ def assemble_sentinel2_assets(red_href, nir_href, scl_href):
     output_path = _temporary_path("aurora_sentinel2_stack_", ".tif")
     try:
         report = build_sentinel2_stack(*urls, output_path)
-        return _report_json(report), output_path
+        return _display_json(report), output_path
     except Exception:
         Path(output_path).unlink(missing_ok=True)
         raise
@@ -156,7 +184,7 @@ def validate_mapbiomas(predicted, reference_before, reference_after, forest_code
     codes = tuple(sorted({int(v.strip()) for v in str(forest_codes).split(",") if v.strip()}))
     if not codes:
         raise ValueError("Informe ao menos um código de classe florestal.")
-    return _report_json(evaluate_change_against_reference(*paths, forest_class_codes=codes))
+    return _display_json(evaluate_change_against_reference(*paths, forest_class_codes=codes))
 
 # Names retained for a low-risk migration of the current Gradio callback layer.
 run_analysis = analyze_upload

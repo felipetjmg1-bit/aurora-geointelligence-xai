@@ -36,7 +36,7 @@ def test_geotiff_analysis_uses_windowed_pipeline_and_exports_georeferenced_outpu
     source = make_multiband_geotiff(tmp_path / "scene.tif")
     # The streaming path must not be blocked by the legacy whole-array pixel cap.
     monkeypatch.setattr(core, "MAX_PIXELS", 10)
-    original, overlay, index_image, archive_path, report_json = core.run_analysis(
+    original, overlay, index_image, _, archive_path, report_json = core.run_analysis(
         str(source), n_clusters=3
     )
     report = json.loads(report_json)
@@ -67,7 +67,7 @@ def test_geotiff_analysis_uses_windowed_pipeline_and_exports_georeferenced_outpu
 
 def test_geotiff_streaming_spectral_index_is_written_by_window(tmp_path):
     source = make_multiband_geotiff(tmp_path / "scene-index.tif")
-    _, _, index_image, archive_path, report_json = core.run_analysis(
+    _, _, index_image, _, archive_path, report_json = core.run_analysis(
         str(source), 3, "NDVI", 3, 1
     )
     report = json.loads(report_json)
