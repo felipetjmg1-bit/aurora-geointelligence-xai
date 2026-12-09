@@ -31,12 +31,21 @@ jobs:
       - name: Install Hugging Face Hub client
         run: python -m pip install --upgrade huggingface_hub
 
-      - name: Explain deployment prerequisite
-        if: ${{ secrets.HF_TOKEN == '' }}
-        run: echo "::notice::Deployment skipped. Add the HF_TOKEN repository secret to enable Hugging Face publishing."
+      - name: Check deployment credential
+        id: deployment
+        env:
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
+        shell: bash
+        run: |
+          if [ -n "${HF_TOKEN:-}" ]; then
+            echo "enabled=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "enabled=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::Deployment skipped. Add the HF_TOKEN repository secret to enable Hugging Face publishing."
+          fi
 
       - name: Create or update public Space
-        if: ${{ secrets.HF_TOKEN != '' }}
+        if: steps.deployment.outputs.enabled == 'true'
         env:
           HF_TOKEN: ${{ secrets.HF_TOKEN }}
         run: |
