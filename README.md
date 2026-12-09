@@ -227,3 +227,7 @@ The project maintains an explicit distinction between software tests, synthetic 
 A deterministic synthetic evidence workflow is available at .github/workflows/synthetic-engineering-evidence.yml. Its generated GeoTIFFs and reports are explicitly marked as synthetic and must never be cited as environmental observations or scientific accuracy results.
 
 The Brumadinho 2024–2025 processing report is documented in [docs/BRUMADINHO-RESULTS-2024-2025.md](docs/BRUMADINHO-RESULTS-2024-2025.md). Those results are descriptive processing and cartographic comparisons. Independent reference labels and scientific accuracy estimates remain pending.
+
+## Demonstração pública
+
+A interface interativa Gradio será publicada em [Aurora GeoIntelligence XAI no Hugging Face Spaces](https://huggingface.co/spaces/Felipe2231/aurora-geointelligence-xai). A disponibilidade depende da conclusão do workflow de implantação e da inicialização do Space.
