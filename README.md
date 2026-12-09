@@ -218,3 +218,12 @@ O fluxo `run_sentinel2_ndvi_change` calcula NDVI em duas datas com processamento
 - Pré-visualização cartográfica PNG do delta NDVI, mantendo o GeoTIFF georreferenciado como produto principal.
 
 A comparação MapBiomas exige rasters na mesma grade, CRS e transform. A transição floresta → não floresta é uma definição operacional baseada nos códigos fornecidos, não uma confirmação automática da causa ou data do desmatamento. A consulta STAC é descoberta de catálogo; a montagem dos pixels ocorre quando o operador fornece os links dos três assets da cena. Consulte [protocolo ambiental](docs/ENVIRONMENTAL-DECISION-SUPPORT.md) e [fonte oficial MapBiomas](https://brasil.mapbiomas.org/downloads/).
+
+
+## Evidence register and release readiness
+
+The project maintains an explicit distinction between software tests, synthetic engineering fixtures, processing of real satellite/cartographic inputs, map-to-map agreement and independent scientific validation. See [docs/EVIDENCE-REGISTER.md](docs/EVIDENCE-REGISTER.md) for the current evidence inventory, official data sources, interpretation limits and release gates.
+
+A deterministic synthetic evidence workflow is available at .github/workflows/synthetic-engineering-evidence.yml. Its generated GeoTIFFs and reports are explicitly marked as synthetic and must never be cited as environmental observations or scientific accuracy results.
+
+The Brumadinho 2024–2025 processing report is documented in [docs/BRUMADINHO-RESULTS-2024-2025.md](docs/BRUMADINHO-RESULTS-2024-2025.md). Those results are descriptive processing and cartographic comparisons. Independent reference labels and scientific accuracy estimates remain pending.
