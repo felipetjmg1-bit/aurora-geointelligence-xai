@@ -2,6 +2,8 @@
 from __future__ import annotations
 
 import json
+import hashlib
+import os
 import shutil
 import sys
 import urllib.parse
@@ -22,8 +24,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from demo_sentinel2_real import BBOX, CROP_M, _env, save_window  # noqa: E402
 
 OUT = Path(sys.argv[1] if len(sys.argv) > 1 else str(Path.home() / "Downloads"))
-WORK = Path("artifacts/mapbiomas-kit")
-WORK.mkdir(parents=True, exist_ok=True)
+WORK = Path(os.getenv("AURORA_KIT_WORK_DIR", "artifacts/mapbiomas-kit"))
 GEOSERVER = "https://geoserver.meioambiente.mg.gov.br/ows"
 NDVI_DECLINE_THRESHOLD = -0.15
 
@@ -157,6 +158,9 @@ def build_mask(stack_before: Path, stack_after: Path, ref_path: Path, out: Path)
 
 
 def main() -> None:
+    if OUT.exists() and any(OUT.iterdir()):
+        raise SystemExit(f"Output directory is not empty: {OUT}")
+    WORK.mkdir(parents=True, exist_ok=True)
     print(f"[1/6] Sentinel-2 scene BEFORE (Mar/2025)... AOI={BBOX}")
     s_before = fetch_scene(("2025-03-01", "2025-03-31"), max_cloud=10.0)
     print(f"    {s_before['id']} cloud={s_before['cloud_cover_percent']}%")
@@ -176,7 +180,7 @@ def main() -> None:
     mask_info = build_mask(stack_before, stack_after, mb24, WORK / "predicted_mask.tif")
     print(f"    {mask_info}")
 
-    print("[5/6] Copying numbered files to Downloads...")
+    print("[5/6] Copying numbered files to output directory...")
     OUT.mkdir(parents=True, exist_ok=True)
     render_truecolor(s_after, window_after, grid_after, OUT / "1_cena_qualquer.png")
     shutil.copy2(WORK / "depois_b04.tif", OUT / "2_inspecao.tif")
@@ -227,8 +231,34 @@ Cenas: {s_before['id']} (cloud {s_before['cloud_cover_percent']}%), {s_after['id
         forest_class_codes=(3,))
     (WORK / "evaluation.json").write_text(json.dumps(result, ensure_ascii=False, indent=2),
                                           encoding="utf-8")
+    files = sorted([*OUT.glob("[1-9]_*.tif"), *OUT.glob("[1-9]_*.png")])
+    provenance = {
+        "bbox_wgs84": BBOX,
+        "sources": {
+            "sentinel2": "https://earth-search.aws.element84.com/v1/collections/sentinel-2-c1-l2a",
+            "mapbiomas_wcs": GEOSERVER,
+        },
+        "scenes": [
+            {"id": scene["id"], "date": scene["datetime"], "cloud_percent": scene["cloud_cover_percent"]}
+            for scene in (s_before, s_after)
+        ],
+        "mapbiomas_years": [2024, 2025],
+        "prediction": mask_info,
+        "evaluation": {
+            "confusion_matrix": result["confusion_matrix"],
+            "metrics": result["metrics"],
+            "limitations": result["limitations"],
+        },
+        "files_sha256": {
+            file.name: hashlib.sha256(file.read_bytes()).hexdigest()
+            for file in sorted(files)
+        },
+    }
+    (OUT / "PROVENIENCIA.json").write_text(
+        json.dumps(provenance, ensure_ascii=False, indent=2), encoding="utf-8"
+    )
     print(json.dumps(result, ensure_ascii=False, indent=2)[:2000])
-    print(f"\nKit real em {OUT} — arquivos 1..9 + LEIA-ME_TESTE.txt")
+    print(f"\nKit real em {OUT} — arquivos 1..9 + LEIA-ME_TESTE.txt + PROVENIENCIA.json")
 
 
 if __name__ == "__main__":
