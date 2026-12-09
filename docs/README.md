@@ -30,6 +30,8 @@ Use este índice para navegar pela documentação da plataforma Aurora GeoIntell
 | [Protocolo de validação](VALIDATION_PROTOCOL.md) | Dados de referência, métricas, separação espacial e critérios para uma avaliação futura. |
 | [Metodologia científica](SCIENTIFIC_METHODOLOGY.md) | Premissas e metodologia de pesquisa. |
 | [Novidade e anterioridade](RESEARCH_NOVELTY.md) | Matriz de referências e afirmações de contribuição. |
+| [Avaliação de modelos](MODEL_EVALUATION.md) | Comparação documentada de pesos públicos e seleção da engine opcional (Fase 2). |
+| [Revisão de QA](QA_REVIEW.md) | Achados de qualidade e segurança da revisão sênior de 16/11/2026 e correções aplicadas. |
 
 ## Governança e colaboração
 
@@ -40,4 +42,4 @@ Use este índice para navegar pela documentação da plataforma Aurora GeoIntell
 | [Contribuição](CONTRIBUTING.md) | Issues, pull requests e contribuições reproduzíveis. |
 | [Citação](../CITATION.cff) | Metadados para citar o repositório. |
 
-O código-fonte está em [`src/aurora_geointelligence/`](../src/aurora_geointelligence/), a interface em [`app.py`](../app.py), os testes em [`tests/`](../tests/) e diagramas em [`assets/`](../assets/). O template de GitHub Actions está em [`GITHUB_ACTIONS_WORKFLOW.yml`](GITHUB_ACTIONS_WORKFLOW.yml); ainda não existe workflow ativo em `.github/workflows/`.
+O código-fonte está em [`src/aurora_geointelligence/`](../src/aurora_geointelligence/), a interface em [`app.py`](../app.py), os testes em [`tests/`](../tests/) e diagramas em [`assets/`](../assets/). O workflow de testes está ativo em [`.github/workflows/tests.yml`](../.github/workflows/tests.yml); a cópia de referência permanece em [`GITHUB_ACTIONS_WORKFLOW.yml`](GITHUB_ACTIONS_WORKFLOW.yml).

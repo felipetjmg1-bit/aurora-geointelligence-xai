@@ -42,7 +42,7 @@ def test_default_user_flow_skips_spectral_index(tmp_path, monkeypatch):
         archive = tmp_path / "source-results.zip"
         with zipfile.ZipFile(archive, "w") as result:
             result.writestr("analysis_report.json", json.dumps({"analysis": {}}))
-        return Image.new("RGB", (2, 2)), Image.new("RGB", (2, 2)), None, str(archive), json.dumps({"analysis": {}})
+        return Image.new("RGB", (2, 2)), Image.new("RGB", (2, 2)), None, None, str(archive), json.dumps({"analysis": {}})
 
     monkeypatch.setattr(services.core, "run_analysis", fake_run_analysis)
     *_, archive_path, report = services.analyze_upload(
@@ -56,3 +56,28 @@ def test_default_user_flow_skips_spectral_index(tmp_path, monkeypatch):
         assert json.loads(report)["analysis"] == {}
     finally:
         Path(archive_path).unlink(missing_ok=True)
+
+
+def test_real_upload_flow_returns_results_and_report(tmp_path):
+    source = tmp_path / "scene.png"
+    image = Image.new("RGB", (48, 48))
+    colors = ((20, 100, 180), (40, 190, 70), (220, 150, 40), (160, 50, 100))
+    image.putdata([colors[(x // 24) + 2 * (y // 24)] for y in range(48) for x in range(48)])
+    image.save(source)
+
+    original, overlay, index, archive, report = services.analyze_upload(source, n_clusters=4)
+    try:
+        assert original.size == overlay.size == (48, 48)
+        assert index is None
+        with zipfile.ZipFile(archive) as result:
+            assert json.loads(result.read("analysis_report.json")) == json.loads(report)
+    finally:
+        Path(archive).unlink(missing_ok=True)
+
+
+def test_invalid_forest_codes_have_actionable_error(tmp_path, monkeypatch):
+    import pytest
+
+    monkeypatch.setattr(services, "validate_upload", lambda _path, **_kwargs: tmp_path / "map.tif")
+    with pytest.raises(ValueError, match="códigos inteiros separados por vírgula"):
+        services.validate_mapbiomas("mask", "before", "after", "a, 3")

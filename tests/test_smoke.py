@@ -36,7 +36,7 @@ def test_cpu_pipeline_generates_traceable_report(tmp_path):
     source = tmp_path / "aurora-smoke.png"
     Image.fromarray(pixels).save(source)
 
-    original, overlay, index_image, archive_path, report_json = core.run_analysis(
+    original, overlay, index_image, _, archive_path, report_json = core.run_analysis(
         str(source), n_clusters=4
     )
 

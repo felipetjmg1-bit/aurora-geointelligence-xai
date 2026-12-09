@@ -35,6 +35,10 @@ dependencies = [
 [project.optional-dependencies]
 dev = ["pytest>=9.2.0,<10.0", "pytest-cov>=6", "ruff>=0.14", "build>=1.2", "twine>=6"]
 foundation = []
+model = [
+    "torch>=2.2,<3.0",
+    "torchvision>=0.17,<0.24",
+]
 
 [project.scripts]
 aurora-geointelligence = "aurora_geointelligence.cli:main"
