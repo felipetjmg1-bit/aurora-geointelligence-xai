@@ -33,7 +33,7 @@ def _has_valid_georeferencing(transform: Any) -> bool:
         return False
     a, b, _, d, e, _ = coefficients
     determinant = a * e - b * d
-    return coefficients != (1.0, 0.0, 0.0, 0.0, 1.0, 0.0) and math.isfinite(determinant) and not math.isclose(determinant, 0.0, abs_tol=1e-15)
+    return coefficients != (1.0, 0.0, 0.0, 0.0, 1.0, 0.0) and math.isfinite(determinant) and determinant != 0.0
 
 
 def inspect_raster(role: str, raw_path: str) -> dict[str, Any]:
