@@ -1,0 +1,55 @@
+name: Aurora synthetic engineering evidence
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+    paths:
+      - "scripts/generate_synthetic_pilot_evidence.py"
+      - "scripts/prepare_mg_pilot.py"
+      - ".github/workflows/synthetic-engineering-evidence.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  synthetic-evidence:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install CPU geospatial dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install numpy rasterio
+      - name: Generate deterministic synthetic GeoTIFF evidence
+        run: |
+          python scripts/generate_synthetic_pilot_evidence.py \
+            --output-dir artifacts/synthetic-pilot
+      - name: Verify synthetic evidence manifest and files
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+
+          report = json.loads(
+              Path("artifacts/synthetic-pilot/engineering_evidence_report.json").read_text()
+          )
+          assert report["evidence_type"] == "synthetic_engineering_fixture"
+          assert report["scientific_validity"] is False
+          assert report["intake_grid_check"]["all_inputs_exactly_aligned"] is True
+          assert len(report["files"]) == 4
+          print("Synthetic engineering evidence verified; no scientific claims are made.")
+          PY
+      - name: Upload synthetic engineering evidence
+        uses: actions/upload-artifact@v4
+        with:
+          name: aurora-synthetic-engineering-evidence
+          path: artifacts/synthetic-pilot/
+          if-no-files-found: error
+          retention-days: 30
