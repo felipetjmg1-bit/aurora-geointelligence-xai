@@ -33,7 +33,7 @@ def _has_valid_georeferencing(transform: Any) -> bool:
         return False
     a, b, _, d, e, _ = coefficients
     determinant = a * e - b * d
-    return coefficients != (1.0, 0.0, 0.0, 0.0, 1.0, 0.0) and math.isfinite(determinant) and determinant != 0.0
+    return (\n        coefficients != (1.0, 0.0, 0.0, 0.0, 1.0, 0.0)\n        and math.isfinite(determinant)\n        and determinant != 0.0\n    )
 
 
 def inspect_raster(role: str, raw_path: str) -> dict[str, Any]:
@@ -162,8 +162,8 @@ def build_manifest(
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--sentinel2", required=True, help="GeoTIFF multibanda Sentinel-2 já adquirido")
-    parser.add_argument("--reference-before", required=True, help="GeoTIFF MapBiomas do ano inicial")
+    parser.add_argument(\n        "--sentinel2", required=True, help="GeoTIFF multibanda Sentinel-2 já adquirido"\n    )
+    parser.add_argument(\n        "--reference-before", required=True, help="GeoTIFF MapBiomas do ano inicial"\n    )
     parser.add_argument("--reference-after", required=True, help="GeoTIFF MapBiomas do ano final")
     parser.add_argument("--output", default="pilot-data/minas-gerais/intake-manifest.json")
     parser.add_argument("--study-id", default="aurora-mg-001")
