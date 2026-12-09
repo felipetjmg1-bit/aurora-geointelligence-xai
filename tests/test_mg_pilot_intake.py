@@ -12,8 +12,14 @@ from scripts.prepare_mg_pilot import build_manifest
 def write_raster(path, *, crs="EPSG:32723", transform=None, value=1):
     data = np.full((64, 64), value, dtype=np.uint16)
     with rasterio.open(
-        path, "w", driver="GTiff", height=64, width=64, count=1,
-        dtype="uint16", crs=crs,
+        path,
+        "w",
+        driver="GTiff",
+        height=64,
+        width=64,
+        count=1,
+        dtype="uint16",
+        crs=crs,
         transform=transform if transform is not None else from_origin(600000, 7800000, 10, 10),
         nodata=0,
     ) as dst:
@@ -58,9 +64,7 @@ def test_build_manifest_rejects_missing_crs(tmp_path):
     before = write_raster(tmp_path / "before.tif")
     after = write_raster(tmp_path / "after.tif")
     with pytest.raises(ValueError, match="CRS ausente"):
-        build_manifest(
-            str(sentinel), str(before), str(after), str(tmp_path / "manifest.json")
-        )
+        build_manifest(str(sentinel), str(before), str(after), str(tmp_path / "manifest.json"))
 
 
 def test_build_manifest_rejects_identity_transform(tmp_path):
@@ -68,9 +72,7 @@ def test_build_manifest_rejects_identity_transform(tmp_path):
     before = write_raster(tmp_path / "before.tif")
     after = write_raster(tmp_path / "after.tif")
     with pytest.raises(ValueError, match="geotransformação ausente"):
-        build_manifest(
-            str(sentinel), str(before), str(after), str(tmp_path / "manifest.json")
-        )
+        build_manifest(str(sentinel), str(before), str(after), str(tmp_path / "manifest.json"))
 
 
 def test_build_manifest_rejects_output_aliasing_input_without_modifying_source(tmp_path):
@@ -93,6 +95,8 @@ def test_build_manifest_rejects_missing_file(tmp_path):
     after = write_raster(tmp_path / "after.tif")
     with pytest.raises(FileNotFoundError, match="arquivo não encontrado"):
         build_manifest(
-            str(tmp_path / "missing.tif"), str(before), str(after),
+            str(tmp_path / "missing.tif"),
+            str(before),
+            str(after),
             str(tmp_path / "manifest.json"),
         )
