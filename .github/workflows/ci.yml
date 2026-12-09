@@ -99,12 +99,12 @@ jobs:
             src/aurora_geointelligence/data_catalog.py \
             src/aurora_geointelligence/sentinel2_ingest.py \
             tests/test_environmental_validation.py \
-            tests/test_sentinel2_ingest.py \\
-            tests/test_mg_pilot_intake.py \\
+            tests/test_sentinel2_ingest.py \
+            tests/test_mg_pilot_intake.py \
             scripts/prepare_mg_pilot.py
 
       - name: Ruff format check
-        run: ruff format --check tests/test_smoke.py tests/test_mg_pilot_intake.py scripts/prepare_mg_pilot.py
+        run: ruff format --check tests/test_smoke.py tests/test_mg_pilot_intake.py scripts/prepare_mg_pilot.py\
 
       - name: Run complete test suite and collect coverage
         run: |
