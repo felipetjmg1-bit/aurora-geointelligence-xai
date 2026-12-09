@@ -16,7 +16,10 @@ import numpy as np
 import rasterio
 from rasterio.transform import from_origin
 
-from scripts.prepare_mg_pilot import build_manifest
+try:
+    from .prepare_mg_pilot import build_manifest
+except ImportError:
+    from prepare_mg_pilot import build_manifest
 
 
 SEED = 20261209
