@@ -193,3 +193,5 @@ jobs:
           path: pip-audit.json
           if-no-files-found: warn
           retention-days: 30
+
+# Synthetic pilot fixture generator and tests are included in Ruff and pytest gates.
