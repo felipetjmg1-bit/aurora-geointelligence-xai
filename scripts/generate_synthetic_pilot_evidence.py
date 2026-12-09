@@ -95,7 +95,9 @@ def generate(output_dir: str | Path) -> dict:
     later[(rows > 145) & (rows < 185) & (cols > 150) & (cols < 205)] = 24
 
     red = (0.12 + zones.astype(np.float32) * 0.001 + rng.normal(0, 0.002, zones.shape)).clip(0, 1)
-    nir = (0.35 + (zones == 3) * 0.25 + (zones == 4) * 0.12 + rng.normal(0, 0.003, zones.shape)).clip(0, 1)
+    nir = (
+        0.35 + (zones == 3) * 0.25 + (zones == 4) * 0.12 + rng.normal(0, 0.003, zones.shape)
+    ).clip(0, 1)
     green = (0.18 + (zones == 4) * 0.08 + rng.normal(0, 0.002, zones.shape)).clip(0, 1)
     blue = (0.10 + rng.normal(0, 0.001, zones.shape)).clip(0, 1)
     sentinel = np.stack([blue, green, red, nir]).astype(np.float32)
