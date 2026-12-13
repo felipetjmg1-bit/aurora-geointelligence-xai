@@ -3,7 +3,9 @@ from datetime import datetime, timezone
 import rasterio
 
 def _utc_timestamp(tags):
-    raw = tags.get("SENSING_TIME") or tags.get("DATETIME") or tags.get("DATE_ACQUIRED") or tags.get("TIFFTAG_DATETIME")
+    raw = (tags.get("SENSING_TIME") or tags.get("DATETIME") or
+           tags.get("DATE_ACQUIRED") or tags.get("TIFFTAG_DATETIME") or
+           tags.get("ACQUISITION_DATETIME"))
     if not raw:
         return None
     try:
@@ -26,15 +28,13 @@ def read_scene(path, band_map, max_pixels):
             selected[name] = values.filled(float("nan"))
         tags = ds.tags()
         meta = {
-            "width": ds.width,
-            "height": ds.height,
+            "width": ds.width, "height": ds.height,
             "crs": str(ds.crs) if ds.crs else None,
             "bounds": list(ds.bounds),
             "resolution": [abs(ds.transform.a), abs(ds.transform.e)],
             "transform": list(ds.transform)[:6],
             "band_indexes": {k: int(v) for k, v in band_map.items()},
-            "nodata": ds.nodata,
-            "driver": ds.driver,
+            "nodata": ds.nodata, "driver": ds.driver,
             "descriptions": list(ds.descriptions),
             "acquisition_timestamp_utc": _utc_timestamp(tags),
             "source_tags": {str(k): str(v) for k, v in tags.items()},

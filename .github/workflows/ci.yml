@@ -238,3 +238,15 @@ jobs:
           json.loads(json.dumps(schema))
           print("TraceableReport JSON smoke schema valid.")
           PY
+
+      - name: Run measured synthetic CPU benchmarks
+        run: python benchmarks/run_cpu_bench.py
+      - name: Upload measured benchmark outputs
+        uses: actions/upload-artifact@v4
+        with:
+          name: aurora-xai-cpu-benchmark-python-3.11
+          path: |
+            benchmarks/results.json
+            BENCHMARKS.md
+          if-no-files-found: error
+          retention-days: 30

@@ -1,17 +1,17 @@
 # Caso de validação territorial 01
 
-Área de interesse nominal: Parque Distrital Boca da Mata, DF. O nome da área não prova que um raster a cobre.
-
-Processamento de cena multibanda real:
+A opção `--fetch-stac` consulta a API pública Earth Search para Sentinel-2 L2A (coleção `sentinel-2-l2a`) em uma AOI aproximada de Brumadinho, MG, e lê os COGs B04/B03/B08/B11/B12 por janelas HTTP. Não requer chave paga. A aquisição é uma etapa de descoberta e processamento, não uma validação científica.
 
 ```bash
-PYTHONPATH=src python cases/validation_case_01/run_validation_case.py --input /caminho/cena_multibanda.tif
+PYTHONPATH=src python cases/validation_case_01/run_validation_case.py --fetch-stac
 ```
 
-Teste offline determinístico (não é dado satelital):
+Fallback offline determinístico, apenas para teste de software:
 
 ```bash
-PYTHONPATH=src python cases/validation_case_01/run_validation_case.py --allow-synthetic
+PYTHONPATH=src python cases/validation_case_01/run_validation_case.py --fetch-stac --allow-synthetic-fallback
 ```
 
-Para comprovação TRL 6, registrar item STAC, coleção, data, licença, bandas, escala, CRS, interseção espacial da área e referência independente. A fixture sintética nunca deve ser apresentada como evidência ambiental.
+Também é possível fornecer um GeoTIFF local com `--input`. O modo sintético sempre recebe a marca `SYNTHETIC_TEST_FIXTURE_NOT_SATELLITE` e nunca deve ser citado como observação ambiental.
+
+Antes de uso científico, conferir item STAC, data, licença, cobertura de nuvens, reflectância/escala, CRS, transform, bounds e alinhamento das bandas. Para TRL 6, acrescentar referência independente, protocolo de amostragem, métricas com incerteza e validação no ambiente relevante.

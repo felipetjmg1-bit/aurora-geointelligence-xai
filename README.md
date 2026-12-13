@@ -285,8 +285,8 @@ Para outra ordem de bandas, use por exemplo `--bands red:3,green:2,nir:4,swir1:5
 | Caso territorial | Harness para GeoTIFF fornecido pelo usuário e fixture sintética rotulada | Cena pública real, STAC/licença e validação independente |
 | Container | Dockerfile CLI multi-stage separado | Build, medição real de tamanho e teste no dispositivo-alvo |
 
-**Status honesto:** a camada de software e seus testes são implementados nesta branch. A fixture sintética não é observação de satélite. Não há download STAC automático nesta entrega nem referência independente anexada. Portanto, o projeto não deve ser anunciado como TRL 6 concluído até fechar essas evidências.
+**Status honesto:** a camada de software e seus testes são implementados nesta branch. A fixture sintética não é observação de satélite. O harness inclui descoberta pública Sentinel-2 L2A via Earth Search STAC e leitura COG por HTTP range para uma AOI aproximada de Brumadinho; a execução online ainda precisa ser confirmada no ambiente de destino. Referência independente não está anexada. Portanto, o projeto não deve ser anunciado como TRL 6 concluído até fechar essas evidências.
 
 Benchmark: `PYTHONPATH=src python benchmarks/run_cpu_bench.py`. O script mede o host real e grava `benchmarks/results.json` e `BENCHMARKS.md`. O valor de memória usa tracemalloc e pode não incluir todas as alocações nativas; para RSS do processo use medição adicional em host com psutil.
 
-Caso territorial offline: `PYTHONPATH=src python cases/validation_case_01/run_validation_case.py --allow-synthetic`. Caso com dado real: passe `--input /caminho/cena.tif`. A área Boca da Mata é referência nominal e a cobertura espacial do raster deve ser verificada separadamente.
+Caso territorial com cena pública: `PYTHONPATH=src python cases/validation_case_01/run_validation_case.py --fetch-stac`. Fallback offline explicitamente sintético: acrescente `--allow-synthetic-fallback`. Para GeoTIFF local: passe `--input /caminho/cena.tif`. A AOI STAC é aproximada de Brumadinho e deve ter seus bounds/CRS conferidos antes de interpretação.
