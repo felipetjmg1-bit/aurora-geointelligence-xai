@@ -217,7 +217,7 @@ jobs:
           python -m pip install --upgrade pip
           python -m pip install -r requirements-aurora-xai.txt pytest ruff
       - name: Lint new package
-        run: ruff check --select F src/aurora_xai tests/test_aurora_xai.py tests/test_aurora_cli_smoke.py benchmarks/run_cpu_bench.py cases/validation_case_01/run_validation_case.py
+        run: ruff check --select F src/aurora_xai tests/test_aurora_xai.py tests/test_aurora_cli_smoke.py benchmarks/run_cpu_bench.py cases/validation_case_01/run_validation_case.py cases/validation_case_01/fetch_stac_scene.py
       - name: Run XAI tests
         run: python -m pytest -v tests/test_aurora_xai.py tests/test_aurora_cli_smoke.py
       - name: CLI smoke and JSON provenance schema
@@ -239,6 +239,18 @@ jobs:
           print("TraceableReport JSON smoke schema valid.")
           PY
 
+      - name: Run deterministic offline territorial fallback
+        run: |
+          python cases/validation_case_01/run_validation_case.py --allow-synthetic-fallback --output /tmp/aurora-validation/report.json
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          report = json.loads(Path("/tmp/aurora-validation/report.json").read_text())
+          assert report["case_metadata"]["source_status"] == "SYNTHETIC_TEST_FIXTURE_NOT_SATELLITE"
+          assert len(report["provenance"]["input_sha256"]) == 64
+          assert len(report["provenance"]["report_content_sha256"]) == 64
+          print("Offline territorial harness and report provenance verified.")
+          PY
       - name: Run measured synthetic CPU benchmarks
         run: python benchmarks/run_cpu_bench.py
       - name: Upload measured benchmark outputs
