@@ -1,6 +1,6 @@
 # Benchmarks CPU-first
 
-<badge>Execução medida em CI, 13/12/2026 14:25:40 UTC</badge>
+**Execução medida em CI: 13/12/2026 14:25:40 UTC.**
 
 Ambiente: `Linux-7.0.0-1020-azure-x86_64-with-glibc2.43`, 4 núcleos lógicos, Python 3.11.18. CPU model não foi exposto pelo runner (`platform.processor()` retornou vazio). Dados são matrizes sintéticas determinísticas, não observações Sentinel-2. Resolução espacial assumida: 10 m/pixel. O throughput é uma estimativa geométrica derivada dessa resolução.
 
