@@ -1,16 +1,77 @@
 {
-  "@context":{"@language":"en","@vocab":"https://schema.org/","cr":"http://mlcommons.org/croissant/","rai":"http://mlcommons.org/croissant/RAI/"},
-  "@type":"cr:Dataset",
-  "name":"Aurora GeoIntelligence XAI traceable geospatial analysis",
-  "description":"Metadata for user-supplied multiband GeoTIFF inputs and traceable JSON outputs. No satellite dataset is bundled.",
-  "license":"https://www.apache.org/licenses/LICENSE-2.0",
-  "creator":{"@type":"Organization","name":"Impulso Digital Soluções em IA"},
-  "distribution":[
-    {"@type":"cr:FileObject","name":"input_geotiff","description":"User-supplied multiband GeoTIFF. Record CRS, transform, acquisition timestamp, license and SHA-256."},
-    {"@type":"cr:FileObject","name":"traceable_report_json","description":"JSON output containing spectral-index statistics, unsupervised cluster explanations, configuration and provenance hashes."}
+  "@context": {
+    "@language": "en",
+    "@vocab": "https://schema.org/",
+    "sc": "https://schema.org/",
+    "cr": "http://mlcommons.org/croissant/",
+    "dct": "http://purl.org/dc/terms/",
+    "conformsTo": "dct:conformsTo",
+    "dataType": {"@id": "cr:dataType", "@type": "@vocab"},
+    "recordSet": "cr:recordSet",
+    "field": "cr:field",
+    "source": "cr:source",
+    "fileObject": "cr:fileObject",
+    "extract": "cr:extract",
+    "jsonPath": "cr:jsonPath"
+  },
+  "@type": "sc:Dataset",
+  "name": "Aurora GeoIntelligence XAI: benchmark results and traceable report contract",
+  "description": "Croissant metadata for the CPU benchmark artifact and TraceableReport output contract. Runtime GeoTIFF scenes are user-supplied or acquired from public STAC and are not bundled as a fixed satellite dataset in this repository.",
+  "conformsTo": "http://mlcommons.org/croissant/1.0",
+  "license": "https://www.apache.org/licenses/LICENSE-2.0",
+  "url": "https://github.com/felipetjmg1-bit/aurora-geointelligence-xai",
+  "datePublished": "2026-12-13",
+  "version": "0.1.0",
+  "creator": {"@type": "Organization", "name": "Impulso Digital Soluções em IA"},
+  "keywords": ["geospatial", "Sentinel-2", "XAI", "CPU-first", "reproducibility", "SHA-256"],
+  "distribution": [
+    {
+      "@type": "cr:FileObject",
+      "@id": "cpu-benchmark-results",
+      "name": "results.json",
+      "description": "Measured CI benchmark on a four-logical-core runner using deterministic synthetic arrays; not satellite observations.",
+      "contentUrl": "https://raw.githubusercontent.com/felipetjmg1-bit/aurora-geointelligence-xai/feat/trl6-cpu-first-xai/benchmarks/results.json",
+      "encodingFormat": "application/json"
+    },
+    {
+      "@type": "cr:FileObject",
+      "@id": "traceable-report-schema",
+      "name": "traceable-report.schema.json",
+      "description": "JSON Schema contract for TraceableReport output; it does not contain an observed scene.",
+      "contentUrl": "https://raw.githubusercontent.com/felipetjmg1-bit/aurora-geointelligence-xai/feat/trl6-cpu-first-xai/schemas/traceable-report.schema.json",
+      "encodingFormat": "application/schema+json"
+    }
   ],
-  "recordSet":[
-    {"@type":"cr:RecordSet","name":"scene_metadata","field":[{"@type":"cr:Field","name":"crs","dataType":"sc:Text"},{"@type":"cr:Field","name":"bounds","dataType":"sc:Text"},{"@type":"cr:Field","name":"resolution","dataType":"sc:Text"},{"@type":"cr:Field","name":"input_sha256","dataType":"sc:Text"}]},
-    {"@type":"cr:RecordSet","name":"analysis_output","field":[{"@type":"cr:Field","name":"NDVI","dataType":"sc:Float"},{"@type":"cr:Field","name":"NDWI","dataType":"sc:Float"},{"@type":"cr:Field","name":"NBR","dataType":"sc:Float"},{"@type":"cr:Field","name":"report_content_sha256","dataType":"sc:Text"}]}
+  "recordSet": [
+    {
+      "@type": "cr:RecordSet",
+      "@id": "benchmark-measurements",
+      "name": "CPU benchmark measurements",
+      "description": "One record per measured tile size.",
+      "key": {"@id": "benchmark-measurements/tile_pixels"},
+      "field": [
+        {"@type": "cr:Field", "@id": "benchmark-measurements/tile_pixels", "name": "Tile edge in pixels", "dataType": "sc:Integer", "source": {"fileObject": {"@id": "cpu-benchmark-results"}, "extract": {"jsonPath": "$.results[*].tile_pixels"}}},
+        {"@type": "cr:Field", "@id": "benchmark-measurements/latency_ms", "name": "Processing latency in milliseconds", "dataType": "sc:Float", "source": {"fileObject": {"@id": "cpu-benchmark-results"}, "extract": {"jsonPath": "$.results[*].latency_ms"}}},
+        {"@type": "cr:Field", "@id": "benchmark-measurements/tracemalloc_peak_mb", "name": "Python traced peak memory in megabytes", "dataType": "sc:Float", "source": {"fileObject": {"@id": "cpu-benchmark-results"}, "extract": {"jsonPath": "$.results[*].tracemalloc_peak_mb"}}},
+        {"@type": "cr:Field", "@id": "benchmark-measurements/throughput_km2_min", "name": "Estimated throughput in square kilometres per minute at 10 metre pixel resolution", "dataType": "sc:Float", "source": {"fileObject": {"@id": "cpu-benchmark-results"}, "extract": {"jsonPath": "$.results[*].throughput_km2_min"}}}
+      ]
+    },
+    {
+      "@type": "cr:RecordSet",
+      "@id": "traceable-report-contract",
+      "name": "TraceableReport output fields",
+      "description": "Schema-level output contract. Actual report files are generated per scene and are not distributed as a static sample.",
+      "field": [
+        {"@type": "cr:Field", "@id": "traceable-report-contract/input_sha256", "name": "Input SHA-256", "dataType": "sc:Text"},
+        {"@type": "cr:Field", "@id": "traceable-report-contract/configuration_sha256", "name": "Configuration SHA-256", "dataType": "sc:Text"},
+        {"@type": "cr:Field", "@id": "traceable-report-contract/report_content_sha256", "name": "Stable report content SHA-256", "dataType": "sc:Text"},
+        {"@type": "cr:Field", "@id": "traceable-report-contract/NDVI_mean", "name": "NDVI mean", "dataType": "sc:Float"},
+        {"@type": "cr:Field", "@id": "traceable-report-contract/NDVI_std", "name": "NDVI standard deviation", "dataType": "sc:Float"},
+        {"@type": "cr:Field", "@id": "traceable-report-contract/NDWI_mean", "name": "NDWI mean", "dataType": "sc:Float"},
+        {"@type": "cr:Field", "@id": "traceable-report-contract/NDWI_std", "name": "NDWI standard deviation", "dataType": "sc:Float"},
+        {"@type": "cr:Field", "@id": "traceable-report-contract/NBR_mean", "name": "NBR mean", "dataType": "sc:Float"},
+        {"@type": "cr:Field", "@id": "traceable-report-contract/NBR_std", "name": "NBR standard deviation", "dataType": "sc:Float"}
+      ]
+    }
   ]
 }

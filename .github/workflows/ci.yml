@@ -222,6 +222,8 @@ jobs:
         run: python -m pytest -v tests/test_aurora_xai.py tests/test_aurora_cli_smoke.py
       - name: CLI smoke and JSON provenance schema
         run: |
+          python -m json.tool croissant.json > /dev/null
+          python -m json.tool schemas/traceable-report.schema.json > /dev/null
           python -m aurora_xai analyze --help
           python - <<'PY'
           import json
