@@ -107,6 +107,30 @@
           "@id": "scene-metadata-contract/band_indexes",
           "name": "Explicit band index mapping",
           "dataType": "sc:Text"
+        },
+        {
+          "@type": "cr:Field",
+          "@id": "scene-metadata-contract/scl_mask_applied",
+          "name": "Sentinel-2 SCL quality mask applied",
+          "dataType": "sc:Boolean"
+        },
+        {
+          "@type": "cr:Field",
+          "@id": "scene-metadata-contract/scl_masked_pixels",
+          "name": "Number of pixels masked by SCL classes",
+          "dataType": "sc:Integer"
+        },
+        {
+          "@type": "cr:Field",
+          "@id": "scene-metadata-contract/scl_invalid_class_codes",
+          "name": "SCL class codes excluded from analysis",
+          "dataType": "sc:Text"
+        },
+        {
+          "@type": "cr:Field",
+          "@id": "scene-metadata-contract/scl_asset_href",
+          "name": "Sentinel-2 Scene Classification Layer asset URI",
+          "dataType": "sc:URL"
         }
       ]
     },

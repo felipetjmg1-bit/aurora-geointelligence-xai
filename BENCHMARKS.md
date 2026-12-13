@@ -1,13 +1,15 @@
 # Benchmarks CPU-first
 
-**Execução medida em CI: 13/12/2026 14:25:40 UTC.**
+**Execução medida em CI:** 13/12/2026 14:52:18 UTC. Python 3.11; quatro núcleos lógicos no runner Azure. O identificador do modelo físico da CPU não foi exposto por platform.processor().
 
-Ambiente: `Linux-7.0.0-1020-azure-x86_64-with-glibc2.43`, 4 núcleos lógicos, Python 3.11.18. CPU model não foi exposto pelo runner (`platform.processor()` retornou vazio). Dados são matrizes sintéticas determinísticas, não observações Sentinel-2. Resolução espacial assumida: 10 m/pixel. O throughput é uma estimativa geométrica derivada dessa resolução.
+Os dados são arrays sintéticos determinísticos, não cenas Sentinel-2. Resolução geométrica assumida: 10 m/pixel. Throughput é uma estimativa derivada dessa resolução, não vazão observada de uma cena real.
 
 | Tile | Latência (ms) | Pico tracemalloc (MB) | Throughput (km²/min) |
 |---:|---:|---:|---:|
-| 256×256 | 104.625 | 5.402 | 3758.353478 |
-| 512×512 | 1026.756 | 20.802 | 1531.876864 |
-| 1024×1024 | 16410.887 | 83.05 | 383.370863 |
+| 256×256 | 111.480 | 5.401 | 3527.242823 |
+| 512×512 | 1012.841 | 20.803 | 1552.923220 |
+| 1024×1024 | 15235.094 | 83.049 | 412.958134 |
 
-**Interpretação:** o tempo cresce acentuadamente no tile 1024². O benchmark não demonstra desempenho de cenas reais, nem comportamento em hardware de 2 vCPUs. Tracemalloc contabiliza alocações rastreadas em Python e pode não capturar toda a memória nativa de NumPy/scikit-learn. Para reproduzir no seu host: `PYTHONPATH=src python benchmarks/run_cpu_bench.py`. Os resultados brutos estão em [benchmarks/results.json](benchmarks/results.json).
+**Limites:** tracemalloc contabiliza alocações Python rastreadas e pode não incluir todas as alocações nativas de NumPy/scikit-learn. Estes resultados não comprovam o limite total de RSS inferior a 1 GB nem desempenho em hardware de 2 vCPUs. Execute no equipamento-alvo antes de publicar uma alegação de capacidade.
+
+Reprodução: PYTHONPATH=src python benchmarks/run_cpu_bench.py. Resultados brutos em benchmarks/results.json.

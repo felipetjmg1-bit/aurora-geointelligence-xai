@@ -1,6 +1,6 @@
 {
   "benchmark": "Aurora CPU-first spectral indices and MiniBatchKMeans",
-  "generated_at_utc": "2026-12-13T14:25:40Z",
+  "generated_at_utc": "2026-12-13T14:52:18Z",
   "hardware": {
     "platform": "Linux-7.0.0-1020-azure-x86_64-with-glibc2.43",
     "processor": "",
@@ -11,25 +11,25 @@
   "results": [
     {
       "tile_pixels": 256,
-      "latency_ms": 104.625,
-      "tracemalloc_peak_mb": 5.402,
-      "throughput_km2_min": 3758.353478,
+      "latency_ms": 111.48,
+      "tracemalloc_peak_mb": 5.401,
+      "throughput_km2_min": 3527.242823,
       "pixels": 65536,
       "valid_ndvi": 65536
     },
     {
       "tile_pixels": 512,
-      "latency_ms": 1026.756,
-      "tracemalloc_peak_mb": 20.802,
-      "throughput_km2_min": 1531.876864,
+      "latency_ms": 1012.841,
+      "tracemalloc_peak_mb": 20.803,
+      "throughput_km2_min": 1552.92322,
       "pixels": 262144,
       "valid_ndvi": 262144
     },
     {
       "tile_pixels": 1024,
-      "latency_ms": 16410.887,
-      "tracemalloc_peak_mb": 83.05,
-      "throughput_km2_min": 383.370863,
+      "latency_ms": 15235.094,
+      "tracemalloc_peak_mb": 83.049,
+      "throughput_km2_min": 412.958134,
       "pixels": 1048576,
       "valid_ndvi": 1048576
     }
