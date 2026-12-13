@@ -45,6 +45,19 @@
   "recordSet": [
     {
       "@type": "cr:RecordSet",
+      "@id": "scene-metadata-contract",
+      "name": "Input scene metadata fields",
+      "description": "Schema-level metadata contract for each user-supplied or STAC-acquired GeoTIFF scene.",
+      "field": [
+        {"@type": "cr:Field", "@id": "scene-metadata-contract/crs", "name": "Coordinate reference system", "dataType": "sc:Text"},
+        {"@type": "cr:Field", "@id": "scene-metadata-contract/bounds", "name": "Scene bounding box in source CRS", "dataType": "sc:Text"},
+        {"@type": "cr:Field", "@id": "scene-metadata-contract/resolution", "name": "Pixel resolution", "dataType": "sc:Text"},
+        {"@type": "cr:Field", "@id": "scene-metadata-contract/acquisition_timestamp_utc", "name": "Acquisition timestamp in UTC when supplied by source metadata", "dataType": "sc:DateTime"},
+        {"@type": "cr:Field", "@id": "scene-metadata-contract/band_indexes", "name": "Explicit band index mapping", "dataType": "sc:Text"}
+      ]
+    },
+    {
+      "@type": "cr:RecordSet",
       "@id": "benchmark-measurements",
       "name": "CPU benchmark measurements",
       "description": "One record per measured tile size.",
