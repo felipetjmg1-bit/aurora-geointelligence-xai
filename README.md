@@ -247,7 +247,7 @@ Consulte o [baseline de engenharia](docs/ENGINEERING_BASELINE.md) para maturidad
 
 A maturidade e as capacidades descritas devem corresponder ao código e às evidências disponíveis. Consulte o baseline antes de reproduzir, integrar ou divulgar resultados.
 
- 
+
 ## Evolução CPU-first XAI e trilha de maturidade
 
 A camada adicional `src/aurora_xai/` oferece CLI para GeoTIFF multibanda com bandas explicitamente mapeadas, NDVI, NDWI (Green-NIR), NBR (NIR-SWIR2), agrupamento MiniBatchKMeans e relatório JSON com hashes SHA-256. Ela não substitui o pipeline histórico por janelas em `aurora_geointelligence`.
