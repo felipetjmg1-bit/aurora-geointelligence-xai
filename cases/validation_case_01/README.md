@@ -1,17 +1,24 @@
 # Caso de validação territorial 01
 
-A opção `--fetch-stac` consulta a API pública Earth Search para Sentinel-2 L2A (coleção `sentinel-2-l2a`) em uma AOI aproximada de Brumadinho, MG, e lê os COGs B04/B03/B08/B11/B12 por janelas HTTP. Não requer chave paga. A aquisição é uma etapa de descoberta e processamento, não uma validação científica.
+## Aquisição e análise
 
-```bash
-PYTHONPATH=src python cases/validation_case_01/run_validation_case.py --fetch-stac
-```
+O caso consulta Earth Search STAC para Sentinel-2 L2A na AOI aproximada de Brumadinho/MG, lê COGs públicos por janelas HTTP e aplica escala/offset dos metadados raster:bands quando fornecidos.
 
-Fallback offline determinístico, apenas para teste de software:
+    PYTHONPATH=src python cases/validation_case_01/run_validation_case.py --fetch-stac
 
-```bash
-PYTHONPATH=src python cases/validation_case_01/run_validation_case.py --fetch-stac --allow-synthetic-fallback
-```
+## Comparação com referência cartográfica
 
-Também é possível fornecer um GeoTIFF local com `--input`. O modo sintético sempre recebe a marca `SYNTHETIC_TEST_FIXTURE_NOT_SATELLITE` e nunca deve ser citado como observação ambiental.
+A opção --fetch-mapbiomas-reference lê por janela o GeoTIFF público MapBiomas Brasil, Coleção 11, ano 2025, resolução nominal de 30 m. O agrupamento e a calibração dos códigos de referência são ajustados na metade oeste; a metade leste é mantida para avaliação espacial.
 
-Antes de uso científico, conferir item STAC, data, licença, cobertura de nuvens, reflectância/escala, CRS, transform, bounds e alinhamento das bandas. Para TRL 6, acrescentar referência independente, protocolo de amostragem, métricas com incerteza e validação no ambiente relevante.
+    PYTHONPATH=src python cases/validation_case_01/run_validation_case.py --fetch-stac --fetch-mapbiomas-reference
+
+As métricas são concordância com produto cartográfico externo, não verdade de campo. A Coleção 11 e o GeoTIFF anual estão descritos em:
+https://brasil.mapbiomas.org/iniciativas-e-produtos/cobertura-e-uso-da-terra/cobertura-30m/cobertura/
+
+## Fallback offline
+
+    PYTHONPATH=src python cases/validation_case_01/run_validation_case.py --allow-synthetic-fallback
+
+A fixture recebe a marca SYNTHETIC_TEST_FIXTURE_NOT_SATELLITE. A comparação com MapBiomas é bloqueada quando o input é sintético.
+
+Para GeoTIFF local, use --input /caminho/cena.tif e, se disponível, --mapbiomas-reference /caminho/referencia.tif. Verifique data, CRS, bounds, resolução, legenda e compatibilidade temporal antes de interpretar as métricas.
