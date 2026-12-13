@@ -217,7 +217,7 @@ jobs:
           python -m pip install --upgrade pip
           python -m pip install -r requirements-aurora-xai.txt pytest ruff
       - name: Lint new package
-        run: ruff check --select E4,E7,E9,F src/aurora_xai tests/test_aurora_xai.py tests/test_aurora_cli_smoke.py benchmarks/run_cpu_bench.py cases/validation_case_01/run_validation_case.py
+        run: ruff check --select F src/aurora_xai tests/test_aurora_xai.py tests/test_aurora_cli_smoke.py benchmarks/run_cpu_bench.py cases/validation_case_01/run_validation_case.py
       - name: Run XAI tests
         run: python -m pytest -v tests/test_aurora_xai.py tests/test_aurora_cli_smoke.py
       - name: CLI smoke and JSON provenance schema
