@@ -17,7 +17,7 @@
   "@type": "sc:Dataset",
   "name": "Aurora GeoIntelligence XAI: benchmark results and traceable report contract",
   "description": "Croissant metadata for the CPU benchmark artifact and TraceableReport output contract. Runtime GeoTIFF scenes are user-supplied or acquired from public STAC and are not bundled as a fixed satellite dataset in this repository.",
-  "conformsTo": "http://mlcommons.org/croissant/1.0",
+  "conformsTo": "http://mlcommons.org/croissant/1.1",
   "license": "https://www.apache.org/licenses/LICENSE-2.0",
   "url": "https://github.com/felipetjmg1-bit/aurora-geointelligence-xai",
   "datePublished": "2026-12-13",
