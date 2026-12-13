@@ -298,6 +298,8 @@ jobs:
           report = json.loads(Path("/tmp/aurora-public-validation/report.json").read_text())
           assert report["case_metadata"]["source_status"] == "PUBLIC_SENTINEL2_L2A_STAC_COG"
           assert report["case_metadata"]["stac_item"]["item_id"]
+          assert report["case_metadata"]["stac_item"]["scl_mask"]["applied"] is True
+          assert report["case_metadata"]["stac_item"]["scl_mask"]["masked_pixels"] >= 0
           assert len(report["provenance"]["input_sha256"]) == 64
           assert len(report["provenance"]["report_content_sha256"]) == 64
           if report["case_metadata"]["reference_status"] == "MAPBIOMAS_COLLECTION11_2025_CARTOGRAPHIC_COMPARISON":

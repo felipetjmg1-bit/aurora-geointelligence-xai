@@ -13,6 +13,7 @@ Este protocolo compara a segmentação espectral CPU-first do Aurora com um prod
 
 - O Sentinel-2 é recortado para uma AOI aproximada em Brumadinho/MG.
 - As bandas Red, Green, NIR, SWIR1 e SWIR2 são lidas dos assets STAC. scale e offset são aplicados quando declarados em raster:bands; valores ausentes assumem 1 e 0, respectivamente, e essa decisão fica nos metadados.
+- O asset SCL é exigido e reamostrado por vizinho mais próximo para a grade de 10 m. São mascarados os códigos 0, 1, 3, 7, 8, 9, 10 e 11 (no-data, pixels defeituosos, sombras, não classificados, nuvens e neve/cirrus). A máscara, a quantidade de pixels removidos e a URL do asset entram na proveniência.
 - Bandas SWIR são reamostradas para a grade Red/B04 usando bilinear. A referência categórica MapBiomas é reamostrada por vizinho mais próximo.
 - A metade oeste é usada para ajustar o MiniBatchKMeans e mapear cada cluster para o código MapBiomas majoritário.
 - A metade leste é mantida como holdout espacial e pontuada com acurácia global, acurácia balanceada, macro F1, matriz de confusão e métricas por código.

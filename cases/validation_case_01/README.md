@@ -2,7 +2,7 @@
 
 ## Aquisição e análise
 
-O caso consulta Earth Search STAC para Sentinel-2 L2A na AOI aproximada de Brumadinho/MG, lê COGs públicos por janelas HTTP e aplica escala/offset dos metadados raster:bands quando fornecidos.
+O caso consulta Earth Search STAC para Sentinel-2 L2A na AOI aproximada de Brumadinho/MG, lê COGs públicos por janelas HTTP, aplica escala/offset dos metadados raster:bands quando fornecidos e exige SCL para mascarar nuvens, cirrus, sombras, pixels defeituosos e no-data.
 
     PYTHONPATH=src python cases/validation_case_01/run_validation_case.py --fetch-stac
 
