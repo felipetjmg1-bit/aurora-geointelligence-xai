@@ -25,6 +25,7 @@ def _reference_on_scene_grid(reference_path, scene_meta, shape, reference_nodata
     with rasterio.Env(
         GDAL_DISABLE_READDIR_ON_OPEN="EMPTY_DIR",
         GDAL_HTTP_MULTIRANGE="YES",
+        CPL_VSIL_CURL_USE_HEAD="NO",
         GDAL_HTTP_USERAGENT=(
             "AuroraGeoIntelligenceXAI/0.2 "
             "(https://github.com/felipetjmg1-bit/aurora-geointelligence-xai)"
