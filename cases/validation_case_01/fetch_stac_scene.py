@@ -38,8 +38,9 @@ def _read_cog_window(href, bbox, scale=1.0, offset=0.0):
             window = window.intersection(Window(0, 0, dataset.width, dataset.height))
             if window.width <= 0 or window.height <= 0:
                 raise RuntimeError("AOI não intersecta o asset STAC.")
-            values = dataset.read(1, window=window, masked=True).filled(np.nan)
-            values = values.astype("float32") * np.float32(scale) + np.float32(offset)
+            masked = dataset.read(1, window=window, masked=True)
+            values = masked.astype("float32").filled(np.nan)
+            values = values * np.float32(scale) + np.float32(offset)
             return values, dataset.window_transform(window), dataset.crs
 
 
