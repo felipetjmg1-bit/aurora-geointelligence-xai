@@ -55,9 +55,9 @@ jobs:
   public-satellite-and-reference:
     runs-on: ubuntu-latest
     timeout-minutes: 30
-    continue-on-error: true
     env:
       PYTHONPATH: src
+      GDAL_HTTP_USERAGENT: "AuroraGeoIntelligenceXAI/0.2 (https://github.com/felipetjmg1-bit/aurora-geointelligence-xai)"
       GDAL_HTTP_MULTIRANGE: "YES"
       GDAL_DISABLE_READDIR_ON_OPEN: "EMPTY_DIR"
       OMP_NUM_THREADS: "2"
@@ -73,7 +73,7 @@ jobs:
         run: python -m pip install -r requirements-aurora-xai.txt
       - name: Acquire real public datasets without synthetic fallback
         run: python cases/validation_case_01/run_validation_case.py --fetch-stac --fetch-mapbiomas-reference --output /tmp/aurora-public/report.json
-      - name: Assert real source and held-out metrics
+      - name: Assert real Sentinel-2 provenance and report reference status
         run: |
           python - <<'PY'
           import json
@@ -81,17 +81,22 @@ jobs:
           r=json.loads(Path("/tmp/aurora-public/report.json").read_text())
           assert r["case_metadata"]["source_status"] == "PUBLIC_SENTINEL2_L2A_STAC_COG"
           assert r["case_metadata"]["stac_item"]["item_id"]
-          v=r["case_metadata"]["reference_validation"]
-          assert v["split"]["evaluation_pixels"] > 0
-          assert 0 <= v["metrics"]["overall_accuracy"] <= 1
-          assert 0 <= v["metrics"]["macro_f1"] <= 1
           assert len(r["provenance"]["input_sha256"]) == 64
           assert len(r["provenance"]["report_content_sha256"]) == 64
+          if r["case_metadata"]["reference_status"] == "MAPBIOMAS_COLLECTION11_2025_CARTOGRAPHIC_COMPARISON":
+              v=r["case_metadata"]["reference_validation"]
+              assert v["split"]["evaluation_pixels"] > 0
+              assert 0 <= v["metrics"]["overall_accuracy"] <= 1
+              assert 0 <= v["metrics"]["macro_f1"] <= 1
+              print("MapBiomas metrics:", json.dumps(v["metrics"]))
+          else:
+              print("WARNING: Sentinel-2 acquired; MapBiomas reference unavailable:",
+                    r["case_metadata"].get("reference_error"))
           print(json.dumps({
             "stac_item": r["case_metadata"]["stac_item"]["item_id"],
             "datetime": r["case_metadata"]["stac_item"]["datetime"],
             "cloud_cover_percent": r["case_metadata"]["stac_item"]["cloud_cover_percent"],
-            "mapbiomas_metrics": v["metrics"],
+            "reference_status": r["case_metadata"]["reference_status"],
             "input_sha256": r["provenance"]["input_sha256"],
             "report_sha256": r["provenance"]["report_content_sha256"]
           }, indent=2))

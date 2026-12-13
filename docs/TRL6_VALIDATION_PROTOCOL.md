@@ -7,7 +7,7 @@ Este protocolo compara a segmentação espectral CPU-first do Aurora com um prod
 ## Fontes
 
 1. Sentinel-2 L2A via Earth Search STAC (coleção sentinel-2-l2a), com COGs públicos e metadados por asset. O item STAC, data, cobertura de nuvens, licenças declaradas e raster:bands são incorporados ao relatório.
-2. MapBiomas Brasil, Coleção 11, mapa anual de cobertura e uso da terra de 2025, resolução nominal de 30 m. O produto oficial oferece GeoTIFF anual e legenda de classes. A leitura é feita por janela via GDAL /vsicurl/, sem baixar deliberadamente o raster nacional completo.
+2. MapBiomas Brasil, Coleção 11, mapa anual de cobertura e uso da terra de 2025, resolução nominal de 30 m, baseado em mosaicos Landsat. O produto é público sob CC BY 4.0 com atribuição. A leitura é feita por janela via GDAL /vsicurl/, sem baixar deliberadamente o raster nacional completo.
 
 ## Método
 
@@ -20,7 +20,7 @@ Este protocolo compara a segmentação espectral CPU-first do Aurora com um prod
 
 ## Limites de interpretação
 
-MapBiomas é uma referência cartográfica externa, não observação de campo nem verdade absoluta. A comparação mede concordância com o produto cartográfico e pode refletir erros e diferenças metodológicas/temporais do próprio produto. Uma AOI pequena pode não conter classes suficientes. Os resultados não devem ser generalizados para outras regiões, datas, sensores ou classes.
+MapBiomas é uma referência cartográfica externa, não observação de campo nem verdade absoluta. A página oficial de pontos de validação descreve 85.152 amostras da Coleção 9 interpretadas para 1985–2024; não as tratamos como rótulos de validação para o mapa da Coleção 11 de 2025. A comparação mede concordância com o produto cartográfico e pode refletir erros e diferenças metodológicas/temporais do próprio produto. Uma AOI pequena pode não conter classes suficientes. Os resultados não devem ser generalizados para outras regiões, datas, sensores ou classes.
 
 Para validação científica forte, ainda são necessários pontos de campo ou referência independente de maior resolução, protocolo amostral documentado, análise de incerteza e revisão por especialista. Não se declara TRL 6 apenas com a execução desse pipeline.
 
@@ -44,5 +44,7 @@ Teste offline de software, sem evidência territorial:
 - Sentinel-2 L2A collection metadata: https://earth-search.aws.element84.com/v1/collections/sentinel-2-l2a
 - MapBiomas Cobertura 30 m / Coleção 11: https://brasil.mapbiomas.org/iniciativas-e-produtos/cobertura-e-uso-da-terra/cobertura-30m/cobertura/
 - MapBiomas downloads: https://brasil.mapbiomas.org/downloads/
+- MapBiomas pontos de validação e descrição do período 1985–2024: https://brasil.mapbiomas.org/downloads/pontos-de-validacao/
+- Licença MapBiomas: CC BY 4.0 (atribuição obrigatória).
 
 Conservar o relatório JSON, GeoTIFF recortado, item STAC e metadados de licença junto ao pacote de evidências. Verificar os termos de uso vigentes antes de redistribuir rasters.

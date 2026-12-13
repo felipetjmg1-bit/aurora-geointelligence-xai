@@ -44,11 +44,17 @@ def main(argv=None):
     parser.add_argument("--mapbiomas-reference")
     parser.add_argument("--fetch-mapbiomas-reference", action="store_true")
     parser.add_argument(
+        "--strict-reference", action="store_true",
+        help="Encerra com erro se a comparação com a referência não puder ser concluída.",
+    )
+    parser.add_argument(
         "--output", default="cases/validation_case_01/outputs/report.json"
     )
     args = parser.parse_args(argv)
     if args.mapbiomas_reference and args.fetch_mapbiomas_reference:
         parser.error("Escolha --mapbiomas-reference OU --fetch-mapbiomas-reference.")
+    if args.strict_reference and not (args.mapbiomas_reference or args.fetch_mapbiomas_reference):
+        parser.error("--strict-reference requer um raster de referência.")
     output = Path(args.output)
     output.parent.mkdir(parents=True, exist_ok=True)
     stac_metadata = None
@@ -90,19 +96,25 @@ def main(argv=None):
     reference_path = args.mapbiomas_reference
     if args.fetch_mapbiomas_reference:
         reference_path = MAPBIOMAS_2025_URL
+    reference_error = None
     if reference_path:
         if status.startswith("SYNTHETIC"):
             raise SystemExit(
                 "Validação cartográfica recusada: fixture sintética não pode ser comparada "
                 "como evidência territorial. Use Sentinel-2 real ou --input real."
             )
-        validation = validate_clusters_against_reference(
-            source, reference_path, BAND_MAP, clusters=4, random_state=42
-        )
-        report["case_metadata"]["reference_status"] = (
-            "MAPBIOMAS_COLLECTION11_2025_CARTOGRAPHIC_COMPARISON"
-        )
-        report["case_metadata"]["reference_validation"] = validation
+        try:
+            validation = validate_clusters_against_reference(
+                source, reference_path, BAND_MAP, clusters=4, random_state=42
+            )
+            report["case_metadata"]["reference_status"] = (
+                "MAPBIOMAS_COLLECTION11_2025_CARTOGRAPHIC_COMPARISON"
+            )
+            report["case_metadata"]["reference_validation"] = validation
+        except Exception as exc:
+            reference_error = {"type": type(exc).__name__, "message": str(exc)}
+            report["case_metadata"]["reference_status"] = "UNAVAILABLE"
+            report["case_metadata"]["reference_error"] = reference_error
 
     report["provenance"].pop("report_content_sha256", None)
     stable = {key: value for key, value in report.items() if key != "generated_at_utc"}
@@ -123,6 +135,12 @@ def main(argv=None):
             f"- Pixels de avaliação: {validation['split']['evaluation_pixels']}\n"
             "- Interpretação: concordância com produto cartográfico; não é verdade de campo.\n"
         )
+    if reference_error:
+        validation_summary = (
+            "\n## Referência cartográfica indisponível\n\n"
+            f"- Erro: {reference_error['type']}: {reference_error['message']}\n"
+            "- Nenhuma métrica de referência foi calculada.\n"
+        )
     output.with_suffix(".md").write_text(
         "# Caso de validação territorial 01\n\n"
         + f"- Fonte: {status}\n- Entrada: {source}\n"
@@ -139,7 +157,10 @@ def main(argv=None):
         "input_sha256": report["provenance"]["input_sha256"],
         "report_content_sha256": report["provenance"]["report_content_sha256"],
         "reference_status": report["case_metadata"]["reference_status"],
+        "reference_error": reference_error,
     }, ensure_ascii=False))
+    if args.strict_reference and reference_error:
+        raise SystemExit(2)
 
 
 if __name__ == "__main__":

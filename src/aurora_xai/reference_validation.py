@@ -4,6 +4,9 @@ This is a cartographic agreement experiment, not field-truth validation.
 The unsupervised model and cluster-to-class calibration use the western half;
 the eastern half is held out for scoring.
 """
+import hashlib
+import json
+
 import numpy as np
 import rasterio
 from affine import Affine
@@ -19,7 +22,14 @@ from .raster import read_scene
 
 
 def _reference_on_scene_grid(reference_path, scene_meta, shape, reference_nodata):
-    with rasterio.Env(GDAL_DISABLE_READDIR_ON_OPEN="EMPTY_DIR", GDAL_HTTP_MULTIRANGE="YES"):
+    with rasterio.Env(
+        GDAL_DISABLE_READDIR_ON_OPEN="EMPTY_DIR",
+        GDAL_HTTP_MULTIRANGE="YES",
+        GDAL_HTTP_USERAGENT=(
+            "AuroraGeoIntelligenceXAI/0.2 "
+            "(https://github.com/felipetjmg1-bit/aurora-geointelligence-xai)"
+        ),
+    ):
         with rasterio.open(str(reference_path)) as reference:
             if reference.crs is None or scene_meta["crs"] is None:
                 raise ValueError("CRS ausente na cena ou no raster de referência.")
@@ -36,6 +46,21 @@ def _reference_on_scene_grid(reference_path, scene_meta, shape, reference_nodata
             if src_nodata is None:
                 src_nodata = reference_nodata
             source = masked.filled(src_nodata)
+            mask_bytes = np.ma.getmaskarray(masked).astype(np.uint8, copy=False).tobytes()
+            hash_context = {
+                "crs": str(reference.crs),
+                "window": [int(window.col_off), int(window.row_off),
+                           int(window.width), int(window.height)],
+                "window_transform": list(reference.window_transform(window))[:6],
+                "nodata": src_nodata,
+                "dtype": str(source.dtype),
+            }
+            reference_digest = hashlib.sha256()
+            reference_digest.update(json.dumps(
+                hash_context, sort_keys=True, separators=(",", ":")
+            ).encode("utf-8"))
+            reference_digest.update(np.ascontiguousarray(source).tobytes())
+            reference_digest.update(mask_bytes)
             destination = np.full(shape, reference_nodata, dtype=np.int32)
             reproject(
                 source=source, destination=destination,
@@ -53,6 +78,11 @@ def _reference_on_scene_grid(reference_path, scene_meta, shape, reference_nodata
                 "nodata": reference.nodata, "driver": reference.driver,
                 "window_pixels": [int(window.width), int(window.height)],
                 "source": str(reference_path),
+                "source_window_sha256": reference_digest.hexdigest(),
+                "source_window_hash_scope": (
+                    "SHA-256 of the exact source pixel window, mask and window metadata; "
+                    "not a hash of the full national GeoTIFF"
+                ),
             }
     return destination, metadata
 

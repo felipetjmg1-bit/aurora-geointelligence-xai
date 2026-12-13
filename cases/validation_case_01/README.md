@@ -22,3 +22,6 @@ https://brasil.mapbiomas.org/iniciativas-e-produtos/cobertura-e-uso-da-terra/cob
 A fixture recebe a marca SYNTHETIC_TEST_FIXTURE_NOT_SATELLITE. A comparação com MapBiomas é bloqueada quando o input é sintético.
 
 Para GeoTIFF local, use --input /caminho/cena.tif e, se disponível, --mapbiomas-reference /caminho/referencia.tif. Verifique data, CRS, bounds, resolução, legenda e compatibilidade temporal antes de interpretar as métricas.
+
+
+Se o endpoint público do GeoTIFF responder 403, o relatório mantém a aquisição Sentinel-2 e registra reference_status=UNAVAILABLE, sem calcular métricas fictícias. Use um GeoTIFF de referência obtido legitimamente com --mapbiomas-reference /caminho/referencia.tif. Para exigir a comparação, acrescente --strict-reference. O relatório inclui SHA-256 da janela de pixels da referência quando a leitura é bem-sucedida.

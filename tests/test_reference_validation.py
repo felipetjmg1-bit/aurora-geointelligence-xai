@@ -43,5 +43,6 @@ def test_spatial_reference_validation_is_repeatable(tmp_path):
     assert first["validation_type"] == "SPATIAL_HOLDOUT_CARTOGRAPHIC_AGREEMENT_NOT_FIELD_TRUTH"
     assert first["split"]["calibration_pixels"] == 800
     assert first["split"]["evaluation_pixels"] == 800
+    assert len(first["reference_product"]["metadata"]["source_window_sha256"]) == 64
     assert first["metrics"]["overall_accuracy"] == 1.0
     assert first["metrics"]["macro_f1"] == 1.0
