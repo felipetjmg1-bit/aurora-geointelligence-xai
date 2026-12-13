@@ -1,0 +1,16 @@
+{
+  "@context":{"@language":"en","@vocab":"https://schema.org/","cr":"http://mlcommons.org/croissant/","rai":"http://mlcommons.org/croissant/RAI/"},
+  "@type":"cr:Dataset",
+  "name":"Aurora GeoIntelligence XAI traceable geospatial analysis",
+  "description":"Metadata for user-supplied multiband GeoTIFF inputs and traceable JSON outputs. No satellite dataset is bundled.",
+  "license":"https://www.apache.org/licenses/LICENSE-2.0",
+  "creator":{"@type":"Organization","name":"Impulso Digital Soluções em IA"},
+  "distribution":[
+    {"@type":"cr:FileObject","name":"input_geotiff","description":"User-supplied multiband GeoTIFF. Record CRS, transform, acquisition timestamp, license and SHA-256."},
+    {"@type":"cr:FileObject","name":"traceable_report_json","description":"JSON output containing spectral-index statistics, unsupervised cluster explanations, configuration and provenance hashes."}
+  ],
+  "recordSet":[
+    {"@type":"cr:RecordSet","name":"scene_metadata","field":[{"@type":"cr:Field","name":"crs","dataType":"sc:Text"},{"@type":"cr:Field","name":"bounds","dataType":"sc:Text"},{"@type":"cr:Field","name":"resolution","dataType":"sc:Text"},{"@type":"cr:Field","name":"input_sha256","dataType":"sc:Text"}]},
+    {"@type":"cr:RecordSet","name":"analysis_output","field":[{"@type":"cr:Field","name":"NDVI","dataType":"sc:Float"},{"@type":"cr:Field","name":"NDWI","dataType":"sc:Float"},{"@type":"cr:Field","name":"NBR","dataType":"sc:Float"},{"@type":"cr:Field","name":"report_content_sha256","dataType":"sc:Text"}]}
+  ]
+}

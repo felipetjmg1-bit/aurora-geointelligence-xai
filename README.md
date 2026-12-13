@@ -246,3 +246,47 @@ Consulte o [baseline de engenharia](docs/ENGINEERING_BASELINE.md) para maturidad
 - [Pipeline de CI](.github/workflows/ci.yml)
 
 A maturidade e as capacidades descritas devem corresponder ao código e às evidências disponíveis. Consulte o baseline antes de reproduzir, integrar ou divulgar resultados.
+
+ 
+## Evolução CPU-first XAI e trilha de maturidade
+
+A camada adicional `src/aurora_xai/` oferece CLI para GeoTIFF multibanda com bandas explicitamente mapeadas, NDVI, NDWI (Green-NIR), NBR (NIR-SWIR2), agrupamento MiniBatchKMeans e relatório JSON com hashes SHA-256. Ela não substitui o pipeline histórico por janelas em `aurora_geointelligence`.
+
+### Instalação e execução em três passos
+
+```bash
+# 1. Clone e entre no projeto
+git clone https://github.com/felipetjmg1-bit/aurora-geointelligence-xai.git
+cd aurora-geointelligence-xai
+
+# 2. Instale a camada leve e CPU-first
+python -m venv .venv
+source .venv/bin/activate
+python -m pip install -r requirements-aurora-xai.txt
+export PYTHONPATH=src
+
+# 3. Analise um GeoTIFF de cinco bandas (ordem padrão Red, Green, NIR, SWIR1, SWIR2)
+python -m aurora_xai analyze --input cena.tif --output relatorio.json
+```
+
+Para outra ordem de bandas, use por exemplo `--bands red:3,green:2,nir:4,swir1:5,swir2:6`. Índices são 1-based. A CLI atual carrega cenas limitadas a 4 milhões de pixels para respeitar a memória; cenas maiores devem ser recortadas/reamostradas ou processadas pelo pipeline windowed já existente. O comando instalado após `pip install -e .` é `aurora-xai`.
+
+### Maturidade técnica e evidências
+
+| Dimensão | Evidência implementada | O que ainda falta para TRL 6 |
+|---|---|---|
+| Ingestão | Leitura GeoTIFF, CRS, bounds, resolução e bandas | Executar em cenas reais documentadas e verificar área/cobertura |
+| Índices | NDVI, NDWI e NBR com proteção a denominador zero | Verificar calibração/reflectância e sensor |
+| Clusterização | MiniBatchKMeans com seed fixa | Referência independente e métricas por classe |
+| XAI | Estatísticas por cluster e contribuição descritiva de bandas | Validação da explicação com especialistas e ground truth |
+| Proveniência | SHA-256 da entrada, configuração e conteúdo estável do relatório | Cadeia de custódia e retenção controlada |
+| CI | Testes, lint, smoke CLI e esquema JSON em Python 3.11 | Evidência de execução em ambiente operacional relevante |
+| Benchmark | Script 256², 512² e 1024² no hardware local | Executar e publicar resultados reais em hardware-alvo |
+| Caso territorial | Harness para GeoTIFF fornecido pelo usuário e fixture sintética rotulada | Cena pública real, STAC/licença e validação independente |
+| Container | Dockerfile CLI multi-stage separado | Build, medição real de tamanho e teste no dispositivo-alvo |
+
+**Status honesto:** a camada de software e seus testes são implementados nesta branch. A fixture sintética não é observação de satélite. Não há download STAC automático nesta entrega nem referência independente anexada. Portanto, o projeto não deve ser anunciado como TRL 6 concluído até fechar essas evidências.
+
+Benchmark: `PYTHONPATH=src python benchmarks/run_cpu_bench.py`. O script mede o host real e grava `benchmarks/results.json` e `BENCHMARKS.md`. O valor de memória usa tracemalloc e pode não incluir todas as alocações nativas; para RSS do processo use medição adicional em host com psutil.
+
+Caso territorial offline: `PYTHONPATH=src python cases/validation_case_01/run_validation_case.py --allow-synthetic`. Caso com dado real: passe `--input /caminho/cena.tif`. A área Boca da Mata é referência nominal e a cobertura espacial do raster deve ser verificada separadamente.

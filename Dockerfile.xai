@@ -1,0 +1,16 @@
+# CLI-only CPU runtime; separate from the existing Gradio image.
+FROM python:3.11-slim AS builder
+ENV PIP_DISABLE_PIP_VERSION_CHECK=1
+WORKDIR /build
+COPY requirements-aurora-xai.txt .
+RUN python -m pip wheel --no-cache-dir --wheel-dir /wheels -r requirements-aurora-xai.txt
+
+FROM python:3.11-slim AS runtime
+ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 PYTHONPATH=/app/src OMP_NUM_THREADS=2 OPENBLAS_NUM_THREADS=2
+WORKDIR /app
+COPY --from=builder /wheels /wheels
+RUN python -m pip install --no-cache-dir --no-index --find-links=/wheels /wheels/* && rm -rf /wheels
+COPY src/aurora_xai /app/src/aurora_xai
+RUN useradd --system --create-home aurora
+USER aurora
+ENTRYPOINT ["python", "-m", "aurora_xai"]
