@@ -1,0 +1,42 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/felipetjmg1-bit/aurora-geointelligence-xai/blob/feat/trl6-cpu-first-xai/schemas/traceable-report.schema.json",
+  "title": "Aurora TraceableReport",
+  "description": "Contract for deterministic CPU-first geospatial analysis reports. Class identifiers are unsupervised clusters, not validated land-cover labels.",
+  "type": "object",
+  "required": ["schema_version", "project", "generated_at_utc", "scene", "configuration", "provenance", "processing", "limitations"],
+  "properties": {
+    "schema_version": {"const": "1.0.0"},
+    "project": {"const": "Aurora GeoIntelligence XAI"},
+    "generated_at_utc": {"type": "string", "format": "date-time"},
+    "scene": {
+      "type": "object",
+      "required": ["width", "height", "crs", "bounds", "resolution", "band_indexes", "acquisition_timestamp_utc"],
+      "properties": {
+        "width": {"type": "integer", "minimum": 1},
+        "height": {"type": "integer", "minimum": 1},
+        "crs": {"type": ["string", "null"]},
+        "bounds": {"type": "array", "items": {"type": "number"}, "minItems": 4, "maxItems": 4},
+        "resolution": {"type": "array", "items": {"type": "number"}, "minItems": 2, "maxItems": 2},
+        "band_indexes": {"type": "object", "additionalProperties": {"type": "integer", "minimum": 1}},
+        "acquisition_timestamp_utc": {"type": ["string", "null"], "format": "date-time"}
+      },
+      "additionalProperties": true
+    },
+    "configuration": {"type": "object"},
+    "provenance": {
+      "type": "object",
+      "required": ["input_sha256", "configuration_sha256", "report_content_sha256"],
+      "properties": {
+        "input_sha256": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+        "configuration_sha256": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+        "report_content_sha256": {"type": "string", "pattern": "^[a-f0-9]{64}$"}
+      },
+      "additionalProperties": true
+    },
+    "processing": {"type": "object"},
+    "limitations": {"type": "array", "items": {"type": "string"}},
+    "case_metadata": {"type": ["object", "null"]}
+  },
+  "additionalProperties": true
+}

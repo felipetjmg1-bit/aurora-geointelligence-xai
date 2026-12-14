@@ -42,6 +42,7 @@ model = [
 
 [project.scripts]
 aurora-geointelligence = "aurora_geointelligence.cli:main"
+aurora-xai = "aurora_xai.cli:main"
 
 [tool.setuptools]
 package-dir = {"" = "src"}
@@ -50,7 +51,7 @@ include-package-data = true
 
 [tool.setuptools.packages.find]
 where = ["src"]
-include = ["aurora_geointelligence*"]
+include = ["aurora_geointelligence*", "aurora_xai*"]
 
 [tool.pytest.ini_options]
 pythonpath = ["src"]

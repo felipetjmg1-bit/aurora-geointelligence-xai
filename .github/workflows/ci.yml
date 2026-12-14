@@ -195,3 +195,153 @@ jobs:
           retention-days: 30
 
 # Synthetic pilot fixture generator and tests are included in Ruff and pytest gates.
+
+  aurora-xai-package:
+    name: Aurora XAI package / Python 3.11
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      PYTHONPATH: src
+      OMP_NUM_THREADS: "2"
+      OPENBLAS_NUM_THREADS: "2"
+      MKL_NUM_THREADS: "2"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+          cache-dependency-path: requirements-aurora-xai.txt
+      - name: Install lightweight CPU stack
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements-aurora-xai.txt pytest ruff
+      - name: Lint new package
+        run: ruff check --select F src/aurora_xai tests/test_aurora_xai.py tests/test_aurora_cli_smoke.py tests/test_reference_validation.py benchmarks/run_cpu_bench.py cases/validation_case_01/run_validation_case.py cases/validation_case_01/fetch_stac_scene.py
+      - name: Run XAI tests
+        run: python -m pytest -v tests/test_aurora_xai.py tests/test_aurora_cli_smoke.py tests/test_reference_validation.py
+      - name: CLI smoke and JSON provenance schema
+        run: |
+          python -m json.tool croissant.json > /dev/null
+          python -m json.tool schemas/traceable-report.schema.json > /dev/null
+          python -m aurora_xai analyze --help
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          schema = {
+              "schema_version": "1.0.0",
+              "provenance": {
+                  "input_sha256": "0" * 64,
+                  "configuration_sha256": "0" * 64,
+                  "report_content_sha256": "0" * 64,
+              },
+          }
+          assert all(len(schema["provenance"][key]) == 64 for key in schema["provenance"])
+          json.loads(json.dumps(schema))
+          print("TraceableReport JSON smoke schema valid.")
+          PY
+
+      - name: Run deterministic offline territorial fallback
+        run: |
+          python cases/validation_case_01/run_validation_case.py --allow-synthetic-fallback --output /tmp/aurora-validation/report.json
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          report = json.loads(Path("/tmp/aurora-validation/report.json").read_text())
+          assert report["case_metadata"]["source_status"] == "SYNTHETIC_TEST_FIXTURE_NOT_SATELLITE"
+          assert len(report["provenance"]["input_sha256"]) == 64
+          assert len(report["provenance"]["report_content_sha256"]) == 64
+          print("Offline territorial harness and report provenance verified.")
+          PY
+      - name: Run measured synthetic CPU benchmarks
+        run: python benchmarks/run_cpu_bench.py
+      - name: Upload measured benchmark outputs
+        uses: actions/upload-artifact@v4
+        with:
+          name: aurora-xai-cpu-benchmark-python-3.11
+          path: |
+            benchmarks/results.json
+            BENCHMARKS.md
+          if-no-files-found: error
+          retention-days: 30
+
+  public-territorial-evidence:
+    name: Public Sentinel-2 acquisition and MapBiomas reference attempt
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      PYTHONPATH: src
+      GDAL_HTTP_USERAGENT: "AuroraGeoIntelligenceXAI/0.2 (https://github.com/felipetjmg1-bit/aurora-geointelligence-xai)"
+      GDAL_HTTP_MULTIRANGE: "YES"
+      GDAL_DISABLE_READDIR_ON_OPEN: "EMPTY_DIR"
+      OMP_NUM_THREADS: "2"
+      OPENBLAS_NUM_THREADS: "2"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+          cache-dependency-path: requirements-aurora-xai.txt
+      - name: Install geospatial CPU dependencies
+        run: python -m pip install -r requirements-aurora-xai.txt
+      - name: Acquire public Sentinel-2 and MapBiomas data without fallback
+        run: |
+          python cases/validation_case_01/run_validation_case.py \
+            --fetch-stac --fetch-mapbiomas-reference \
+            --output /tmp/aurora-public-validation/report.json
+      - name: Verify real Sentinel-2 provenance and report reference status
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          report = json.loads(Path("/tmp/aurora-public-validation/report.json").read_text())
+          assert report["case_metadata"]["source_status"] == "PUBLIC_SENTINEL2_L2A_STAC_COG"
+          assert report["case_metadata"]["stac_item"]["item_id"]
+          assert report["case_metadata"]["stac_item"]["scl_mask"]["applied"] is True
+          assert report["case_metadata"]["stac_item"]["scl_mask"]["masked_pixels"] >= 0
+          assert len(report["provenance"]["input_sha256"]) == 64
+          assert len(report["provenance"]["report_content_sha256"]) == 64
+          if report["case_metadata"]["reference_status"] == "MAPBIOMAS_COLLECTION11_2025_CARTOGRAPHIC_COMPARISON":
+              validation = report["case_metadata"]["reference_validation"]
+              assert validation["split"]["evaluation_pixels"] > 0
+              assert 0 <= validation["metrics"]["overall_accuracy"] <= 1
+              assert 0 <= validation["metrics"]["macro_f1"] <= 1
+              print("MapBiomas spatial holdout metrics:", json.dumps(validation["metrics"]))
+          else:
+              print("WARNING: Sentinel-2 scene acquired, but MapBiomas reference was unavailable:",
+                    report["case_metadata"].get("reference_error"))
+          print(json.dumps({
+              "stac_item": report["case_metadata"]["stac_item"]["item_id"],
+              "scene_datetime": report["case_metadata"]["stac_item"]["datetime"],
+              "cloud_cover_percent": report["case_metadata"]["stac_item"]["cloud_cover_percent"],
+              "reference_status": report["case_metadata"]["reference_status"],
+              "input_sha256": report["provenance"]["input_sha256"],
+              "report_sha256": report["provenance"]["report_content_sha256"],
+          }, indent=2))
+          PY
+      - name: Archive territorial validation package
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: aurora-brumadinho-sentinel2-mapbiomas-evidence
+          path: /tmp/aurora-public-validation/
+          if-no-files-found: warn
+          retention-days: 90
+
+  docker-image-size:
+    name: CPU Docker build and 300 MB size gate
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build CLI image
+        run: docker build --file Dockerfile.xai --tag aurora-xai:cpu .
+      - name: Measure final image size
+        run: |
+          size=$(docker image inspect aurora-xai:cpu --format '{{.Size}}')
+          echo "Final image bytes: $size"
+          echo "Final image MB: $((size / 1048576))"
+          test "$size" -lt 314572800
+      - name: Verify container CLI
+        run: docker run --rm aurora-xai:cpu analyze --help

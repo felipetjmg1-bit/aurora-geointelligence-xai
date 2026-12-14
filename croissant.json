@@ -1,0 +1,305 @@
+{
+  "@context": {
+    "@language": "en",
+    "@vocab": "https://schema.org/",
+    "sc": "https://schema.org/",
+    "cr": "http://mlcommons.org/croissant/",
+    "dct": "http://purl.org/dc/terms/",
+    "conformsTo": "dct:conformsTo",
+    "dataType": {
+      "@id": "cr:dataType",
+      "@type": "@vocab"
+    },
+    "recordSet": "cr:recordSet",
+    "field": "cr:field",
+    "source": "cr:source",
+    "fileObject": "cr:fileObject",
+    "extract": "cr:extract",
+    "jsonPath": "cr:jsonPath"
+  },
+  "@type": "sc:Dataset",
+  "name": "Aurora GeoIntelligence XAI: benchmark results and traceable report contract",
+  "description": "Croissant metadata for the CPU benchmark artifact and TraceableReport output contract. Runtime GeoTIFF scenes are user-supplied or acquired from public STAC and are not bundled as a fixed satellite dataset in this repository.",
+  "conformsTo": "http://mlcommons.org/croissant/1.1",
+  "license": "https://www.apache.org/licenses/LICENSE-2.0",
+  "url": "https://github.com/felipetjmg1-bit/aurora-geointelligence-xai",
+  "datePublished": "2026-12-13",
+  "version": "0.1.0",
+  "creator": {
+    "@type": "Organization",
+    "name": "Impulso Digital Soluções em IA"
+  },
+  "keywords": [
+    "geospatial",
+    "Sentinel-2",
+    "XAI",
+    "CPU-first",
+    "reproducibility",
+    "SHA-256"
+  ],
+  "distribution": [
+    {
+      "@type": "cr:FileObject",
+      "@id": "cpu-benchmark-results",
+      "name": "results.json",
+      "description": "Measured CI benchmark on a four-logical-core runner using deterministic synthetic arrays; not satellite observations.",
+      "contentUrl": "https://raw.githubusercontent.com/felipetjmg1-bit/aurora-geointelligence-xai/feat/trl6-cpu-first-xai/benchmarks/results.json",
+      "encodingFormat": "application/json"
+    },
+    {
+      "@type": "cr:FileObject",
+      "@id": "traceable-report-schema",
+      "name": "traceable-report.schema.json",
+      "description": "JSON Schema contract for TraceableReport output; it does not contain an observed scene.",
+      "contentUrl": "https://raw.githubusercontent.com/felipetjmg1-bit/aurora-geointelligence-xai/feat/trl6-cpu-first-xai/schemas/traceable-report.schema.json",
+      "encodingFormat": "application/schema+json"
+    },
+    {
+      "@type": "cr:FileObject",
+      "@id": "sentinel2-l2a-stac-source",
+      "name": "Earth Search Sentinel-2 L2A STAC collection",
+      "description": "External public STAC discovery endpoint for Sentinel-2 L2A items and COG assets. The actual selected item, asset URLs, raster scale/offset and license fields are stored in each TraceableReport; no satellite raster is bundled as a fixed dataset.",
+      "contentUrl": "https://earth-search.aws.element84.com/v1/collections/sentinel-2-l2a",
+      "encodingFormat": "application/geo+json"
+    },
+    {
+      "@type": "cr:FileObject",
+      "@id": "mapbiomas-collection11-2025-reference",
+      "name": "MapBiomas Brazil Collection 11, 2025, 30 m",
+      "description": "External annual categorical land-cover reference GeoTIFF. The runner reads only the AOI window via GDAL virtual file system. The comparison is cartographic agreement, not field truth. Attribution under CC BY 4.0 is required.",
+      "contentUrl": "https://storage.googleapis.com/mapbiomas-public/initiatives/brasil/collection11/lulc/coverage/brazil_coverage/brazil_coverage-col11_2025.tif",
+      "encodingFormat": "image/tiff"
+    }
+  ],
+  "recordSet": [
+    {
+      "@type": "cr:RecordSet",
+      "@id": "scene-metadata-contract",
+      "name": "Input scene metadata fields",
+      "description": "Schema-level metadata contract for each user-supplied or STAC-acquired GeoTIFF scene.",
+      "field": [
+        {
+          "@type": "cr:Field",
+          "@id": "scene-metadata-contract/crs",
+          "name": "Coordinate reference system",
+          "dataType": "sc:Text"
+        },
+        {
+          "@type": "cr:Field",
+          "@id": "scene-metadata-contract/bounds",
+          "name": "Scene bounding box in source CRS",
+          "dataType": "sc:Text"
+        },
+        {
+          "@type": "cr:Field",
+          "@id": "scene-metadata-contract/resolution",
+          "name": "Pixel resolution",
+          "dataType": "sc:Text"
+        },
+        {
+          "@type": "cr:Field",
+          "@id": "scene-metadata-contract/acquisition_timestamp_utc",
+          "name": "Acquisition timestamp in UTC when supplied by source metadata",
+          "dataType": "sc:DateTime"
+        },
+        {
+          "@type": "cr:Field",
+          "@id": "scene-metadata-contract/band_indexes",
+          "name": "Explicit band index mapping",
+          "dataType": "sc:Text"
+        },
+        {
+          "@type": "cr:Field",
+          "@id": "scene-metadata-contract/scl_mask_applied",
+          "name": "Sentinel-2 SCL quality mask applied",
+          "dataType": "sc:Boolean"
+        },
+        {
+          "@type": "cr:Field",
+          "@id": "scene-metadata-contract/scl_masked_pixels",
+          "name": "Number of pixels masked by SCL classes",
+          "dataType": "sc:Integer"
+        },
+        {
+          "@type": "cr:Field",
+          "@id": "scene-metadata-contract/scl_invalid_class_codes",
+          "name": "SCL class codes excluded from analysis",
+          "dataType": "sc:Text"
+        },
+        {
+          "@type": "cr:Field",
+          "@id": "scene-metadata-contract/scl_asset_href",
+          "name": "Sentinel-2 Scene Classification Layer asset URI",
+          "dataType": "sc:URL"
+        }
+      ]
+    },
+    {
+      "@type": "cr:RecordSet",
+      "@id": "benchmark-measurements",
+      "name": "CPU benchmark measurements",
+      "description": "One record per measured tile size.",
+      "key": {
+        "@id": "benchmark-measurements/tile_pixels"
+      },
+      "field": [
+        {
+          "@type": "cr:Field",
+          "@id": "benchmark-measurements/tile_pixels",
+          "name": "Tile edge in pixels",
+          "dataType": "sc:Integer",
+          "source": {
+            "fileObject": {
+              "@id": "cpu-benchmark-results"
+            },
+            "extract": {
+              "jsonPath": "$.results[*].tile_pixels"
+            }
+          }
+        },
+        {
+          "@type": "cr:Field",
+          "@id": "benchmark-measurements/latency_ms",
+          "name": "Processing latency in milliseconds",
+          "dataType": "sc:Float",
+          "source": {
+            "fileObject": {
+              "@id": "cpu-benchmark-results"
+            },
+            "extract": {
+              "jsonPath": "$.results[*].latency_ms"
+            }
+          }
+        },
+        {
+          "@type": "cr:Field",
+          "@id": "benchmark-measurements/tracemalloc_peak_mb",
+          "name": "Python traced peak memory in megabytes",
+          "dataType": "sc:Float",
+          "source": {
+            "fileObject": {
+              "@id": "cpu-benchmark-results"
+            },
+            "extract": {
+              "jsonPath": "$.results[*].tracemalloc_peak_mb"
+            }
+          }
+        },
+        {
+          "@type": "cr:Field",
+          "@id": "benchmark-measurements/throughput_km2_min",
+          "name": "Estimated throughput in square kilometres per minute at 10 metre pixel resolution",
+          "dataType": "sc:Float",
+          "source": {
+            "fileObject": {
+              "@id": "cpu-benchmark-results"
+            },
+            "extract": {
+              "jsonPath": "$.results[*].throughput_km2_min"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "@type": "cr:RecordSet",
+      "@id": "traceable-report-contract",
+      "name": "TraceableReport output fields",
+      "description": "Schema-level output contract. Actual report files are generated per scene and are not distributed as a static sample.",
+      "field": [
+        {
+          "@type": "cr:Field",
+          "@id": "traceable-report-contract/input_sha256",
+          "name": "Input SHA-256",
+          "dataType": "sc:Text"
+        },
+        {
+          "@type": "cr:Field",
+          "@id": "traceable-report-contract/configuration_sha256",
+          "name": "Configuration SHA-256",
+          "dataType": "sc:Text"
+        },
+        {
+          "@type": "cr:Field",
+          "@id": "traceable-report-contract/report_content_sha256",
+          "name": "Stable report content SHA-256",
+          "dataType": "sc:Text"
+        },
+        {
+          "@type": "cr:Field",
+          "@id": "traceable-report-contract/NDVI_mean",
+          "name": "NDVI mean",
+          "dataType": "sc:Float"
+        },
+        {
+          "@type": "cr:Field",
+          "@id": "traceable-report-contract/NDVI_std",
+          "name": "NDVI standard deviation",
+          "dataType": "sc:Float"
+        },
+        {
+          "@type": "cr:Field",
+          "@id": "traceable-report-contract/NDWI_mean",
+          "name": "NDWI mean",
+          "dataType": "sc:Float"
+        },
+        {
+          "@type": "cr:Field",
+          "@id": "traceable-report-contract/NDWI_std",
+          "name": "NDWI standard deviation",
+          "dataType": "sc:Float"
+        },
+        {
+          "@type": "cr:Field",
+          "@id": "traceable-report-contract/NBR_mean",
+          "name": "NBR mean",
+          "dataType": "sc:Float"
+        },
+        {
+          "@type": "cr:Field",
+          "@id": "traceable-report-contract/NBR_std",
+          "name": "NBR standard deviation",
+          "dataType": "sc:Float"
+        }
+      ]
+    },
+    {
+      "@type": "cr:RecordSet",
+      "@id": "spatial-reference-comparison",
+      "name": "Spatial holdout comparison against external land-cover reference",
+      "description": "MapBiomas 2025 comparison metrics. Metrics are included only if the public or user-supplied reference raster is successfully read; missing access is represented as unavailable rather than simulated.",
+      "field": [
+        {
+          "@type": "cr:Field",
+          "@id": "spatial-reference-comparison/overall_accuracy",
+          "name": "Overall cartographic agreement on eastern spatial holdout",
+          "dataType": "sc:Float"
+        },
+        {
+          "@type": "cr:Field",
+          "@id": "spatial-reference-comparison/balanced_accuracy",
+          "name": "Balanced cartographic agreement",
+          "dataType": "sc:Float"
+        },
+        {
+          "@type": "cr:Field",
+          "@id": "spatial-reference-comparison/macro_f1",
+          "name": "Macro F1 on spatial holdout",
+          "dataType": "sc:Float"
+        },
+        {
+          "@type": "cr:Field",
+          "@id": "spatial-reference-comparison/reference_window_sha256",
+          "name": "SHA-256 of the exact reference raster window, mask and window metadata",
+          "dataType": "sc:Text"
+        },
+        {
+          "@type": "cr:Field",
+          "@id": "spatial-reference-comparison/reference_status",
+          "name": "Reference acquisition and validation status",
+          "dataType": "sc:Text"
+        }
+      ]
+    }
+  ]
+}
