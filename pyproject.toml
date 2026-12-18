@@ -43,6 +43,7 @@ model = [
 [project.scripts]
 aurora-geointelligence = "aurora_geointelligence.cli:main"
 aurora-xai = "aurora_xai.cli:main"
+aurora-orbital-edge = "aurora_geointelligence.orbital_edge_pipeline:main"
 
 [tool.setuptools]
 package-dir = {"" = "src"}
