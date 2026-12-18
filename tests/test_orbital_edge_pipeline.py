@@ -57,3 +57,13 @@ def test_npy_input_hashes_exact_file_bytes(tmp_path):
     np.save(source, np.ones((12, 13, 3), dtype=np.float32))
     result = run_pipeline(source, tmp_path / "out")
     assert result["integrity"]["source_sha256"] == sha256_file(source)
+
+
+def test_nodata_pixels_are_excluded_from_cloud_and_anomaly_statistics():
+    scene = np.full((16, 16, 3), 0.25, dtype=np.float32)
+    scene[:4, :, :] = np.nan
+    quality = cloud_triage(scene, 0.3)
+    score, details = spectral_anomaly(scene)
+    assert quality["valid_pixel_fraction"] == 0.75
+    assert np.isnan(score[:4, :]).all()
+    assert details["valid_scored_pixels"] == 192
