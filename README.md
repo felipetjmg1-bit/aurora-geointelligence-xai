@@ -62,3 +62,26 @@ Docker CLI:
     docker run --rm aurora-xai:cpu analyze --help
 
 Protocolo detalhado: docs/TRL6_VALIDATION_PROTOCOL.md.
+
+
+### Aurora Orbital X-37: edge inference
+
+O módulo de borda está integrado ao pacote principal, sem substituir o pipeline geoespacial
+existente. Ele executa triagem heurística de nuvens, desvio espectral robusto, mapa XAI PGM/PPM
+e pacote de alerta com hashes SHA-256 da entrada e do payload.
+
+Execução determinística sem cena externa:
+
+    PYTHONPATH=src python -m aurora_geointelligence.orbital_edge_pipeline --output outputs/orbital-edge
+
+Execução com GeoTIFF (bandas 1-based; documente a correspondência do sensor):
+
+    PYTHONPATH=src python -m aurora_geointelligence.orbital_edge_pipeline --input cena.tif --bands 1,2,3,4,5 --output outputs/cena
+
+Teste e benchmark:
+
+    PYTHONPATH=src pytest -q tests/test_orbital_edge_pipeline.py
+    PYTHONPATH=src python benchmarks/run_orbital_edge_bench.py
+
+Documentação de maturidade, limitações e caminho HIL: [docs/ORBITAL_X37_EDGE.md](docs/ORBITAL_X37_EDGE.md).
+A saída é uma triagem de desvio espectral, não confirmação de desmatamento, incêndio ou foco térmico.
