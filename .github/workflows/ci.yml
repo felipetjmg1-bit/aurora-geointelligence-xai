@@ -103,7 +103,9 @@ jobs:
             tests/test_mg_pilot_intake.py \
             scripts/prepare_mg_pilot.py \
             scripts/generate_synthetic_pilot_evidence.py \
-            tests/test_synthetic_pilot_evidence.py
+            tests/test_synthetic_pilot_evidence.py \\
+            src/aurora_geointelligence/orbital_edge_pipeline.py \\
+            tests/test_orbital_edge_pipeline.py
 
       - name: Ruff format check
         run: ruff format --check tests/test_smoke.py tests/test_mg_pilot_intake.py scripts/prepare_mg_pilot.py scripts/generate_synthetic_pilot_evidence.py tests/test_synthetic_pilot_evidence.py
@@ -253,6 +255,17 @@ jobs:
           assert len(report["provenance"]["report_content_sha256"]) == 64
           print("Offline territorial harness and report provenance verified.")
           PY
+      - name: Run Orbital X-37 edge regression tests
+        run: python -m pytest -v tests/test_orbital_edge_pipeline.py
+      - name: Run Orbital X-37 deterministic edge benchmark
+        run: python benchmarks/run_orbital_edge_bench.py
+      - name: Upload Orbital X-37 benchmark evidence
+        uses: actions/upload-artifact@v4
+        with:
+          name: aurora-orbital-x37-edge-benchmark
+          path: benchmarks/orbital_edge_results.json
+          if-no-files-found: error
+          retention-days: 30
       - name: Run measured synthetic CPU benchmarks
         run: python benchmarks/run_cpu_bench.py
       - name: Upload measured benchmark outputs
