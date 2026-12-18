@@ -103,8 +103,8 @@ jobs:
             tests/test_mg_pilot_intake.py \
             scripts/prepare_mg_pilot.py \
             scripts/generate_synthetic_pilot_evidence.py \
-            tests/test_synthetic_pilot_evidence.py \\
-            src/aurora_geointelligence/orbital_edge_pipeline.py \\
+            tests/test_synthetic_pilot_evidence.py \
+            src/aurora_geointelligence/orbital_edge_pipeline.py \
             tests/test_orbital_edge_pipeline.py
 
       - name: Ruff format check
