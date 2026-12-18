@@ -85,3 +85,8 @@ Teste e benchmark:
 
 Documentação de maturidade, limitações e caminho HIL: [docs/ORBITAL_X37_EDGE.md](docs/ORBITAL_X37_EDGE.md).
 A saída é uma triagem de desvio espectral, não confirmação de desmatamento, incêndio ou foco térmico.
+
+
+### Verificação contínua do módulo de borda
+
+O workflow `Aurora GeoIntelligence CPU CI` inclui a regressão `tests/test_orbital_edge_pipeline.py` e publica `benchmarks/orbital_edge_results.json` como artefato de execução. Consulte a aba Actions para o resultado associado ao commit.
