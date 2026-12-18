@@ -105,7 +105,8 @@ def _normalize(array: np.ndarray) -> np.ndarray:
     if p99 > 1.5:
         divisor = 10000.0 if p99 <= 20000 else p99
         arr = arr / divisor
-    return np.clip(np.nan_to_num(arr, nan=0.0, posinf=1.0, neginf=0.0), 0.0, 1.0)
+    arr = np.where(np.isfinite(arr), arr, np.nan)
+    return np.clip(arr, 0.0, 1.0)
 
 
 def cloud_triage(array: np.ndarray, threshold: float = DEFAULT_CLOUD_THRESHOLD) -> dict[str, Any]:
@@ -116,38 +117,51 @@ def cloud_triage(array: np.ndarray, threshold: float = DEFAULT_CLOUD_THRESHOLD) 
     saturation = visible.max(axis=-1) - visible.min(axis=-1)
     valid = np.isfinite(visible).all(axis=-1)
     cloud_like = (brightness >= 0.72) & (saturation <= 0.20) & valid
+    valid_fraction = float(valid.mean())
     fraction = float(cloud_like.sum() / max(int(valid.sum()), 1))
     return {"cloud_like_fraction": round(fraction, 7), "cloud_discard_threshold": threshold,
-            "discard_scene": bool(fraction >= threshold), "valid_pixel_fraction": round(float(valid.mean()), 7),
+            "discard_scene": bool(fraction >= threshold or valid_fraction < 0.5),
+            "valid_pixel_fraction": round(valid_fraction, 7),
             "method": "visible_brightness_low_saturation_heuristic",
             "limitation": "not a sensor-calibrated or validated cloud mask"}
 
 
 def spectral_anomaly(array: np.ndarray) -> tuple[np.ndarray, dict[str, Any]]:
     flat = array.reshape(-1, array.shape[-1]).astype(np.float32, copy=False)
-    median = np.median(flat, axis=0)
-    mad = np.median(np.abs(flat - median), axis=0)
+    usable_bands = np.isfinite(flat).any(axis=0)
+    flat = flat[:, usable_bands]
+    if flat.shape[1] == 0:
+        raise ValueError("No valid spectral samples are available.")
+    median = np.nanmedian(flat, axis=0)
+    mad = np.nanmedian(np.abs(flat - median), axis=0)
     robust_scale = np.maximum(1.4826 * mad, 1e-3)
     z = np.abs((flat - median) / robust_scale)
-    scores = np.sqrt(np.mean(np.minimum(z, 12.0) ** 2, axis=1))
-    scores = np.clip(scores / 8.0, 0.0, 1.0).reshape(array.shape[:2]).astype(np.float32)
-    threshold = float(np.quantile(scores, 0.97))
-    mask = scores >= threshold
+    squared = np.minimum(z, 12.0) ** 2
+    counts = np.isfinite(squared).sum(axis=1)
+    raw = np.sqrt(np.nansum(squared, axis=1) / np.maximum(counts, 1))
+    raw[counts == 0] = np.nan
+    scores = np.clip(raw / 8.0, 0.0, 1.0).reshape(array.shape[:2]).astype(np.float32)
+    valid_scores = scores[np.isfinite(scores)]
+    if valid_scores.size == 0:
+        raise ValueError("No valid pixels are available for anomaly scoring.")
+    threshold = float(np.quantile(valid_scores, 0.97))
+    mask = np.isfinite(scores) & (scores >= threshold)
+    valid_count = max(int(np.isfinite(scores).sum()), 1)
     return scores, {"method": "per_band_median_mad_spectral_deviation", "threshold": round(threshold, 7),
-                    "candidate_fraction": round(float(mask.mean()), 7), "candidate_pixels": int(mask.sum()),
-                    "bands_used": int(array.shape[-1]),
+                    "candidate_fraction": round(float(mask.sum() / valid_count), 7), "candidate_pixels": int(mask.sum()),
+                    "valid_scored_pixels": int(valid_count), "bands_used": int(usable_bands.sum()),
                     "interpretation": "scene-relative spectral deviation; no physical cause inferred"}
 
 
 def _write_pgm(path: Path, array: np.ndarray) -> None:
-    values = np.rint(np.clip(array, 0, 1) * 255).astype(np.uint8)
+    values = np.rint(np.clip(np.nan_to_num(array, nan=0.0), 0, 1) * 255).astype(np.uint8)
     with path.open("wb") as stream:
         stream.write(f"P5\n{values.shape[1]} {values.shape[0]}\n255\n".encode("ascii"))
         stream.write(values.tobytes())
 
 
 def _write_ppm(path: Path, array: np.ndarray) -> None:
-    heat = np.clip(array, 0, 1)[..., None]
+    heat = np.clip(np.nan_to_num(array, nan=0.0), 0, 1)[..., None]
     rgb = np.zeros((*array.shape, 3), dtype=np.float32)
     rgb[..., 0] = 255.0 * heat[..., 0]
     rgb[..., 1] = 64.0 * heat[..., 0]
