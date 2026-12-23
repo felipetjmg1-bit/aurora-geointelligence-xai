@@ -12,6 +12,9 @@ import hashlib
 import json
 import math
 import os
+import shutil
+import stat
+import tempfile
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
@@ -19,18 +22,49 @@ from typing import Any
 import rasterio
 
 
-def file_sha256(path: Path) -> str:
+def _snapshot_and_hash(source: Path, snapshot: Path) -> tuple[str, int]:
+    """Copy a stable source snapshot and hash exactly the bytes copied."""
+    before = source.stat()
     digest = hashlib.sha256()
-    with path.open("rb") as stream:
-        for chunk in iter(lambda: stream.read(1024 * 1024), b""):
+    size = 0
+
+    with source.open("rb") as input_stream, snapshot.open("wb") as output_stream:
+        for chunk in iter(lambda: input_stream.read(1024 * 1024), b""):
+            output_stream.write(chunk)
             digest.update(chunk)
-    return digest.hexdigest()
+            size += len(chunk)
+        output_stream.flush()
+        os.fsync(output_stream.fileno())
+
+    after = source.stat()
+    identity_before = (
+        before.st_dev,
+        before.st_ino,
+        before.st_size,
+        before.st_mtime_ns,
+        before.st_ctime_ns,
+    )
+    identity_after = (
+        after.st_dev,
+        after.st_ino,
+        after.st_size,
+        after.st_mtime_ns,
+        after.st_ctime_ns,
+    )
+    if identity_before != identity_after or size != after.st_size:
+        raise ValueError(
+            f"Arquivo de entrada alterado durante a leitura: {source}; "
+            "nenhum manifesto foi produzido."
+        )
+    return digest.hexdigest(), size
 
 
 def _has_valid_georeferencing(transform: Any) -> bool:
     """Reject Rasterio's identity fallback and singular/non-finite transforms."""
     coefficients = tuple(transform)[:6]
-    if len(coefficients) != 6 or not all(math.isfinite(float(value)) for value in coefficients):
+    if len(coefficients) != 6 or not all(
+        math.isfinite(float(value)) for value in coefficients
+    ):
         return False
     a, b, _, d, e, _ = coefficients
     determinant = a * e - b * d
@@ -45,41 +79,60 @@ def inspect_raster(role: str, raw_path: str) -> dict[str, Any]:
     path = Path(raw_path).expanduser().resolve()
     if not path.is_file():
         raise FileNotFoundError(f"{role}: arquivo não encontrado: {path}")
+    if not stat.S_ISREG(path.stat().st_mode):
+        raise ValueError(f"{role}: esperado arquivo regular GeoTIFF: {path}")
     if path.suffix.lower() not in {".tif", ".tiff"}:
         raise ValueError(f"{role}: esperado GeoTIFF (.tif/.tiff): {path.name}")
-    with rasterio.open(path) as dataset:
-        if dataset.width < 1 or dataset.height < 1 or dataset.count < 1:
-            raise ValueError(f"{role}: raster sem dimensões/bandas válidas.")
-        if dataset.crs is None:
-            raise ValueError(f"{role}: CRS ausente; não prossiga sem georreferenciamento.")
-        if not _has_valid_georeferencing(dataset.transform):
-            raise ValueError(
-                f"{role}: geotransformação ausente, identidade ou inválida; "
-                "o raster não possui posicionamento geográfico verificável."
-            )
-        return {
-            "role": role,
-            "file_name": path.name,
-            "absolute_path": str(path),
-            "file_size_bytes": path.stat().st_size,
-            "sha256": file_sha256(path),
-            "driver": dataset.driver,
-            "width": dataset.width,
-            "height": dataset.height,
-            "band_count": dataset.count,
-            "dtypes": list(dataset.dtypes),
-            "crs": dataset.crs.to_string(),
-            "transform": list(dataset.transform)[:6],
-            "bounds": list(dataset.bounds),
-            "resolution": list(dataset.res),
-            "nodata": dataset.nodata,
-            "band_descriptions": list(dataset.descriptions),
-            "band_units": list(dataset.units),
-            "scales": list(dataset.scales),
-            "offsets": list(dataset.offsets),
-            "tags": dataset.tags(),
-            "band_tags": {str(index): dataset.tags(index) for index in range(1, dataset.count + 1)},
-        }
+
+    with tempfile.TemporaryDirectory(prefix="aurora-intake-") as temporary_directory:
+        snapshot = Path(temporary_directory) / "stable-input.tif"
+        source_hash, file_size = _snapshot_and_hash(path, snapshot)
+
+        # Explicit driver selection prevents GDAL from discovering VRT or other
+        # indirect formats merely because the untrusted file has a .tif suffix.
+        with rasterio.open(snapshot, driver="GTiff") as dataset:
+            if dataset.driver != "GTiff":
+                raise ValueError(
+                    f"{role}: driver inválido ({dataset.driver}); esperado GTiff."
+                )
+            if dataset.width < 1 or dataset.height < 1 or dataset.count < 1:
+                raise ValueError(f"{role}: raster sem dimensões/bandas válidas.")
+            if dataset.crs is None:
+                raise ValueError(
+                    f"{role}: CRS ausente; não prossiga sem georreferenciamento."
+                )
+            if not _has_valid_georeferencing(dataset.transform):
+                raise ValueError(
+                    f"{role}: geotransformação ausente, identidade ou inválida; "
+                    "o raster não possui posicionamento geográfico verificável."
+                )
+
+            return {
+                "role": role,
+                "file_name": path.name,
+                "absolute_path": str(path),
+                "file_size_bytes": file_size,
+                "sha256": source_hash,
+                "driver": dataset.driver,
+                "width": dataset.width,
+                "height": dataset.height,
+                "band_count": dataset.count,
+                "dtypes": list(dataset.dtypes),
+                "crs": dataset.crs.to_string(),
+                "transform": list(dataset.transform)[:6],
+                "bounds": list(dataset.bounds),
+                "resolution": list(dataset.res),
+                "nodata": dataset.nodata,
+                "band_descriptions": list(dataset.descriptions),
+                "band_units": list(dataset.units),
+                "scales": list(dataset.scales),
+                "offsets": list(dataset.offsets),
+                "tags": dataset.tags(),
+                "band_tags": {
+                    str(index): dataset.tags(index)
+                    for index in range(1, dataset.count + 1)
+                },
+            }
 
 
 def grid_signature(item: dict[str, Any]) -> tuple:
@@ -213,7 +266,9 @@ def main() -> None:
                 "status": result["status"],
                 "manifest": str(Path(args.output)),
                 "rasters": len(result["rasters"]),
-                "all_inputs_exactly_aligned": result["grid_check"]["all_inputs_exactly_aligned"],
+                "all_inputs_exactly_aligned": result["grid_check"][
+                    "all_inputs_exactly_aligned"
+                ],
             },
             ensure_ascii=False,
             indent=2,
