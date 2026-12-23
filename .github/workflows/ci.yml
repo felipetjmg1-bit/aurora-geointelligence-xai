@@ -105,7 +105,9 @@ jobs:
             scripts/generate_synthetic_pilot_evidence.py \
             tests/test_synthetic_pilot_evidence.py \
             src/aurora_geointelligence/orbital_edge_pipeline.py \
-            tests/test_orbital_edge_pipeline.py
+            tests/test_orbital_edge_pipeline.py \
+            scripts/audit_validation_report.py \
+            tests/test_validation_report_audit.py
 
       - name: Ruff format check
         run: ruff format --check tests/test_smoke.py tests/test_mg_pilot_intake.py scripts/prepare_mg_pilot.py scripts/generate_synthetic_pilot_evidence.py tests/test_synthetic_pilot_evidence.py
