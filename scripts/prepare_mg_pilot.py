@@ -12,7 +12,6 @@ import hashlib
 import json
 import math
 import os
-import shutil
 import stat
 import tempfile
 from datetime import datetime, timezone
