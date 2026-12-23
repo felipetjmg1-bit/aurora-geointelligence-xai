@@ -151,6 +151,7 @@ def _load_scene(
             }
         scene = _normalize(array)
 
+    source_hash = sha256_file(path)
     after = path.stat()
     identity_before = (
         before.st_dev, before.st_ino, before.st_size,
@@ -161,8 +162,7 @@ def _load_scene(
         after.st_mtime_ns, after.st_ctime_ns,
     )
     if identity_before != identity_after:
-        raise ValueError("Input changed while being read; refusing to emit an alert.")
-    source_hash = sha256_file(path)
+        raise ValueError("Input changed while being read or hashed; refusing to emit an alert.")
     return scene, metadata, source_hash
 
 def _normalize(array: np.ndarray) -> np.ndarray:
