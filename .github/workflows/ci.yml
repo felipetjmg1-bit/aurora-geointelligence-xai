@@ -333,6 +333,14 @@ jobs:
               "report_sha256": report["provenance"]["report_content_sha256"],
           }, indent=2))
           PY
+      - name: Benchmark real Sentinel-2 GeoTIFF block-window I/O
+        run: |
+          python benchmarks/run_cpu_bench.py \
+            --skip-synthetic \
+            --repetitions 5 \
+            --geotiff-input /tmp/aurora-public-validation/sentinel2_public_aoi.tif \
+            --output /tmp/aurora-public-validation/real_geotiff_benchmark.json
+
       - name: Archive territorial validation package
         if: always()
         uses: actions/upload-artifact@v4
@@ -356,5 +364,31 @@ jobs:
           echo "Final image bytes: $size"
           echo "Final image MB: $((size / 1048576))"
           test "$size" -lt 314572800
+      - name: Record Docker image identity and architecture
+        run: |
+          docker image inspect aurora-xai:cpu --format '{{json .}}' > /tmp/aurora-docker-image.json
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          raw = json.loads(Path("/tmp/aurora-docker-image.json").read_text())
+          record = {
+              "image_id": raw.get("Id"),
+              "architecture": raw.get("Architecture"),
+              "os": raw.get("Os"),
+              "size_bytes": raw.get("Size"),
+              "size_mb": round(raw.get("Size", 0) / 1048576, 3),
+              "repo_tags": raw.get("RepoTags"),
+              "repo_digests": raw.get("RepoDigests"),
+          }
+          Path("docker-image-measurement.json").write_text(json.dumps(record, indent=2) + "\\n")
+          print(json.dumps(record, indent=2))
+          PY
+      - name: Upload Docker image measurement
+        uses: actions/upload-artifact@v4
+        with:
+          name: aurora-xai-docker-image-measurement
+          path: docker-image-measurement.json
+          if-no-files-found: error
+          retention-days: 30
       - name: Verify container CLI
         run: docker run --rm aurora-xai:cpu analyze --help
