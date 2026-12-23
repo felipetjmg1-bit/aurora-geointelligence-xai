@@ -61,9 +61,7 @@ def _snapshot_and_hash(source: Path, snapshot: Path) -> tuple[str, int]:
 def _has_valid_georeferencing(transform: Any) -> bool:
     """Reject Rasterio's identity fallback and singular/non-finite transforms."""
     coefficients = tuple(transform)[:6]
-    if len(coefficients) != 6 or not all(
-        math.isfinite(float(value)) for value in coefficients
-    ):
+    if len(coefficients) != 6 or not all(math.isfinite(float(value)) for value in coefficients):
         return False
     a, b, _, d, e, _ = coefficients
     determinant = a * e - b * d
@@ -91,15 +89,11 @@ def inspect_raster(role: str, raw_path: str) -> dict[str, Any]:
         # indirect formats merely because the untrusted file has a .tif suffix.
         with rasterio.open(snapshot, driver="GTiff") as dataset:
             if dataset.driver != "GTiff":
-                raise ValueError(
-                    f"{role}: driver inválido ({dataset.driver}); esperado GTiff."
-                )
+                raise ValueError(f"{role}: driver inválido ({dataset.driver}); esperado GTiff.")
             if dataset.width < 1 or dataset.height < 1 or dataset.count < 1:
                 raise ValueError(f"{role}: raster sem dimensões/bandas válidas.")
             if dataset.crs is None:
-                raise ValueError(
-                    f"{role}: CRS ausente; não prossiga sem georreferenciamento."
-                )
+                raise ValueError(f"{role}: CRS ausente; não prossiga sem georreferenciamento.")
             if not _has_valid_georeferencing(dataset.transform):
                 raise ValueError(
                     f"{role}: geotransformação ausente, identidade ou inválida; "
@@ -128,8 +122,7 @@ def inspect_raster(role: str, raw_path: str) -> dict[str, Any]:
                 "offsets": list(dataset.offsets),
                 "tags": dataset.tags(),
                 "band_tags": {
-                    str(index): dataset.tags(index)
-                    for index in range(1, dataset.count + 1)
+                    str(index): dataset.tags(index) for index in range(1, dataset.count + 1)
                 },
             }
 
@@ -265,9 +258,7 @@ def main() -> None:
                 "status": result["status"],
                 "manifest": str(Path(args.output)),
                 "rasters": len(result["rasters"]),
-                "all_inputs_exactly_aligned": result["grid_check"][
-                    "all_inputs_exactly_aligned"
-                ],
+                "all_inputs_exactly_aligned": result["grid_check"]["all_inputs_exactly_aligned"],
             },
             ensure_ascii=False,
             indent=2,
