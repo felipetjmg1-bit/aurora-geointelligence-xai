@@ -333,6 +333,13 @@ jobs:
               "report_sha256": report["provenance"]["report_content_sha256"],
           }, indent=2))
           PY
+      - name: Independently audit territorial report and source hash
+        run: |
+          python scripts/audit_validation_report.py \
+            /tmp/aurora-public-validation/report.json \
+            --source /tmp/aurora-public-validation/sentinel2_public_aoi.tif \
+            --require-public-sentinel2
+
       - name: Benchmark real Sentinel-2 GeoTIFF block-window I/O
         run: |
           python benchmarks/run_cpu_bench.py \
