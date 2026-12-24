@@ -9,6 +9,9 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import os
+import stat
+import tempfile
 import time
 from datetime import datetime, timezone
 from pathlib import Path
@@ -54,46 +57,113 @@ def _synthetic_scene(seed: int = 37, shape: tuple[int, int] = (256, 256)) -> tup
     return data, meta, source_hash
 
 
-def _load_scene(input_path: str | Path | None, seed: int = 37,
-                band_indexes: tuple[int, ...] | None = None) -> tuple[np.ndarray, dict[str, Any], str]:
+def _load_scene(
+    input_path: str | Path | None,
+    seed: int = 37,
+    band_indexes: tuple[int, ...] | None = None,
+    max_pixels: int = 4_000_000,
+) -> tuple[np.ndarray, dict[str, Any], str]:
     if input_path is None:
-        return _synthetic_scene(seed)
-    path = Path(input_path).expanduser().resolve()
-    if not path.is_file() or path.is_symlink():
+        scene, metadata, digest = _synthetic_scene(seed)
+        if scene.shape[0] * scene.shape[1] > max_pixels:
+            raise ValueError(f"Input exceeds max_pixels={max_pixels}.")
+        return scene, metadata, digest
+
+    raw_path = Path(input_path).expanduser()
+    if raw_path.is_symlink():
+        raise ValueError(f"Input must not be a symbolic link: {raw_path}")
+    path = raw_path.resolve(strict=True)
+    if not path.is_file() or not stat.S_ISREG(path.stat().st_mode):
         raise FileNotFoundError(f"Input must be an existing regular file: {path}")
-    source_hash = sha256_file(path)
-    if path.suffix.lower() == ".npy":
-        arr = np.load(path, allow_pickle=False)
+    suffix = path.suffix.lower()
+    if suffix not in {".npy", ".tif", ".tiff"}:
+        raise ValueError("Input format must be .npy, .tif or .tiff.")
+
+    before = path.stat()
+    if suffix == ".npy":
+        arr = np.load(path, allow_pickle=False, mmap_mode="r")
+        if arr.ndim == 2:
+            height, width = arr.shape
+            band_count = 1
+        elif arr.ndim == 3:
+            height, width, band_count = arr.shape
+        else:
+            raise ValueError("NPY input must be HxW or HxWxBands.")
+        if height < 8 or width < 8 or band_count < 1:
+            raise ValueError("Raster dimensions must be at least 8x8 with one band.")
+        if height * width > max_pixels:
+            raise ValueError(f"Input exceeds max_pixels={max_pixels}.")
+        indexes = band_indexes or tuple(range(1, band_count + 1))
+        if (
+            not indexes
+            or len(set(indexes)) != len(indexes)
+            or min(indexes) < 1
+            or max(indexes) > band_count
+        ):
+            raise ValueError("Band indexes must be unique, 1-based and present in the NPY array.")
         if arr.ndim == 2:
             arr = arr[..., None]
-        if arr.ndim != 3:
-            raise ValueError("NPY input must be HxW or HxWxBands.")
-        if arr.shape[0] < 8 or arr.shape[1] < 8:
-            raise ValueError("Raster dimensions must be at least 8x8.")
-        if band_indexes:
-            if min(band_indexes) < 1 or max(band_indexes) > arr.shape[-1]:
-                raise ValueError("Band indexes are 1-based and must exist in the NPY array.")
-            arr = arr[..., [i - 1 for i in band_indexes]]
-        meta = {"source_type": "npy", "source_name": path.name, "shape_hwc": list(arr.shape)}
-        return _normalize(arr), meta, source_hash
+        selected = arr[..., [index - 1 for index in indexes]]
+        metadata = {
+            "source_type": "npy",
+            "source_name": path.name,
+            "shape_hwc": list(selected.shape),
+            "selected_band_indexes_1based": list(indexes),
+        }
+        scene = _normalize(np.asarray(selected, dtype=np.float32))
+    else:
+        try:
+            import rasterio
+        except ImportError as exc:
+            raise RuntimeError("GeoTIFF support requires rasterio: pip install rasterio") from exc
+        with rasterio.open(path, driver="GTiff") as dataset:
+            if dataset.driver != "GTiff":
+                raise ValueError(f"Unsupported raster driver: {dataset.driver}")
+            if dataset.width < 8 or dataset.height < 8:
+                raise ValueError("Raster dimensions must be at least 8x8.")
+            if dataset.width * dataset.height > max_pixels:
+                raise ValueError(f"Input exceeds max_pixels={max_pixels}.")
+            indexes = band_indexes or tuple(range(1, min(dataset.count, 5) + 1))
+            if (
+                not indexes
+                or len(set(indexes)) != len(indexes)
+                or min(indexes) < 1
+                or max(indexes) > dataset.count
+            ):
+                raise ValueError(
+                    f"Band indexes must be unique, 1-based and present in the "
+                    f"{dataset.count}-band GeoTIFF."
+                )
+            array = np.moveaxis(
+                dataset.read(indexes, masked=True).filled(np.nan), 0, -1
+            )
+            metadata = {
+                "source_type": "geotiff",
+                "source_name": path.name,
+                "crs": str(dataset.crs) if dataset.crs else None,
+                "transform": list(dataset.transform)[:6],
+                "width": dataset.width,
+                "height": dataset.height,
+                "band_count": dataset.count,
+                "selected_band_indexes_1based": list(indexes),
+                "descriptions": [dataset.descriptions[index - 1] for index in indexes],
+                "nodata": dataset.nodata,
+            }
+        scene = _normalize(array)
 
-    try:
-        import rasterio
-    except ImportError as exc:
-        raise RuntimeError("GeoTIFF support requires rasterio: pip install rasterio") from exc
-    with rasterio.open(path) as ds:
-        if ds.width < 8 or ds.height < 8:
-            raise ValueError("Raster dimensions must be at least 8x8.")
-        indexes = band_indexes or tuple(range(1, min(ds.count, 5) + 1))
-        if not indexes or min(indexes) < 1 or max(indexes) > ds.count:
-            raise ValueError(f"Invalid 1-based band indexes for {ds.count} available bands.")
-        arr = np.moveaxis(ds.read(indexes, masked=True).filled(np.nan), 0, -1)
-        meta = {"source_type": "geotiff", "source_name": path.name, "crs": str(ds.crs) if ds.crs else None,
-                "transform": list(ds.transform)[:6], "width": ds.width, "height": ds.height,
-                "band_count": ds.count, "selected_band_indexes_1based": list(indexes),
-                "descriptions": [ds.descriptions[i - 1] for i in indexes], "nodata": ds.nodata}
-    return _normalize(arr), meta, source_hash
-
+    source_hash = sha256_file(path)
+    after = path.stat()
+    identity_before = (
+        before.st_dev, before.st_ino, before.st_size,
+        before.st_mtime_ns, before.st_ctime_ns,
+    )
+    identity_after = (
+        after.st_dev, after.st_ino, after.st_size,
+        after.st_mtime_ns, after.st_ctime_ns,
+    )
+    if identity_before != identity_after:
+        raise ValueError("Input changed while being read or hashed; refusing to emit an alert.")
+    return scene, metadata, source_hash
 
 def _normalize(array: np.ndarray) -> np.ndarray:
     arr = np.asarray(array, dtype=np.float32)
@@ -173,15 +243,40 @@ def _write_ppm(path: Path, array: np.ndarray) -> None:
 
 def run_pipeline(input_path: str | Path | None = None, output_dir: str | Path = "outputs",
                  cloud_threshold: float = DEFAULT_CLOUD_THRESHOLD, seed: int = 37,
-                 band_indexes: tuple[int, ...] | None = None) -> dict[str, Any]:
-    if not 0.0 <= cloud_threshold <= 1.0:
-        raise ValueError("cloud_threshold must be in [0, 1].")
-    output = Path(output_dir)
+                 band_indexes: tuple[int, ...] | None = None,
+                 max_pixels: int = 4_000_000) -> dict[str, Any]:
+    if not np.isfinite(cloud_threshold) or not 0.0 <= cloud_threshold <= 1.0:
+        raise ValueError("cloud_threshold must be finite and in [0, 1].")
+    if max_pixels < 1:
+        raise ValueError("max_pixels must be a positive integer.")
+    output = Path(output_dir).expanduser().resolve()
+    if output.exists() and not output.is_dir():
+        raise ValueError(f"Output path is not a directory: {output}")
+    if input_path is not None:
+        raw_source = Path(input_path).expanduser()
+        if raw_source.is_symlink():
+            raise ValueError(f"Input must not be a symbolic link: {raw_source}")
+        source = raw_source.resolve(strict=True)
+        for filename in ("xai_heatmap.pgm", "xai_overlay.ppm", "alert_package.json"):
+            target = output / filename
+            aliases = target.resolve(strict=False) == source
+            if not aliases and target.exists():
+                try:
+                    aliases = os.path.samefile(target, source)
+                except OSError:
+                    aliases = False
+            if aliases:
+                raise ValueError(
+                    f"Output artifact {target} aliases the input file {source}; "
+                    "choose a different output directory."
+                )
     output.mkdir(parents=True, exist_ok=True)
     timings: dict[str, float] = {}
     start = time.perf_counter()
     t = time.perf_counter()
-    scene, source_meta, source_hash = _load_scene(input_path, seed, band_indexes)
+    scene, source_meta, source_hash = _load_scene(
+        input_path, seed, band_indexes, max_pixels=max_pixels
+    )
     timings["load_ms"] = (time.perf_counter() - t) * 1000
     t = time.perf_counter()
     quality = cloud_triage(scene, cloud_threshold)
@@ -190,7 +285,10 @@ def run_pipeline(input_path: str | Path | None = None, output_dir: str | Path = 
     heat, anomaly = spectral_anomaly(scene)
     timings["anomaly_ms"] = (time.perf_counter() - t) * 1000
     t = time.perf_counter()
-    heatmap_path, overlay_path = output / "xai_heatmap.pgm", output / "xai_overlay.ppm"
+    heatmap_name, overlay_name = "xai_heatmap.pgm", "xai_overlay.ppm"
+    stage_directory = tempfile.TemporaryDirectory(prefix=".aurora-stage-", dir=output)
+    stage = Path(stage_directory.name)
+    heatmap_path, overlay_path = stage / heatmap_name, stage / overlay_name
     _write_pgm(heatmap_path, heat)
     _write_ppm(overlay_path, heat)
     timings["xai_export_ms"] = (time.perf_counter() - t) * 1000
@@ -206,7 +304,7 @@ def run_pipeline(input_path: str | Path | None = None, output_dir: str | Path = 
         "quality": quality,
         "anomaly": anomaly,
         "explainability": {
-            "heatmap_file": heatmap_path.name, "overlay_file": overlay_path.name,
+            "heatmap_file": heatmap_name, "overlay_file": overlay_name,
             "method": "normalized spectral deviation intensity",
             "causal_summary": "Highlighted pixels deviate from the scene's robust per-band baseline. "
                               "The map explains the numerical anomaly score, not its physical cause."
@@ -214,7 +312,9 @@ def run_pipeline(input_path: str | Path | None = None, output_dir: str | Path = 
         "assessment": {
             "alerts": (["spectral_anomaly_candidate"] if anomaly["candidate_pixels"] else [])
                       + (["scene_cloud_contaminated"] if quality["discard_scene"] else []),
-            "confidence_score_heuristic": round(float(np.quantile(heat, 0.99)), 7),
+            "confidence_score_heuristic": round(
+                float(np.quantile(heat[np.isfinite(heat)], 0.99)), 7
+            ),
             "confidence_semantics": "uncalibrated heuristic score, not probability",
             "downstream_recommended": not quality["discard_scene"]
         },
@@ -222,9 +322,19 @@ def run_pipeline(input_path: str | Path | None = None, output_dir: str | Path = 
         "integrity": {"source_sha256": source_hash, "payload_sha256": None}
     }
     payload["integrity"]["payload_sha256"] = _sha256_bytes(_canonical_bytes(payload))
-    package_path = output / "alert_package.json"
-    package_path.write_text(json.dumps(payload, indent=2, ensure_ascii=False, allow_nan=False) + "\n",
-                            encoding="utf-8")
+    package_path = stage / "alert_package.json"
+    package_path.write_text(
+        json.dumps(payload, indent=2, ensure_ascii=False, allow_nan=False) + "\n",
+        encoding="utf-8",
+    )
+    final_package = output / "alert_package.json"
+    # The package is the success marker. Remove any prior marker before publishing
+    # the new maps, then atomically publish the new package last.
+    final_package.unlink(missing_ok=True)
+    os.replace(heatmap_path, output / heatmap_name)
+    os.replace(overlay_path, output / overlay_name)
+    os.replace(package_path, final_package)
+    stage_directory.cleanup()
     return payload
 
 
@@ -235,9 +345,17 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--cloud-threshold", type=float, default=DEFAULT_CLOUD_THRESHOLD)
     parser.add_argument("--seed", type=int, default=37)
     parser.add_argument("--bands", help="Optional 1-based comma-separated GeoTIFF/NPY band indexes.")
+    parser.add_argument("--max-pixels", type=int, default=4_000_000,
+                         help="Maximum input pixels accepted before full-array processing.")
     args = parser.parse_args(argv)
-    indexes = tuple(int(x) for x in args.bands.split(",")) if args.bands else None
-    result = run_pipeline(args.input, args.output, args.cloud_threshold, args.seed, indexes)
+    try:
+        indexes = tuple(int(x) for x in args.bands.split(",")) if args.bands else None
+        result = run_pipeline(
+            args.input, args.output, args.cloud_threshold, args.seed, indexes,
+            max_pixels=args.max_pixels,
+        )
+    except (OSError, ValueError, RuntimeError) as exc:
+        parser.error(str(exc))
     print(json.dumps({"status": result["status"], "alerts": result["assessment"]["alerts"],
                       "package": str(Path(args.output) / "alert_package.json"),
                       "source_sha256": result["integrity"]["source_sha256"],

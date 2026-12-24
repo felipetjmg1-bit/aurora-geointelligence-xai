@@ -67,3 +67,60 @@ def test_nodata_pixels_are_excluded_from_cloud_and_anomaly_statistics():
     assert quality["valid_pixel_fraction"] == 0.75
     assert np.isnan(score[:4, :]).all()
     assert details["valid_scored_pixels"] == 192
+
+def test_input_pixel_limit_rejects_before_processing(tmp_path):
+    source = tmp_path / "large.npy"
+    np.save(source, np.ones((16, 16, 3), dtype=np.float32))
+    with pytest.raises(ValueError, match="max_pixels"):
+        run_pipeline(source, tmp_path / "out", max_pixels=100)
+    assert not (tmp_path / "out" / "alert_package.json").exists()
+
+
+def test_invalid_input_extension_is_rejected(tmp_path):
+    source = tmp_path / "scene.bin"
+    source.write_bytes(b"not a supported raster")
+    with pytest.raises(ValueError, match="format"):
+        run_pipeline(source, tmp_path / "out")
+
+
+def test_duplicate_band_indexes_are_rejected(tmp_path):
+    source = tmp_path / "scene.npy"
+    np.save(source, np.ones((16, 16, 3), dtype=np.float32))
+    with pytest.raises(ValueError, match="unique"):
+        run_pipeline(source, tmp_path / "out", band_indexes=(1, 1, 2))
+
+
+def test_nan_pixels_produce_valid_json_package(tmp_path):
+    source = tmp_path / "scene.npy"
+    scene = np.full((16, 16, 3), 0.25, dtype=np.float32)
+    scene[:4, :, :] = np.nan
+    np.save(source, scene)
+    result = run_pipeline(source, tmp_path / "out")
+    package = json.loads((tmp_path / "out" / "alert_package.json").read_text(encoding="utf-8"))
+    assert np.isfinite(package["assessment"]["confidence_score_heuristic"])
+    assert package["quality"]["valid_pixel_fraction"] == 0.75
+    assert result["integrity"]["payload_sha256"] == package["integrity"]["payload_sha256"]
+
+
+def test_output_symlink_cannot_overwrite_input(tmp_path):
+    source = tmp_path / "scene.npy"
+    np.save(source, np.ones((16, 16, 3), dtype=np.float32))
+    output = tmp_path / "out"
+    output.mkdir()
+    try:
+        (output / "xai_heatmap.pgm").symlink_to(source)
+    except (NotImplementedError, OSError):
+        pytest.skip("Symbolic links are not supported in this environment.")
+    original = source.read_bytes()
+    with pytest.raises(ValueError, match="aliases the input"):
+        run_pipeline(source, output)
+    assert source.read_bytes() == original
+
+
+def test_truncated_npy_fails_without_success_package(tmp_path):
+    source = tmp_path / "broken.npy"
+    source.write_bytes(b"\x93NUMPY\x01\x00")
+    output = tmp_path / "out"
+    with pytest.raises((ValueError, EOFError)):
+        run_pipeline(source, output)
+    assert not (output / "alert_package.json").exists()
