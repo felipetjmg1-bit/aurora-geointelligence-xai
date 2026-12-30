@@ -8,7 +8,7 @@
 - [Ficha de entrada de cliente](docs/CLIENT_INTAKE.md): dados e autorizações necessários antes da análise.
 - [Runbook de entrega](docs/DELIVERY_RUNBOOK.md): segurança, execução, controle de qualidade e encerramento.
 - [Prospecção comercial](docs/SALES_PIPELINE.md): segmentos, fluxo de prospecção e mensagem inicial.
-- [Modelo de proposta](docs/PROPOSAL_TEMPLATE.md): documento de orçamento e aceite.
+- [Lista inicial de prospecção](docs/INITIAL_PROSPECT_LIST.md): organizações com aderência temática e contatos institucionais públicos para validação individual.\n- [Modelo de proposta](docs/PROPOSAL_TEMPLATE.md): documento de orçamento e aceite.
 
 > A interface Gradio atual não implementa autenticação, autorização multiusuário ou quotas por cliente. Não use a instância pública para dados confidenciais. O primeiro piloto deve ser processado em ambiente privado e isolado, conforme o runbook.
 
