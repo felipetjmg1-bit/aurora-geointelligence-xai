@@ -64,3 +64,71 @@ def test_webhook_signature_and_duplicate_fulfillment(client, monkeypatch):
     assert duplicate.json()["duplicate"] is True
     balance = client.get("/v1/balance/u-123", headers=headers)
     assert balance.json()["credits"] == 10
+
+
+def _seed_credits(user_id="u-credits", credits=20):
+    with billing._db() as conn:
+        conn.execute(
+            """INSERT INTO orders(order_id,user_id,request_id,pack_id,credits,
+               amount_total,currency,status,created_at,updated_at)
+               VALUES('seed-order',?,'seed-request','starter',?,1000,'brl','paid',1,1)""",
+            (user_id, credits),
+        )
+        conn.execute(
+            """INSERT INTO ledger
+               (ledger_id,user_id,order_id,credits_delta,reason,created_at)
+               VALUES('seed-ledger',?,'seed-order',?,'purchase',1)""",
+            (user_id, credits),
+        )
+
+
+def test_consumption_debits_once_and_is_idempotent(client):
+    _seed_credits()
+    headers = {"Authorization": "Bearer test-service-token"}
+    payload = {"user_id": "u-credits", "analysis_id": "analysis-001",
+               "credits": 7, "request_id": "consume-request-001"}
+    first = client.post("/v1/credits/consume", json=payload, headers=headers)
+    retry = client.post("/v1/credits/consume", json=payload, headers=headers)
+    assert first.status_code == 200
+    assert retry.status_code == 200
+    assert retry.json()["status"] == "already_consumed"
+    assert client.get("/v1/balance/u-credits", headers=headers).json()["credits"] == 13
+
+
+def test_consumption_rejects_insufficient_balance(client):
+    _seed_credits(credits=2)
+    headers = {"Authorization": "Bearer test-service-token"}
+    response = client.post("/v1/credits/consume", headers=headers, json={
+        "user_id": "u-credits", "analysis_id": "analysis-002",
+        "credits": 3, "request_id": "consume-request-002"
+    })
+    assert response.status_code == 402
+    assert client.get("/v1/balance/u-credits", headers=headers).json()["credits"] == 2
+
+
+def test_consumption_request_id_cannot_be_reused_for_different_analysis(client):
+    _seed_credits()
+    headers = {"Authorization": "Bearer test-service-token"}
+    first = {"user_id": "u-credits", "analysis_id": "analysis-003",
+             "credits": 5, "request_id": "consume-request-003"}
+    assert client.post("/v1/credits/consume", json=first, headers=headers).status_code == 200
+    changed = {**first, "analysis_id": "analysis-other"}
+    assert client.post("/v1/credits/consume", json=changed, headers=headers).status_code == 409
+
+
+def test_failed_analysis_refund_restores_credits_once(client):
+    _seed_credits()
+    headers = {"Authorization": "Bearer test-service-token"}
+    consumed = client.post("/v1/credits/consume", headers=headers, json={
+        "user_id": "u-credits", "analysis_id": "analysis-004",
+        "credits": 6, "request_id": "consume-request-004"
+    })
+    assert consumed.status_code == 200
+    refund_payload = {"user_id": "u-credits",
+                      "operation_id": consumed.json()["operation_id"],
+                      "request_id": "refund-request-004"}
+    refund = client.post("/v1/credits/refund", headers=headers, json=refund_payload)
+    retry = client.post("/v1/credits/refund", headers=headers, json=refund_payload)
+    assert refund.status_code == 200
+    assert retry.json()["status"] == "already_refunded"
+    assert client.get("/v1/balance/u-credits", headers=headers).json()["credits"] == 20
