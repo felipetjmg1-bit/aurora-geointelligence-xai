@@ -17,7 +17,7 @@ A Impulso Digital executa uma análise técnica exploratória de uma área de in
 - Arquivos GeoTIFF/JSON/CSV e pré-visualização quando produzidos e aprovados na checagem técnica.
 - Uma rodada de correções factuais no relatório.
 
-**Prazo indicativo:** 7 a 10 dias úteis após aceite, recebimento dos dados/autorizações e confirmação de que as cenas são tecnicamente compatíveis. Indisponibilidade de fonte pública, nuvens, diferenças de datas ou incompatibilidade de grade podem alterar o prazo ou reduzir o escopo.
+**Prazo indicativo:** 7 a 10 dias úteis após aceite, recebimento dos dados/autorizações e confirmação de que as cenas são tecnicamente compatíveis. Indisponibilidade de fonte pública, nuvens, diferenças de datas ou incompatibilidade de grade podem alterar o prazo ou reduzir o escopo.\n\n**Limite de evidência atual:** a execução pública arquivada em 30/12/2026 comprovou aquisição e processamento de uma única cena Sentinel-2. Ela não comprova, por si só, a entrega de comparação temporal completa. Antes de aceitar um trabalho com duas datas, validar ambas as cenas, a licença de cada fonte, o co-registro e o fluxo ponta a ponta. Se isso não for possível, oferecer apenas inspeção de uma cena ou diagnóstico de compatibilidade, com preço e escopo ajustados.
 
 **Preço-piloto sugerido:** R$ 1.490,00 por estudo dentro do escopo acima. Este é um valor de trabalho para validar comercialmente; não é preço publicado nem compromisso de venda até aprovação expressa do responsável.
 
