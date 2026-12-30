@@ -2,6 +2,17 @@
 
 ## Evolução CPU-first XAI e trilha de maturidade
 
+## Oferta comercial e primeiro piloto
+
+- [Oferta comercial inicial](docs/COMMERCIAL_OFFER.md): escopo, entregáveis, limitações e preço-piloto sugerido (interno, sujeito à aprovação).
+- [Ficha de entrada de cliente](docs/CLIENT_INTAKE.md): dados e autorizações necessários antes da análise.
+- [Runbook de entrega](docs/DELIVERY_RUNBOOK.md): segurança, execução, controle de qualidade e encerramento.
+- [Prospecção comercial](docs/SALES_PIPELINE.md): segmentos, fluxo de prospecção e mensagem inicial.
+- [Modelo de proposta](docs/PROPOSAL_TEMPLATE.md): documento de orçamento e aceite.
+
+> A interface Gradio atual não implementa autenticação, autorização multiusuário ou quotas por cliente. Não use a instância pública para dados confidenciais. O primeiro piloto deve ser processado em ambiente privado e isolado, conforme o runbook.
+
+
 **Tese executiva:** Geointeligência Explicável, Soberania de Dados e Eficiência CPU-First. O processamento foi projetado para execução local em CPU, com bandas configuráveis, proveniência SHA-256 e relatórios que tornam explícitos os limites das inferências. Os dados permanecem sob controle do operador; nenhum serviço GPU ou endpoint pago é requisito da camada mínima.
 
 A camada adicional src/aurora_xai/ oferece CLI para GeoTIFF multibanda com bandas explicitamente mapeadas, NDVI, NDWI (Green-NIR), NBR (NIR-SWIR2), agrupamento MiniBatchKMeans e relatório JSON com hashes SHA-256. Ela não substitui o pipeline histórico por janelas em aurora_geointelligence.
