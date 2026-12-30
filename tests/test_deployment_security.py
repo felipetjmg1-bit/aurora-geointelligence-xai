@@ -7,6 +7,11 @@ class DeploymentSecurityTests(unittest.TestCase):
     def test_defaults_to_localhost_without_auth(self):
         self.assertEqual(resolve_deployment_auth({}), ("127.0.0.1", None))
 
+    def test_loopback_addresses_do_not_require_auth(self):
+        for address in ("localhost", "127.0.0.1", "::1", "[::1]"):
+            with self.subTest(address=address):
+                self.assertEqual(resolve_deployment_auth({"AURORA_SERVER_NAME": address}), (address, None))
+
     def test_localhost_can_use_auth(self):
         self.assertEqual(
             resolve_deployment_auth({
@@ -17,12 +22,12 @@ class DeploymentSecurityTests(unittest.TestCase):
             ("127.0.0.1", ("operator", "strong-secret")),
         )
 
-    def test_public_bind_requires_auth(self):
-        for address in ("0.0.0.0", "::", "[::]", "*"):
+    def test_all_non_loopback_binds_require_auth(self):
+        for address in ("0.0.0.0", "::", "[::]", "*", "192.168.1.10", "203.0.113.5", "example.org"):
             with self.subTest(address=address), self.assertRaises(ValueError):
                 resolve_deployment_auth({"AURORA_SERVER_NAME": address})
 
-    def test_public_bind_accepts_both_credentials(self):
+    def test_non_loopback_bind_accepts_both_credentials(self):
         self.assertEqual(
             resolve_deployment_auth({
                 "AURORA_SERVER_NAME": "0.0.0.0",
