@@ -62,6 +62,14 @@ def _db():
         CREATE TABLE IF NOT EXISTS webhook_events (
           event_id TEXT PRIMARY KEY, event_type TEXT NOT NULL, processed_at INTEGER NOT NULL
         );
+        CREATE TABLE IF NOT EXISTS credit_operations (
+          operation_id TEXT PRIMARY KEY, user_id TEXT NOT NULL, request_id TEXT NOT NULL,
+          operation_type TEXT NOT NULL CHECK(operation_type IN ('consume','refund')),
+          credits_delta INTEGER NOT NULL, analysis_id TEXT NOT NULL,
+          reference_operation_id TEXT, created_at INTEGER NOT NULL,
+          UNIQUE(user_id, request_id),
+          UNIQUE(user_id, reference_operation_id, operation_type)
+        );
         """)
         yield conn
     finally:
@@ -214,7 +222,130 @@ async def stripe_webhook(request: Request, stripe_signature: str | None = Header
 def get_balance(user_id: str, authorization: str | None = Header(default=None)):
     _authorize(authorization)
     with _db() as conn:
-        row = conn.execute(
-            "SELECT COALESCE(SUM(credits_delta),0) AS balance FROM ledger WHERE user_id=?",
-            (user_id,)).fetchone()
-    return {"user_id": user_id, "credits": int(row["balance"])}
+        balance = _balance_in_transaction(conn, user_id)
+    return {"user_id": user_id, "credits": balance}
+
+
+class CreditOperationRequest(BaseModel):
+    user_id: str = Field(min_length=1, max_length=200)
+    analysis_id: str = Field(min_length=1, max_length=200)
+    credits: int = Field(gt=0, le=1000000)
+    request_id: str = Field(min_length=8, max_length=200)
+
+
+class CreditRefundRequest(BaseModel):
+    user_id: str = Field(min_length=1, max_length=200)
+    operation_id: str = Field(min_length=1, max_length=128)
+    request_id: str = Field(min_length=8, max_length=200)
+
+
+def _balance_in_transaction(conn: sqlite3.Connection, user_id: str) -> int:
+    purchased = conn.execute(
+        "SELECT COALESCE(SUM(credits_delta),0) FROM ledger WHERE user_id=?",
+        (user_id,),
+    ).fetchone()[0]
+    operations = conn.execute(
+        "SELECT COALESCE(SUM(credits_delta),0) FROM credit_operations WHERE user_id=?",
+        (user_id,),
+    ).fetchone()[0]
+    return int(purchased + operations)
+
+
+@APP.post("/v1/credits/consume")
+def consume_credits(body: CreditOperationRequest,
+                    authorization: str | None = Header(default=None)):
+    """Atomically debit credits before an authenticated analysis is launched."""
+    _authorize(authorization)
+    operation_id = hashlib.sha256(
+        f"consume:{body.user_id}:{body.request_id}".encode()
+    ).hexdigest()
+    now = int(time.time())
+    with _db() as conn:
+        conn.execute("BEGIN IMMEDIATE")
+        existing = conn.execute(
+            "SELECT * FROM credit_operations WHERE user_id=? AND request_id=?",
+            (body.user_id, body.request_id),
+        ).fetchone()
+        if existing:
+            if (existing["operation_type"] != "consume"
+                    or existing["analysis_id"] != body.analysis_id
+                    or -existing["credits_delta"] != body.credits):
+                conn.execute("ROLLBACK")
+                raise HTTPException(409, "request_id already used for a different operation")
+            conn.execute("COMMIT")
+            return {"operation_id": existing["operation_id"], "status": "already_consumed",
+                    "credits_charged": body.credits,
+                    "balance": _balance_read(body.user_id)}
+        balance = _balance_in_transaction(conn, body.user_id)
+        if balance < body.credits:
+            conn.execute("ROLLBACK")
+            raise HTTPException(402, "Insufficient credits")
+        conn.execute(
+            """INSERT INTO credit_operations
+               (operation_id,user_id,request_id,operation_type,credits_delta,
+                analysis_id,reference_operation_id,created_at)
+               VALUES(?,?,?,'consume',?,?,NULL,?)""",
+            (operation_id, body.user_id, body.request_id, -body.credits,
+             body.analysis_id, now),
+        )
+        balance -= body.credits
+        conn.execute("COMMIT")
+    return {"operation_id": operation_id, "status": "consumed",
+            "credits_charged": body.credits, "balance": balance}
+
+
+def _balance_read(user_id: str) -> int:
+    with _db() as conn:
+        return _balance_in_transaction(conn, user_id)
+
+
+@APP.post("/v1/credits/refund")
+def refund_credits(body: CreditRefundRequest,
+                   authorization: str | None = Header(default=None)):
+    """Reverse one prior consumption after the caller confirms analysis failure."""
+    _authorize(authorization)
+    refund_id = hashlib.sha256(
+        f"refund:{body.user_id}:{body.request_id}".encode()
+    ).hexdigest()
+    now = int(time.time())
+    with _db() as conn:
+        conn.execute("BEGIN IMMEDIATE")
+        existing_request = conn.execute(
+            "SELECT * FROM credit_operations WHERE user_id=? AND request_id=?",
+            (body.user_id, body.request_id),
+        ).fetchone()
+        if existing_request:
+            if (existing_request["operation_type"] != "refund"
+                    or existing_request["reference_operation_id"] != body.operation_id):
+                conn.execute("ROLLBACK")
+                raise HTTPException(409, "request_id already used for another operation")
+            conn.execute("COMMIT")
+            return {"operation_id": existing_request["operation_id"],
+                    "status": "already_refunded"}
+        consumed = conn.execute(
+            """SELECT * FROM credit_operations
+               WHERE operation_id=? AND user_id=? AND operation_type='consume'""",
+            (body.operation_id, body.user_id),
+        ).fetchone()
+        if not consumed:
+            conn.execute("ROLLBACK")
+            raise HTTPException(404, "Consumption operation not found")
+        prior_refund = conn.execute(
+            """SELECT operation_id FROM credit_operations
+               WHERE user_id=? AND reference_operation_id=? AND operation_type='refund'""",
+            (body.user_id, body.operation_id),
+        ).fetchone()
+        if prior_refund:
+            conn.execute("ROLLBACK")
+            raise HTTPException(409, "Consumption was already refunded")
+        conn.execute(
+            """INSERT INTO credit_operations
+               (operation_id,user_id,request_id,operation_type,credits_delta,
+                analysis_id,reference_operation_id,created_at)
+               VALUES(?,?,?,'refund',?,?,?,?)""",
+            (refund_id, body.user_id, body.request_id, consumed["credits_delta"] * -1,
+             consumed["analysis_id"], body.operation_id, now),
+        )
+        balance = _balance_in_transaction(conn, body.user_id)
+        conn.execute("COMMIT")
+    return {"operation_id": refund_id, "status": "refunded", "balance": balance}
