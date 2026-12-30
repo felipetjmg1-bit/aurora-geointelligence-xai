@@ -34,7 +34,7 @@ aurora-geointelligence
 
 O comando abre a interface Gradio em `127.0.0.1` por padrão, somente local. Também permanece disponível `python app.py` na raiz do clone. A variável `PORT` controla a porta (padrão 7860), e `AURORA_SERVER_NAME` controla o endereço de bind.
 
-**Exposição pública:** qualquer bind público/coringa exige `AURORA_AUTH_USERNAME` e `AURORA_AUTH_PASSWORD`, fornecidos por um gerenciador de segredos. Use HTTPS/TLS e controles adicionais; autenticação básica não é, isoladamente, uma implantação de produção.
+**Exposição pública:** qualquer bind fora de localhost/loopback exige `AURORA_AUTH_USERNAME` e `AURORA_AUTH_PASSWORD`, fornecidos por um gerenciador de segredos. Use HTTPS/TLS e controles adicionais; autenticação básica não é, isoladamente, uma implantação de produção.
 
 ## Construir e verificar a distribuição
 
