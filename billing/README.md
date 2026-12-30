@@ -57,3 +57,10 @@ PYTHONPATH=billing pytest -q billing/tests
 ~~~
 
 Testes simulados não comprovam cobrança real. Nunca colocar chaves reais no Git, issues, logs ou aplicativo móvel.
+
+
+## Consumo e reembolso interno
+
+Antes de executar uma análise, somente o backend autenticado chama POST /v1/credits/consume com user_id, analysis_id, credits e request_id único. O débito é atômico, impede saldo negativo e é idempotente. Se a análise falhar e não for entregue, o backend pode chamar POST /v1/credits/refund com user_id, operation_id retornado no consumo e request_id único do reembolso. Cada consumo só pode ser reembolsado uma vez.
+
+Estes endpoints ainda não estão ligados aos callbacks públicos do Gradio: o aplicativo precisa primeiro de autenticação de clientes e política server-side de custo por análise. Nunca exponha o token interno ao navegador.
