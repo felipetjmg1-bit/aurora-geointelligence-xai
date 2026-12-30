@@ -10,6 +10,8 @@
 - [Prospecção comercial](docs/SALES_PIPELINE.md): segmentos, fluxo de prospecção e mensagem inicial.
 - [Lista inicial de prospecção](docs/INITIAL_PROSPECT_LIST.md): organizações com aderência temática e contatos institucionais públicos para validação individual.
 - [Evidência de aquisição 30/12/2026](docs/VALIDATION_RUN_2026-12-30.md): cena Sentinel-2 real, hashes, falha 403 do MapBiomas e ressalva de licença.\n- [Modelo de proposta](docs/PROPOSAL_TEMPLATE.md): documento de orçamento e aceite.
+- [Minuta de contrato](docs/CONTRATO_SERVICOS_DIGITAIS_MODELO.md): rascunho para revisão jurídica antes de uso.
+- [Aviso de privacidade](docs/AVISO_PRIVACIDADE_RASCUNHO.md): inventário e texto-base LGPD, sujeito a validação dos provedores reais.
 
 > A interface Gradio atual não implementa autenticação, autorização multiusuário ou quotas por cliente. Não use a instância pública para dados confidenciais. O primeiro piloto deve ser processado em ambiente privado e isolado, conforme o runbook.
 
