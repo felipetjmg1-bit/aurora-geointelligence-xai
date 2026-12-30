@@ -1,10 +1,19 @@
 """Fail-closed bind/authentication policy for the Gradio application."""
 from __future__ import annotations
 
+import ipaddress
 from collections.abc import Mapping
 
 
-PUBLIC_BIND_ADDRESSES = {"0.0.0.0", "::", "[::]", "*"}
+def _is_loopback_address(server_name: str) -> bool:
+    if server_name.casefold() == "localhost":
+        return True
+    candidate = server_name[1:-1] if server_name.startswith("[") and server_name.endswith("]") else server_name
+    try:
+        return ipaddress.ip_address(candidate).is_loopback
+    except ValueError:
+        # Hostnames other than localhost are treated as network-exposed.
+        return False
 
 
 def resolve_deployment_auth(
@@ -12,8 +21,8 @@ def resolve_deployment_auth(
 ) -> tuple[str, tuple[str, str] | None]:
     """Return server bind and optional Gradio basic-auth credentials.
 
-    Localhost is the safe default. Any wildcard/public bind requires both
-    username and password to be injected through the deployment secret store.
+    Localhost/loopback is the safe default. Any other bind address, including
+    wildcard, LAN, public IPs and hostnames, requires injected credentials.
     """
     server_name = (env.get("AURORA_SERVER_NAME") or "127.0.0.1").strip()
     if not server_name:
@@ -29,9 +38,10 @@ def resolve_deployment_auth(
         raise ValueError("AURORA_AUTH_PASSWORD não pode ficar vazia.")
 
     auth = (username, password) if username else None
-    if server_name.casefold() in PUBLIC_BIND_ADDRESSES and auth is None:
+    if not _is_loopback_address(server_name) and auth is None:
         raise ValueError(
-            "Bind público exige autenticação: configure AURORA_AUTH_USERNAME "
-            "e AURORA_AUTH_PASSWORD usando o gerenciador de segredos do ambiente."
+            "Bind fora de localhost exige autenticação: configure "
+            "AURORA_AUTH_USERNAME e AURORA_AUTH_PASSWORD usando o gerenciador "
+            "de segredos do ambiente."
         )
     return server_name, auth
