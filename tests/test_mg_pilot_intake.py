@@ -48,7 +48,9 @@ def test_build_manifest_flags_grid_mismatch(tmp_path):
     sentinel = write_raster(tmp_path / "sentinel.tif")
     before = write_raster(tmp_path / "before.tif")
     after = write_raster(tmp_path / "after.tif", transform=from_origin(600010, 7800000, 10, 10))
-    manifest = build_manifest(str(sentinel), str(before), str(after), str(tmp_path / "manifest.json"))
+    manifest = build_manifest(
+        str(sentinel), str(before), str(after), str(tmp_path / "manifest.json")
+    )
     assert manifest["status"] == "alignment_required"
     assert manifest["grid_check"]["all_inputs_exactly_aligned"] is False
 
