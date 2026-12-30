@@ -7,7 +7,7 @@ O núcleo limita extensões, bytes e número de pixels e delega a decodificaçã
 ### Bind de rede e autenticação da interface
 
 - A aplicação agora usa `127.0.0.1` por padrão, acessível somente localmente.
-- Qualquer bind público/coringa (`0.0.0.0`, `::`, `[::]` ou `*`) falha de forma fechada se usuário e senha não forem configurados.
+- Qualquer bind fora de localhost/loopback, incluindo wildcard, IP de rede e hostname, falha de forma fechada se usuário e senha não forem configurados.
 - Configure `AURORA_AUTH_USERNAME` e `AURORA_AUTH_PASSWORD` no gerenciador de segredos do ambiente. Nunca grave a senha em código, README, issue, imagem Docker, histórico Git ou log.
 - Autenticação básica do Gradio não substitui TLS, proxy seguro, gestão de identidade, rate limiting, quotas por usuário, antivírus ou avaliação de segurança. Em produção, exponha somente atrás de HTTPS/TLS e controles adicionais apropriados.
 - Não use a interface pública para dados confidenciais, restritos ou pessoais sem avaliação jurídica/técnica, base legal, controles de acesso e política de retenção aprovados.
@@ -21,7 +21,7 @@ The core limits file extensions, bytes and pixel count and delegates decoding to
 ### Network binding and UI authentication
 
 - The application now binds to `127.0.0.1` by default, so it is local-only.
-- Any wildcard/public bind (`0.0.0.0`, `::`, `[::]` or `*`) fails closed unless both username and password are configured.
+- Any non-loopback bind, including wildcard, LAN/public IPs and hostnames, fails closed unless both username and password are configured.
 - Set `AURORA_AUTH_USERNAME` and `AURORA_AUTH_PASSWORD` through the deployment secret manager. Never store the password in source code, README, issues, Docker images, Git history or logs.
 - Gradio basic authentication does not replace TLS, a secure proxy, identity management, rate limiting, per-user quotas, antivirus or a security assessment. Production exposure must use HTTPS/TLS and appropriate additional controls.
 - Do not use a public UI for confidential, restricted or personal data without approved legal/technical assessment, lawful basis, access controls and retention policy.
