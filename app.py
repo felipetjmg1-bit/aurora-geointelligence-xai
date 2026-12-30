@@ -666,6 +666,8 @@ if __name__ == "__main__":
     demo.queue(default_concurrency_limit=2, api_open=False, max_size=8).launch(
         server_name=server_name,
         auth=auth,
+        share=False,
+        max_threads=4,
         server_port=int(os.getenv("PORT", "7860")),
         max_file_size=f"{MAX_UPLOAD_MB}mb",
         theme=gr.themes.Soft(primary_hue="emerald", secondary_hue="cyan"),
