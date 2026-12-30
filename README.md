@@ -8,7 +8,7 @@ A camada adicional src/aurora_xai/ oferece CLI para GeoTIFF multibanda com banda
 
 ### Segurança da interface
 
-A interface Gradio usa bind local (`127.0.0.1`) por padrão. Bind público exige `AURORA_AUTH_USERNAME` e `AURORA_AUTH_PASSWORD`; consulte [docs/SECURITY.md](docs/SECURITY.md). Autenticação básica não substitui HTTPS/TLS e controles de produção.
+A interface Gradio usa bind local (`127.0.0.1`) por padrão. Qualquer bind fora de localhost/loopback exige `AURORA_AUTH_USERNAME` e `AURORA_AUTH_PASSWORD`; consulte [docs/SECURITY.md](docs/SECURITY.md). Autenticação básica não substitui HTTPS/TLS e controles de produção.
 
 ### Instalação e execução em três passos
 
