@@ -102,11 +102,21 @@ def create_checkout(body: CheckoutRequest, authorization: str | None = Header(de
         existing = conn.execute("SELECT * FROM orders WHERE user_id=? AND request_id=?",
                                 (body.user_id, body.request_id)).fetchone()
         if existing and existing["checkout_session_id"]:
+            if (existing["pack_id"] != body.pack_id
+                    or existing["credits"] != pack["credits"]
+                    or existing["amount_total"] != amount):
+                conn.execute("ROLLBACK")
+                raise HTTPException(409, "request_id was already used for a different pack")
             conn.execute("COMMIT")
             session = stripe.checkout.Session.retrieve(existing["checkout_session_id"])
             return {"order_id": existing["order_id"], "checkout_url": session.url,
                     "status": existing["status"]}
         if existing:
+            if (existing["pack_id"] != body.pack_id
+                    or existing["credits"] != pack["credits"]
+                    or existing["amount_total"] != amount):
+                conn.execute("ROLLBACK")
+                raise HTTPException(409, "request_id was already used for a different pack")
             order_id = existing["order_id"]
         else:
             conn.execute("""INSERT INTO orders(order_id,user_id,request_id,pack_id,credits,
