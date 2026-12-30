@@ -50,6 +50,11 @@ class DeploymentSecurityTests(unittest.TestCase):
                 "AURORA_AUTH_PASSWORD": "   ",
             })
 
+    def test_public_share_environment_flag_is_rejected(self):
+        for value in ("1", "true", "yes", "on"):
+            with self.subTest(value=value), self.assertRaises(ValueError):
+                resolve_deployment_auth({"GRADIO_SHARE": value})
+
     def test_empty_bind_address_is_rejected(self):
         with self.assertRaises(ValueError):
             resolve_deployment_auth({"AURORA_SERVER_NAME": "  "})
