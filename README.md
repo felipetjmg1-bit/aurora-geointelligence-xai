@@ -6,6 +6,10 @@
 
 A camada adicional src/aurora_xai/ oferece CLI para GeoTIFF multibanda com bandas explicitamente mapeadas, NDVI, NDWI (Green-NIR), NBR (NIR-SWIR2), agrupamento MiniBatchKMeans e relatório JSON com hashes SHA-256. Ela não substitui o pipeline histórico por janelas em aurora_geointelligence.
 
+### Segurança da interface
+
+A interface Gradio usa bind local (`127.0.0.1`) por padrão. Bind público exige `AURORA_AUTH_USERNAME` e `AURORA_AUTH_PASSWORD`; consulte [docs/SECURITY.md](docs/SECURITY.md). Autenticação básica não substitui HTTPS/TLS e controles de produção.
+
 ### Instalação e execução em três passos
 
     # 1. Clone e entre no projeto
