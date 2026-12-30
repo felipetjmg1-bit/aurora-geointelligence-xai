@@ -20,3 +20,16 @@ Não fixar preços nem taxa de conversão crédito/complexidade sem aprovação 
 Código inicial em billing/. Usa Stripe em modo configurável, com chaves de teste recomendadas. O catálogo exige configuração explícita. Nenhuma cobrança, preço ou produto foi criado nesta etapa.
 
 Não está pronto para produção: integração com login, PostgreSQL, reserva/consumo de créditos, reembolsos/chargebacks, políticas fiscais/termos, monitoramento, deploy e teste ponta a ponta. Manter Stripe em test mode até validar todas as etapas.
+
+
+## Consumo e devolução de créditos
+
+O serviço expõe endpoints internos protegidos por AURORA_BILLING_SERVICE_TOKEN:
+
+- POST /v1/credits/consume: debita créditos atomicamente antes da execução, exige user_id, analysis_id, credits e request_id idempotente. Retorna HTTP 402 se o saldo for insuficiente.
+- POST /v1/credits/refund: devolve uma única vez o valor de uma operação de consumo identificada, para falha confirmada da análise. Não aceita ajuste arbitrário de saldo.
+- GET /v1/balance/{user_id} soma compras e operações de consumo/devolução.
+
+A chamada de consumo deve partir exclusivamente do backend autenticado, depois de identificar o usuário e calcular o custo no servidor. O navegador não deve controlar user_id, credits ou o token interno. O backend só deve chamar o reembolso quando confirmar que a análise não foi entregue.
+
+**Ainda não conectado diretamente aos callbacks Gradio/CLI:** o aplicativo atual não oferece identidade de cliente autenticada e não há camada de conta/usuário para associar com segurança uma análise a um comprador. Não cobrar diretamente no callback público até implementar login, autorização, política de custo por análise e tratamento de falhas. O endpoint interno é a fundação para essa integração posterior.
