@@ -26,16 +26,15 @@ python -m pip install -e ".[dev]"
 python -m pytest -q
 ```
 
-## Inicialização
+## Inicialização local
 
 ```bash
 aurora-geointelligence
 ```
 
-O comando abre a interface Gradio local. Também permanece disponível `python app.py`
-na raiz do clone. A variável `PORT` controla a porta (padrão 7860), e
-`AURORA_SERVER_NAME` controla o endereço de bind do comando instalado
-(padrão 127.0.0.1).
+O comando abre a interface Gradio em `127.0.0.1` por padrão, somente local. Também permanece disponível `python app.py` na raiz do clone. A variável `PORT` controla a porta (padrão 7860), e `AURORA_SERVER_NAME` controla o endereço de bind.
+
+**Exposição pública:** qualquer bind fora de localhost/loopback exige `AURORA_AUTH_USERNAME` e `AURORA_AUTH_PASSWORD`, fornecidos por um gerenciador de segredos. Use HTTPS/TLS e controles adicionais; autenticação básica não é, isoladamente, uma implantação de produção.
 
 ## Construir e verificar a distribuição
 
@@ -46,14 +45,8 @@ python -m pip install --force-reinstall --no-deps dist/aurora_geointelligence_xa
 python -c "import aurora_geointelligence; print(aurora_geointelligence.__version__)"
 ```
 
-O arquivo wheel contém o pacote Python e o módulo da interface. O Docker continua
-sendo uma alternativa de execução reproduzível. A construção local de um wheel
-não substitui a execução da CI nem a validação científica.
+O arquivo wheel contém o pacote Python e o módulo da interface. O Docker continua sendo uma alternativa de execução reproduzível. A construção local de um wheel não substitui a execução da CI nem a validação científica.
 
 ## Perfil de dependências
 
-As dependências obrigatórias são CPU-first e não incluem PyTorch, TensorFlow ou
-Transformers. A instalação `.[dev]` adiciona ferramentas de qualidade e testes.
-Não há extra de foundation model nesta versão: modelos externos só devem ser
-adicionados após revisão formal de código, licença, checkpoint, hash, sensores,
-bandas, RAM e benchmark em CPU.
+As dependências obrigatórias são CPU-first e não incluem PyTorch, TensorFlow ou Transformers. A instalação `.[dev]` adiciona ferramentas de qualidade e testes. Não há extra de foundation model nesta versão: modelos externos só devem ser adicionados após revisão formal de código, licença, checkpoint, hash, sensores, bandas, RAM e benchmark em CPU.

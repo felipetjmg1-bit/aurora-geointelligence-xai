@@ -14,6 +14,7 @@ sys.path.insert(0, str(ROOT / "src"))
 import gradio as gr
 import matplotlib.pyplot as plt
 import rasterio
+from aurora_geointelligence.deployment_security import resolve_deployment_auth
 from aurora_geointelligence.services import (
     analyze_upload, inspect_environment as inspect_environment_service,
     compare_environment as compare_environment_service,
@@ -661,8 +662,12 @@ if __name__ == "__main__":
       }
     }, true);
     """
-    demo.queue(default_concurrency_limit=2).launch(
-        server_name="0.0.0.0",
+    server_name, auth = resolve_deployment_auth(os.environ)
+    demo.queue(default_concurrency_limit=2, api_open=False, max_size=8).launch(
+        server_name=server_name,
+        auth=auth,
+        share=False,
+        max_threads=4,
         server_port=int(os.getenv("PORT", "7860")),
         max_file_size=f"{MAX_UPLOAD_MB}mb",
         theme=gr.themes.Soft(primary_hue="emerald", secondary_hue="cyan"),
