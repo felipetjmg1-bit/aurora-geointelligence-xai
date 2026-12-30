@@ -8,7 +8,7 @@
 
 A Impulso Digital executa uma análise técnica exploratória de uma área de interesse, utilizando imagens Sentinel-2 L2A disponíveis publicamente ou arquivos fornecidos pelo cliente com autorização de uso.
 
-**Escopo-base proposto**
+**Gate obrigatório de licenciamento de dados**\n- Antes de qualquer entrega paga, registrar a licença aplicável ao arquivo efetivamente processado e guardar a fonte/identificador.\n- A execução de referência de 30/12/2026 encontrou licença individual ausente e coleção STAC marcada como proprietary, apesar de o aviso legal oficial do Copernicus permitir uso aberto dos dados Sentinel. Não reutilizar essa cópia/coleção em entrega comercial até reconciliar a licença do intermediário; preferir acesso oficial Copernicus quando necessário.\n\n**Escopo-base proposto**
 - Uma área de interesse (AOI), delimitada por polígono ou coordenadas.
 - Até duas datas de aquisição comparáveis, sujeitas à disponibilidade e qualidade das cenas.
 - Uma trilha de análise escolhida no aceite: inspeção de raster/GeoTIFF, índice espectral configurado para as bandas corretas, ou comparação exploratória de NDVI quando as entradas forem compatíveis.
