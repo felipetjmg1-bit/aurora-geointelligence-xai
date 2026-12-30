@@ -663,7 +663,7 @@ if __name__ == "__main__":
     }, true);
     """
     server_name, auth = resolve_deployment_auth(os.environ)
-    demo.queue(default_concurrency_limit=2).launch(
+    demo.queue(default_concurrency_limit=2, api_open=False, max_size=8).launch(
         server_name=server_name,
         auth=auth,
         server_port=int(os.getenv("PORT", "7860")),
