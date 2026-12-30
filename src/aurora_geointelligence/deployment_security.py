@@ -24,6 +24,10 @@ def resolve_deployment_auth(
     Localhost/loopback is the safe default. Any other bind address, including
     wildcard, LAN, public IPs and hostnames, requires injected credentials.
     """
+    share_enabled = (env.get("GRADIO_SHARE") or "").strip().casefold() in {"1", "true", "yes", "on"}
+    if share_enabled:
+        raise ValueError("Links públicos do Gradio estão desabilitados por política de segurança.")
+
     server_name = (env.get("AURORA_SERVER_NAME") or "127.0.0.1").strip()
     if not server_name:
         raise ValueError("AURORA_SERVER_NAME não pode ficar vazio.")
