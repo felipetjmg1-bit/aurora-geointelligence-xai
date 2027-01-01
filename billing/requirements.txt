@@ -1,3 +1,3 @@
 fastapi>=0.115,<1
 uvicorn[standard]>=0.54.0,<1
-stripe>=12,<15
+stripe>=17.2.0,<18
