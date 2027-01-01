@@ -8,7 +8,13 @@
 
 A Impulso Digital executa uma análise técnica exploratória de uma área de interesse, utilizando imagens Sentinel-2 L2A disponíveis publicamente ou arquivos fornecidos pelo cliente com autorização de uso.
 
-**Gate obrigatório de licenciamento de dados**\n- Antes de qualquer entrega paga, registrar a licença aplicável ao arquivo efetivamente processado e guardar a fonte/identificador.\n- A execução de referência de 30/12/2026 encontrou licença individual ausente e coleção STAC marcada como proprietary, apesar de o aviso legal oficial do Copernicus permitir uso aberto dos dados Sentinel. Não reutilizar essa cópia/coleção em entrega comercial até reconciliar a licença do intermediário; preferir acesso oficial Copernicus quando necessário.\n\n**Escopo-piloto limitado**
+**Gate obrigatório de licenciamento de dados**
+
+- Antes de qualquer entrega paga, registrar a licença aplicável ao arquivo efetivamente processado e guardar a fonte/identificador.
+- A execução de referência de 30/12/2026 encontrou licença individual ausente e coleção STAC marcada como proprietary, apesar de o aviso legal oficial do Copernicus permitir uso aberto dos dados Sentinel. Não reutilizar essa cópia/coleção em entrega comercial até reconciliar a licença do intermediário; preferir acesso oficial Copernicus quando necessário.
+
+## Escopo-piloto limitado
+
 - Uma área de interesse (AOI), delimitada por polígono ou coordenadas.
 - Uma cena Sentinel-2 L2A ou um GeoTIFF fornecido pelo cliente, com autorização e licença verificadas.
 - Inspeção de raster/GeoTIFF e, quando as bandas e metadados permitirem, cálculo de índices espectrais exploratórios.
@@ -18,7 +24,9 @@ A Impulso Digital executa uma análise técnica exploratória de uma área de in
 - Uma rodada de correções factuais no relatório.
 - Não inclui comparação temporal entre duas datas nesta oferta inicial.
 
-**Prazo indicativo:** 7 a 10 dias úteis após aceite, recebimento dos dados/autorizações e confirmação de que as cenas são tecnicamente compatíveis. Indisponibilidade de fonte pública, nuvens, diferenças de datas ou incompatibilidade de grade podem alterar o prazo ou reduzir o escopo.\n\n**Limite de evidência atual:** a execução pública arquivada em 30/12/2026 comprovou aquisição e processamento de uma única cena Sentinel-2. Ela não comprova, por si só, a entrega de comparação temporal completa. Antes de aceitar um trabalho com duas datas, validar ambas as cenas, a licença de cada fonte, o co-registro e o fluxo ponta a ponta. Se isso não for possível, oferecer apenas inspeção de uma cena ou diagnóstico de compatibilidade, com preço e escopo ajustados.
+**Prazo indicativo:** 7 a 10 dias úteis após aceite, recebimento dos dados/autorizações e confirmação de que as cenas são tecnicamente compatíveis. Indisponibilidade de fonte pública, nuvens, diferenças de datas ou incompatibilidade de grade podem alterar o prazo ou reduzir o escopo.
+
+**Limite de evidência atual:** a execução pública arquivada em 30/12/2026 comprovou aquisição e processamento de uma única cena Sentinel-2. Ela não comprova, por si só, a entrega de comparação temporal completa. Antes de aceitar um trabalho com duas datas, validar ambas as cenas, a licença de cada fonte, o co-registro e o fluxo ponta a ponta. Se isso não for possível, oferecer apenas inspeção de uma cena ou diagnóstico de compatibilidade, com preço e escopo ajustados.
 
 **Preço-piloto aprovado:** R$ 497,00 por estudo dentro do escopo-piloto limitado acima. Valor aprovado para preparação da oferta em modo de teste; não significa que o checkout esteja publicado, que haja cliente contratado ou que exista receita recebida.
 
